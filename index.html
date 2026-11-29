@@ -252,14 +252,16 @@ svg{display:block}
 .bubble-float svg{width:44px;height:44px}
 .bubble-slot.pop .bubble-float{animation:bubblePop .4s forwards}
 @keyframes bubblePop{40%{transform:scale(1.35);opacity:1}100%{transform:scale(1.7);opacity:0}}
-.num-row{display:flex;justify-content:center;gap:12px;flex-wrap:wrap}
-.num-btn{width:76px;min-height:92px;border-radius:22px;background:var(--sunny);border:4px solid var(--ink);
+.num-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+.num-btn{min-height:88px;border-radius:20px;background:var(--sunny);border:4px solid var(--ink);
   border-bottom-width:9px;border-bottom-color:var(--sunny-d);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:5px;transition:transform .08s,border-bottom-width .08s}
 .num-btn:active{transform:translateY(5px);border-bottom-width:4px}
-.num-btn b{font-size:30px;font-weight:900;line-height:1}
-.num-btn .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:56px}
-.num-btn .dots i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.num-btn b{font-size:28px;font-weight:900;line-height:1}
+.num-btn .dots{display:flex;justify-content:center;align-items:center;gap:4px}
+.num-btn .dot-g{display:grid;grid-template-columns:repeat(3,8px);grid-template-rows:repeat(3,8px);gap:2px}
+.num-btn .dot-g i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.num-btn .dot-g i.o{visibility:hidden}
 .num-btn.correct{background:var(--success);border-bottom-color:#2A8500;animation:happyBounce .65s}
 .num-btn.wrong{animation:wiggle .45s}
 .num-btn.hint{animation:hintGlow 1s infinite}
@@ -734,11 +736,14 @@ svg{display:block}
   .balloon-opt svg{width:min(56px,12vh);height:min(66px,14vh)}
   .color-splat{width:72px;height:72px}
   .color-name{font-size:22px}
-  .pond{height:min(132px,36vh);min-height:96px;border-radius:20px}
+  .pond{height:min(112px,32vh);min-height:88px;border-radius:20px}
   .bubble-slot{width:50px;height:50px}
-  .num-btn{width:56px;min-height:62px;border-radius:15px}
-  .num-btn b{font-size:21px}
-  .num-btn .dots i{width:5px;height:5px}
+  .num-row{grid-template-columns:repeat(10,1fr);gap:6px}
+  .num-btn{min-height:52px;border-radius:14px;border-width:3px;border-bottom-width:6px}
+  .num-btn b{font-size:19px}
+  .num-btn .dots{gap:3px}
+  .num-btn .dot-g{grid-template-columns:repeat(3,5px);grid-template-rows:repeat(3,5px);gap:1px}
+  .num-btn .dot-g i{width:5px;height:5px}
   .shape-board{height:min(132px,36vh);min-height:96px;border-radius:20px}
   .shape-hole{width:88px;height:88px}
   .piece{width:62px;height:62px;border-radius:16px}
@@ -2234,6 +2239,15 @@ const SHADOW_NEAR = {
   flower:'cat dog cow frog lion bear rabbit tiger gift', gift:'duck cow tree flower',
   balloon:'cow lion rabbit tiger bird'
 };
+// 点阵照骰子摆：1-5 一眼看得出几个（不用数），6-10 摆成「一整组 5 + 剩下的」，等于从小教五个五个地数
+const PIPS = {0:[], 1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8]};
+function dotGroup(k){
+  const on = PIPS[k] || [];
+  let h = '<span class="dot-g">';
+  for(let i=0;i<9;i++) h += on.indexOf(i)>=0 ? '<i></i>' : '<i class="o"></i>';
+  return h+'</span>';
+}
+function dotsHTML(n){ return n<=5 ? dotGroup(n) : dotGroup(5)+dotGroup(n-5); }
 const GAME_CFG = {
   animals:{
     make(){
@@ -2280,22 +2294,16 @@ const GAME_CFG = {
       const max = adapt('counting').countMax;
       const small = S.age==='small';
       const answer = small ? 1+Math.floor(Math.random()*max) : 2+Math.floor(Math.random()*(max-1));
-      let nums;
-      if(small){ nums = []; for(let i=1;i<=max;i++) nums.push(i); }
-      else{
-        const set = new Set([answer]);
-        while(set.size<4){ set.add(Math.max(1,Math.min(max, answer+Math.floor(rnd(-3,4))))); }
-        nums = shuffle([...set]);
-      }
+      // 数字盘固定 1-10 按顺序排，每局位置都一样，孩子才会去找"是 3 还是 4"，而不是在乱序里蒙
+      const nums = [1,2,3,4,5,6,7,8,9,10];
       const slots = shuffle(BUBBLE_SLOTS).slice(0,answer);
       return {prompt:'数一数，有几条小鱼？', speak:'数一数，几条小鱼？', answer, nums, slots};
     },
     body(r){
       const bubbles = r.slots.map((s,i)=>'<div class="bubble-slot" style="left:'+s.x+'%;top:'+s.y+'%"><div class="bubble-float" style="animation-delay:'+(i*.35)+'s">'+ART.fish()+'</div></div>').join('');
-      const nums = r.nums.map(n=>{
-        let dots=''; for(let i=0;i<n;i++) dots+='<i></i>';
-        return '<button class="num-btn" type="button" data-correct="'+(n===r.answer?1:0)+'" data-key="'+n+'" aria-label="数字'+n+'"><b>'+n+'</b><span class="dots">'+dots+'</span></button>';
-      }).join('');
+      const nums = r.nums.map(n=>
+        '<button class="num-btn" type="button" data-correct="'+(n===r.answer?1:0)+'" data-key="'+n+'" aria-label="数字'+n+'"><b>'+n+'</b><span class="dots">'+dotsHTML(n)+'</span></button>'
+      ).join('');
       return '<div class="pond">'+bubbles+'<svg class="wave" viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0 14 Q50 4 100 14 T200 14 T300 14 T400 14 L400 26 L0 26 Z" fill="#fff"/></svg></div>'+
         '<div class="num-row">'+nums+'</div>';
     },
