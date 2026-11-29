@@ -220,7 +220,7 @@ svg{display:block}
 .opt.hint{animation:hintGlow 1s ease-in-out infinite}
 @keyframes happyBounce{30%{transform:scale(1.14) rotate(-3deg)}60%{transform:scale(.96) rotate(2deg)}}
 @keyframes wiggle{20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
-@keyframes hintGlow{50%{box-shadow:0 0 0 7px rgba(255,197,61,.75),var(--shadow);transform:scale(1.04)}}
+@keyframes hintPulse{0%,100%{box-shadow:0 0 0 4px var(--warning),0 0 16px 4px rgba(255,170,0,.5)}50%{box-shadow:0 0 0 9px var(--sunny),0 0 30px 12px rgba(255,170,0,.85)}}
 @keyframes bob{50%{transform:translateY(-8px)}}
 
 /* ---------- 颜色派对 ---------- */
@@ -346,7 +346,8 @@ svg{display:block}
 .song-btn.on{background:var(--coral);border-bottom-color:var(--coral-d)}
 .song-progress{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;padding:2px 0}
 .song-progress i{width:13px;height:13px;border-radius:50%;border:2.5px solid var(--ink);background:var(--sand)}
-.song-pick{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:2px 0}
+.song-pick{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:2px 0;
+  max-height:min(28vh,132px);overflow-y:auto;scrollbar-width:thin}
 .song-pick button{border:2.5px solid var(--ink);border-radius:14px;background:var(--paper);
   font-family:inherit;font-size:13px;font-weight:900;color:var(--ink);padding:4px 11px;
   box-shadow:0 2px 0 var(--ink);cursor:pointer}
@@ -360,7 +361,12 @@ svg{display:block}
 .key .sol{font-size:clamp(12px,3.4vw,15px);font-weight:900;background:rgba(255,255,255,.92);
   border-radius:999px;padding:3px 8px}
 .key:active,.key.pressed{transform:translateY(7px);border-bottom-width:4px}
-.key.hint{animation:hintGlow .9s infinite}
+/* 该按的那个键整块翻白、外圈发光；其余键压暗。原来只有一圈半透明黄边，
+   八根键挤在一起根本分不出哪根在闪，mi 那根本身就是黄色更是看不出来 */
+.key.hint{background:#fff;animation:hintPulse .85s ease-in-out infinite}
+.key.hint svg{background:var(--sunny)}
+.key.hint .sol{background:var(--ink);color:#fff}
+.key.dim{opacity:.52;filter:saturate(.62)}
 .key.wrong{animation:wiggle .4s}
 
 /* ---------- 贴纸册 ---------- */

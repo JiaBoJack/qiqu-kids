@@ -575,24 +575,46 @@ const KEYS = [
   {n:'si',  s:'西',    f:493.88, c:'#9B5DE5', cd:'#7A3FC2', art:'lion'},
   {n:'do↑', s:'高音哆', f:523.25, c:'#FF70A6', cd:'#D94E82', art:'star'}
 ];
-const SONGS = [
-  {name:'小星星', seq:[0,0,4,4,5,5,4, 3,3,2,2,1,1,0]},
-  {name:'两只老虎', seq:[0,1,2,0, 0,1,2,0, 2,3,4, 2,3,4, 4,5,4,3,2,0, 4,5,4,3,2,0, 0,2,0]},
-  {name:'小蜜蜂', seq:[4,2,2, 3,1,1, 0,1,2,3,4,4,4]}
-];
+/* 琴键的歌不再手写：直接取儿歌园那 30 首的旋律，孩子在这儿按的就是刚在那儿听过的调。
+   琴键只有 do~高音哆 八个，所以低一个八度的 sol la si 折上来，超出这个范围的音跳过。
+   取前两句（约 20 个音）就够唱完一段，再长宝宝按不完；短的排前面好挑 */
+const DEG = {};
+KEYS.forEach((k,i)=>{ DEG[Math.round(k.f)] = i; });
+function keyOf(f){
+  let x = f;
+  while(x < 250) x *= 2;
+  while(x > 540) x /= 2;
+  const i = DEG[Math.round(x)];
+  return i==null ? -1 : i;
+}
+function songOf(r){
+  const seq = [], beat = [];
+  for(const ln of r.lines){
+    if(seq.length >= 8 && seq.length + ln.notes.length > 20) break;
+    for(const nt of ln.notes){
+      const i = keyOf(nt[0]);
+      if(i >= 0){ seq.push(i); beat.push(nt[1] || 1); }
+    }
+    if(seq.length >= 20) break;
+  }
+  return {name:r.title, seq, beat};
+}
+const SONGS = RHYMES.map(songOf).filter(s=>s.seq.length >= 8).sort((a,b)=>a.seq.length-b.seq.length);
 const Music = { songMode:false, step:0, song:SONGS[0] };
-// 开始跟弹时把开头几个音念出来，孩子心里有旋律，不是在瞎点
-function songSay(){ const s=Music.song; return '《'+s.name+'》开始了，开头是 '+s.seq.slice(0,4).map(i=>KEYS[i].s).join('、')+'，跟着亮键弹。'; }
+// 开始跟弹时把开头几个音念出来，孩子心里有旋律，不是在瞎点。
+// 句子里"弹"后面必须带补语或宾语：光秃秃一个"亮键弹"，手机语音会念成 dàn
+function songSay(){ const s=Music.song; return '《'+s.name+'》开始了，开头是 '+s.seq.slice(0,4).map(i=>KEYS[i].s).join('、')+'，跟着亮起来的键，一个一个弹下去。'; }
 function songPips(){
   return '<div class="song-progress" id="songProg" style="display:none">'+
     Music.song.seq.map(()=>'<i></i>').join('')+'</div>';
 }
 function renderMusic(){
-  Music.songMode=false; Music.step=0;
+  Music.songMode=false; Music.step=0; autoOn=false;
   const wrap = $('#wrap-music');
   wrap.innerHTML =
     '<div class="music-banner"><div class="txt" id="musicTxt">点琴键，自由弹。</div>'+
     '<button class="song-btn" type="button" data-action="pick" id="pickBtn">选歌</button>'+
+    '<button class="song-btn" type="button" data-action="auto" id="autoBtn">自动弹</button>'+
     '<button class="song-btn" type="button" data-action="song" id="songBtn">跟弹</button></div>'+
     '<div class="song-pick" id="songPick" style="display:none">'+SONGS.map((s,i)=>
       '<button type="button" data-song="'+i+'">'+s.name+'</button>').join('')+'</div>'+
@@ -605,15 +627,48 @@ function renderMusic(){
 }
 function updateSongUI(){
   const keys = document.querySelectorAll('#wrap-music .key');
-  keys.forEach(k=>k.classList.remove('hint'));
+  keys.forEach(k=>k.classList.remove('hint','dim'));
   const pips = document.querySelectorAll('#songProg i');
   pips.forEach((p,i)=>p.classList.toggle('done', i<Music.step));
   if(Music.songMode && Music.step<Music.song.seq.length){
     const target = keys[Music.song.seq[Music.step]];
-    if(target) target.classList.add('hint');
+    if(target){
+      target.classList.add('hint');
+      keys.forEach(k=>{ if(k!==target) k.classList.add('dim'); });
+    }
   }
 }
+/* 自动弹：把这首曲子从头放一遍，亮哪个键就是哪个音，孩子先看一遍再自己上手。
+   用 later 排队，所以离开这一页时 go() 里的 clearTimers 会一起停掉 */
+let autoOn = false;
+const AUTO_BEAT = 480;
+function stopAuto(){
+  if(!autoOn) return;
+  autoOn = false;
+  clearTimers();
+  document.querySelectorAll('#wrap-music .key').forEach(k=>k.classList.remove('hint','pressed','dim'));
+  const b = $('#autoBtn');
+  if(b) b.classList.remove('on');
+}
+function autoStep(i){
+  if(!autoOn) return;
+  const keys = document.querySelectorAll('#wrap-music .key');
+  keys.forEach(k=>k.classList.remove('hint','pressed','dim'));
+  if(i >= Music.song.seq.length){
+    stopAuto();
+    const txt = $('#musicTxt');
+    if(txt) txt.textContent = '听完了，轮到你按《'+Music.song.name+'》。';
+    return;
+  }
+  const idx = Music.song.seq[i], el = keys[idx];
+  if(el){ el.classList.add('hint','pressed'); FX.burstAt(el, 6, .5); }
+  keys.forEach(k=>{ if(k!==el) k.classList.add('dim'); });
+  document.querySelectorAll('#songProg i').forEach((p,j)=>p.classList.toggle('done', j<i));
+  AudioFX.piano(KEYS[idx].f);
+  later(()=>autoStep(i+1), Math.round((Music.song.beat[i]||1)*AUTO_BEAT));
+}
 function pressKey(idx){
+  stopAuto();   // 孩子一上手就自动停，让给他弹
   const k = KEYS[idx];
   AudioFX.piano(k.f);
   const el = document.querySelector('#wrap-music .key[data-key-idx="'+idx+'"]');
@@ -630,7 +685,7 @@ function pressKey(idx){
         Music.songMode=false;
         // 弹完不只鼓掌，把孩子刚完成的东西说清楚：曲名 + 一共多少个音
         const nm = Music.song.name, total = Music.song.seq.length;
-        const done = '《'+nm+'》弹完啦，'+total+' 个音全都对了。';
+        const done = '《'+nm+'》从头弹到尾啦，'+total+' 个音全都对了。';
         const txt = $('#musicTxt');
         if(txt) txt.textContent = done;
         speakCn(done);
@@ -646,6 +701,7 @@ $('#wrap-music').addEventListener('click', e=>{
   const pickBtn = e.target.closest('[data-action="pick"]');
   if(pickBtn){
     AudioFX.click();
+    stopAuto();
     const box = $('#songPick');
     box.style.display = box.style.display==='none'?'flex':'none';
     return;
@@ -653,6 +709,7 @@ $('#wrap-music').addEventListener('click', e=>{
   const chip = e.target.closest('[data-song]');
   if(chip){
     AudioFX.click();
+    stopAuto();
     Music.song = SONGS[+chip.dataset.song];
     Music.step = 0; Music.songMode = true;
     document.querySelectorAll('#songPick button').forEach(b=>b.classList.toggle('on', b===chip));
@@ -667,9 +724,28 @@ $('#wrap-music').addEventListener('click', e=>{
     speak(songSay());
     return;
   }
+  const autoBtn = e.target.closest('[data-action="auto"]');
+  if(autoBtn){
+    AudioFX.click();
+    if(autoOn){ stopAuto(); return; }
+    Music.songMode = false; Music.step = 0;
+    const sb = $('#songBtn');
+    sb.classList.remove('on'); sb.textContent = '跟弹';
+    const prog = $('#songProg');
+    prog.outerHTML = songPips();
+    $('#songProg').style.display = 'flex';
+    updateSongUI();
+    autoOn = true;
+    autoBtn.classList.add('on');
+    $('#musicTxt').textContent = '听一遍，《'+Music.song.name+'》。亮哪个键，就弹哪个音。';
+    speak('听一遍，《'+Music.song.name+'》。亮起来的键，就是这一个音。');
+    later(()=>autoStep(0), 900);
+    return;
+  }
   const songBtn = e.target.closest('[data-action="song"]');
   if(songBtn){
     AudioFX.click();
+    stopAuto();
     Music.songMode = !Music.songMode; Music.step=0;
     songBtn.classList.toggle('on', Music.songMode);
     songBtn.textContent = Music.songMode?'退出':'跟弹';
