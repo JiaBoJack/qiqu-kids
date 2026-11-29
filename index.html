@@ -2373,13 +2373,14 @@ function orderTap(btn){
     btn.classList.add('done'); AudioFX.pop(); FX.burstAt(btn, 12, .8);
     r.step++;
     if(r.step >= r.n){ finishCustom('order', btn, '排好啦！'); }
-    else speak(r.descending ? '接着，小一点的。' : '接着，大一点的。');
+    else speak(r.descending ? '选小一点的。' : '选大一点的。');
   }else{
     Round.attempts++;
     recordSkill('order', false); save();
     btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
     AudioFX.gentle();
-    speak(r.descending ? '先找最大的。' : '先找最小的。');
+    // 已经点掉几个后说"先找最小的"会被当成"刚点的那个错了"，改成指方向
+    speak(rank > r.order[r.step] ? '要小一点的。' : '要大一点的。');
     if(Round.attempts >= 2){
       $('#wrap-order').querySelectorAll('.order-item').forEach(b=>{
         if(!b.classList.contains('done') && +b.dataset.rank === r.order[r.step]) b.classList.add('hint');
@@ -2402,7 +2403,7 @@ function listenTap(btn){
     recordSkill('listen', false); save();
     btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
     AudioFX.gentle();
-    speak('先点'+r.labels[r.step]+'。');
+    speak((r.step?'再点':'先点')+r.labels[r.step]+'。');
     if(Round.attempts >= 2){
       const right = $('#wrap-listen').querySelector('[data-listen="'+r.seq[r.step]+'"]');
       if(right) right.classList.add('hint');
