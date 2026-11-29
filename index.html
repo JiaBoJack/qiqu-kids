@@ -1685,6 +1685,9 @@ function speakTts(text){
     speechSynthesis.speak(u);
   }catch(e){}
 }
+// 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够
+function sayMs(text){ return Math.round(700 + text.length*260); }
+function sayNext(next, text, min){ later(next, Math.max(min||0, sayMs(text))); }
 function stopVoice(){
   if(voiceEl){ try{ voiceEl.pause(); }catch(e){} }
   if(songEl){ try{ songEl.pause(); }catch(e){} }
@@ -1973,9 +1976,10 @@ const GAME_CFG = {
     body(r){ return '<div class="opt-grid">'+r.opts.map(o=>optHTML(o)).join('')+'</div>'; },
     onCorrect(el, r, next){
       AudioFX.animal(r.target.sound);
-      speak(r.target.name+'！'+pick(PRAISE));
+      const say = r.target.name+'！'+pick(PRAISE);
+      speak(say);
       FX.burstAt(el, 30, 1.1);
-      later(next, 1250);
+      sayNext(next, say, 1250);
     }
   },
   colors:{
@@ -1995,9 +1999,10 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       AudioFX.pop();
       FX.burstAt(el, 34, 1.2);
-      speak(r.target.name+'！'+pick(PRAISE));
+      const say = r.target.name+'！'+pick(PRAISE);
+      speak(say);
       el.animate([{transform:'scale(1)'},{transform:'scale(1.25)',offset:.4},{transform:'scale(1)'}],{duration:450});
-      later(next, 1100);
+      sayNext(next, say, 1100);
     }
   },
   counting:{
@@ -2029,8 +2034,9 @@ const GAME_CFG = {
       slots.forEach((b,i)=>{
         later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); }, i*330);
       });
-      later(()=>{ speak(r.answer+'条！'); AudioFX.success(); }, slots.length*330+150);
-      later(next, slots.length*330+1500);
+      const say = r.answer+'条！';
+      later(()=>{ speak(say); AudioFX.success(); }, slots.length*330+150);
+      later(next, slots.length*330+150+sayMs(say));
     }
   },
   shapes:{
@@ -2069,8 +2075,9 @@ const GAME_CFG = {
         hole.classList.add('filled');
         hole.innerHTML = ART.shape(r.target.key, r.target.hex);
         AudioFX.success(); FX.burstAt(hole, 32, 1.1);
-        speak(r.target.name+'回家啦！');
-        later(next, 1150);
+        const say = r.target.name+'回家啦！';
+        speak(say);
+        sayNext(next, say, 1150);
       };
     }
   },
@@ -2102,8 +2109,9 @@ const GAME_CFG = {
       const q = $('#patQ');
       if(q){ q.classList.remove('q'); q.classList.add('filled'); q.innerHTML = r.answer.svg; }
       AudioFX.success(); FX.burstAt(el,26,1);
-      speak(pick(PRAISE));
-      later(next, 1150);
+      const say = pick(PRAISE);
+      speak(say);
+      sayNext(next, say, 1150);
     }
   },
   compare:{
@@ -2150,7 +2158,7 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       AudioFX.success(); FX.burstAt(el,28,1.1);
       speak(r.say);
-      later(next, 1350);
+      sayNext(next, r.say, 1350);
     },
     onWrong(el, r){
       const side = el.dataset.key==='right' ? '右边' : '左边';
@@ -2192,8 +2200,9 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       el.classList.add('correct');
       AudioFX.pop(); FX.burstAt(el, 26, 1);
-      speak(r.target.name+'！'+pick(PRAISE));
-      later(next, 1050);
+      const say = r.target.name+'！'+pick(PRAISE);
+      speak(say);
+      sayNext(next, say, 1050);
     }
   },
   mix:{
@@ -2228,11 +2237,19 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       AudioFX.pop(); FX.burstAt(el, 28, 1.1);
-      speak(r.color.name+'的'+r.shape.name+'！');
-      later(next, 1150);
+      const say = r.color.name+'的'+r.shape.name+'！';
+      speak(say);
+      sayNext(next, say, 1150);
     },
     onWrong(el, r){
-      speak('看一看，是'+r.color.name+'的。');
+      // 只说"是红色的"会让孩子以为颜色选错了，得说清楚错的是形状还是颜色
+      const parts = (el.dataset.key||'').split('-');
+      const pickC = COLORS.find(c=>c.key===parts[0]) || {};
+      const pickS = SHAPES.find(s=>s.key===parts[1]) || {};
+      const badC = parts[0]!==r.color.key, badS = parts[1]!==r.shape.key;
+      speak(badC && badS ? '再看一眼，要'+r.color.name+'的'+r.shape.name+'。'
+        : badS ? '这是'+pickS.name+'，要'+r.shape.name+'。'
+        : '这是'+pickC.name+'，要'+r.color.name+'。');
     }
   },
   order:{
@@ -2346,7 +2363,7 @@ function finishCustom(id, el, say){
   recordSkill(id, true); award(1, el); save();
   AudioFX.success(); FX.burstAt(el, 30, 1.1);
   if(say) speak(say);
-  later(nextRound, 1250);
+  later(nextRound, Math.max(1250, say ? sayMs(say) : 0));
 }
 function orderTap(btn){
   if(Round.game!=='order' || !Round.data || Round.locked) return;
@@ -2767,14 +2784,15 @@ function feedTry(key){
     if(drop) drop.classList.add('nom');
     AudioFX.animal(Feed.pair.sound);
     FX.burstAt(drop || $('#wrap-feed'), 26, 1.1);
-    speak(Feed.pair.name+'吃'+FOODS[key].name+'！');
+    const say = Feed.pair.name+'吃'+FOODS[key].name+'！';
+    speak(say);
     S.today.correct++; S.today.per.feed.correct++;
     recordSkill('feed', true); award(1, drop); save();
     later(()=>{
       Feed.round++;
       if(Feed.round >= Feed.total) completeGame('feed');
       else feedRound();
-    }, 1400);
+    }, Math.max(1400, sayMs(say)));
   }else{
     recordSkill('feed', false); save();
     AudioFX.gentle();
@@ -2846,14 +2864,15 @@ function puzzleClick(e){
     const grid = $('#puzzleGrid');
     if(grid) grid.classList.add('solved');
     AudioFX.success(); FX.burstAt(grid || $('#wrap-puzzle'), 34, 1.2);
-    speak('拼好啦！');
+    const say = '拼好啦！';
+    speak(say);
     S.today.correct++; S.today.per.puzzle.correct++;
     recordSkill('puzzle', true); award(1, grid); save();
     later(()=>{
       Puzzle.round++;
       if(Puzzle.round >= Puzzle.total) completeGame('puzzle');
       else puzzleRound();
-    }, 1400);
+    }, Math.max(1400, sayMs(say)));
   }
 }
 $('#wrap-puzzle').addEventListener('click', e=>{
