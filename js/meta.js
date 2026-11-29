@@ -198,9 +198,13 @@ $('#restUnlock').addEventListener('click', ()=>{
   openGate(()=>{
     hideRest();
     S.extraMin += 5; save();
-    toast('已延长 5 分钟使用时间');
-    go('parent');
+    toast('已延长 5 分钟，回到刚才的内容');
+    speak(nm('{n}，再继续玩 5 分钟吧。'));
   });
+});
+$('#restParent').addEventListener('click', ()=>{
+  AudioFX.click();
+  openGate(()=>{ hideRest(); go('parent'); });
 });
 (function makeNightStars(){
   const rest = $('#rest');

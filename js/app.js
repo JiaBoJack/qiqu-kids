@@ -8,6 +8,7 @@ $('#clockIcon').innerHTML = icon('clock',15);
 $('#replayIcon').innerHTML = icon('refresh',20);
 $('#homeIcon2').innerHTML = icon('home',20);
 $('#restLockIcon').innerHTML = icon('lock',20);
+$('#restParentIcon').innerHTML = icon('lock',16);
 $('#gateLock').innerHTML = icon('lock',56);
 $('#startMascot').innerHTML = ART.bear('wave');
 $('#homeMascot').innerHTML = ART.bear('happy');

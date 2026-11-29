@@ -498,6 +498,10 @@ svg{display:block}
 .rest-card h2{font-size:27px;font-weight:900;letter-spacing:3px;text-shadow:0 3px 0 rgba(0,0,0,.25)}
 .rest-card p{font-size:15px;font-weight:700;line-height:1.8;opacity:.92}
 .rest-card .m-btn{background:var(--sunny);color:var(--ink)}
+.rest-alt{display:flex;align-items:center;gap:6px;font-size:13px;font-weight:900;color:rgba(255,255,255,.88);
+  border:2.5px dashed rgba(255,255,255,.45);border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.1);cursor:pointer}
+.rest-alt svg{width:16px;height:16px}
+.rest-alt:active{transform:translateY(2px);background:rgba(255,255,255,.22)}
 
 /* 提示条 */
 #toast{position:absolute;left:50%;bottom:calc(26px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(20px);
@@ -936,6 +940,8 @@ svg{display:block}
   .rest-card .rest-mascot{width:100px}
   .rest-card h2{font-size:22px}
   .rest-card p{font-size:13px;line-height:1.6}
+  .rest-alt{padding:6px 12px;font-size:12px}
+  .rest-alt svg{width:14px;height:14px}
   .rest-moon{width:58px;top:4%}
   #toast{bottom:calc(10px + env(safe-area-inset-bottom))}
 }
