@@ -16,6 +16,10 @@ Thumbs.db
 *.keystore
 *.keystore.base64
 
+# 从 Actions 下载的成品包（目录保留，内容不入库）
+apk/*
+!apk/.gitkeep
+
 # 临时测试产物
 _*.html
 _*.js

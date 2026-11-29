@@ -40,6 +40,8 @@
 把它存成仓库 Secret `QIKI_KEYSTORE_BASE64`，之后每次构建签名一致，新 APK 可以直接覆盖安装、存档不丢。
 签名口令是写死的 `qiqu1234`，仅自用调试用。
 
+从 Actions 下载的成品包统一放本地 `apk/` 目录（已在 `.gitignore` 里排除，只有目录本身入库）。
+
 本机若要用 Android Studio 构建：`cd android && gradle assembleDebug`（仓库未含 wrapper jar）。
 
 ## 说明
