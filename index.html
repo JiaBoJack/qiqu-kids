@@ -557,7 +557,7 @@ svg{display:block}
 .mcard.nope{animation:nope .38s}
 @keyframes nope{0%,100%{transform:translateX(0)}25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
 
-/* ---------- 跟读阅读器 ---------- */
+/* ---------- 朗读阅读器 ---------- */
 .read-scene{border-radius:24px;border:4px solid var(--ink);overflow:hidden;flex:none;background:#CDEFFF;box-shadow:var(--shadow)}
 .read-scene svg{width:100%;height:auto}
 .read-text{background:var(--paper);border:3px solid var(--ink);border-bottom-width:6px;border-radius:20px;
@@ -574,6 +574,18 @@ svg{display:block}
   min-height:54px;display:flex;align-items:center;justify-content:center}
 .poem-line.on{background:var(--sunny);transform:scale(1.04);box-shadow:0 4px 0 var(--sunny-d)}
 .poem-line.done{background:#E2F5D3}
+/* 诗词堂：诗/词筛选 + 讲解面板 */
+.kind-row{display:flex;justify-content:center;gap:8px;margin:2px 0 6px}
+.kind-btn{border:3px solid var(--ink);border-bottom-width:6px;border-radius:999px;background:var(--paper);
+  padding:5px 15px;font-size:14px;font-weight:900;color:var(--ink);font-family:inherit;cursor:pointer;box-shadow:var(--shadow)}
+.kind-btn.on{background:var(--sky);box-shadow:0 0 0 var(--sky-d)}
+.kind-btn:active{transform:translateY(3px);border-bottom-width:3px}
+.poem-talk{background:#FFF6E2;border:3px solid var(--ink);border-bottom-width:6px;border-radius:18px;padding:10px 12px}
+.poem-talk h4{margin:0 0 2px;font-size:12px;font-weight:900;color:var(--ink-soft);letter-spacing:1px}
+.poem-talk p{margin:0 0 7px;font-size:15px;font-weight:700;line-height:1.6}
+.poem-talk p:last-child{margin-bottom:0}
+.poem-tag{display:inline-block;margin-left:6px;padding:1px 8px;border:2px solid var(--ink);border-radius:999px;
+  font-size:11px;font-weight:900;background:var(--sky);vertical-align:2px}
 .rhyme-lines{display:flex;flex-direction:column;gap:7px}
 .rhyme-line{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 12px;
   font-size:clamp(15px,4.4vw,18px);font-weight:900;text-align:center;letter-spacing:1px;transition:all .2s}
@@ -816,6 +828,10 @@ svg{display:block}
   .poem-lines{gap:5px}
   #wrap-poem .poem-lines{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:5px}
   .poem-line{min-height:36px;padding:4px 10px;font-size:15px;border-radius:12px}
+  #wrap-poem .poem-talk{padding:7px 9px}
+  #wrap-poem .poem-talk p{font-size:12.5px;line-height:1.5;margin-bottom:5px}
+  #wrap-poem .poem-talk h4{font-size:10.5px}
+  #wrap-poem .poem-line{letter-spacing:1px}
   .rhyme-lines{gap:4px}
   #wrap-rhyme .rhyme-lines{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:4px}
   .rhyme-line{padding:4px 9px;font-size:13.5px;border-radius:11px}
@@ -1926,7 +1942,8 @@ const ICONS = {
   refresh:'<path d="M4.5 12 A7.5 7.5 0 1 1 7 17.5" fill="none" stroke="'+INK+'" stroke-width="2.6" stroke-linecap="round"/><path d="M4.5 12 L2.5 8.5 M4.5 12 L8.5 10.5" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>',
   dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="'+INK+'" stroke-width="2.4"/><circle cx="8.4" cy="8.4" r="1.7" fill="'+INK+'"/><circle cx="15.6" cy="8.4" r="1.7" fill="'+INK+'"/><circle cx="12" cy="12" r="1.7" fill="'+INK+'"/><circle cx="8.4" cy="15.6" r="1.7" fill="'+INK+'"/><circle cx="15.6" cy="15.6" r="1.7" fill="'+INK+'"/>',
   moonI:'<path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.5 6.5 0 0 0 19 14.5 Z" fill="none" stroke="'+INK+'" stroke-width="2.3" stroke-linejoin="round"/>',
-  check:'<path d="M4.5 12.5 L9.5 17.5 L19.5 6.5" fill="none" stroke="'+INK+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
+  check:'<path d="M4.5 12.5 L9.5 17.5 L19.5 6.5" fill="none" stroke="'+INK+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
+  talk:'<path d="M3 5.5 H21 V15 H12.5 L8 18.8 V15 H3 Z" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 8.8 H17 M7 11.8 H13.5" fill="none" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/>'
 };
 const iconCache = new Map();
 function icon(name,size){
@@ -2046,6 +2063,30 @@ function speak(text, key){
     }catch(e){}
   }
   speakTts(text);
+}
+// 整首连着放时用音频真实时长接力：按字数估会把句间拖出长空白，宝宝就走了神
+function speakThen(text, key, onEnd, ms){
+  let settled=false, h=null;
+  const fin=()=>{ if(settled) return; settled=true; if(h){ clearTimeout(h); h=null; } if(onEnd) onEnd(); };
+  const arm=mm=>{ if(h) clearTimeout(h); h=later(fin, mm); };
+  const off=()=>{ voiceEl.onended = voiceEl.onerror = voiceEl.onloadedmetadata = null; };
+  const back=()=>{ off(); speakTts(text); arm(sayMs(text)); };
+  if(!S.sound){ arm(150); return; }
+  if(key){
+    try{
+      if(!voiceEl) voiceEl = new Audio();
+      arm(ms ? ms+140 : sayMs(text)+2600);   // 保险丝：某些 WebView 不派 ended，也不能让整个流程停在这
+      voiceEl.onloadedmetadata = ()=>{ const d = voiceEl.duration; if(isFinite(d) && d>0) arm(Math.round(d*1000)+90); };
+      voiceEl.onended = ()=>{ fin(); };
+      voiceEl.onerror = back;
+      voiceEl.src = 'audio/'+key+'.mp3';
+      const pr = voiceEl.play();
+      if(pr && pr.catch) pr.catch(back);
+      return;
+    }catch(e){}
+  }
+  speakTts(text);
+  arm(sayMs(text));
 }
 function speakTts(text){
   if(window.AndroidTts){ try{ window.AndroidTts.speak(text); return; }catch(e){} }
@@ -2211,7 +2252,7 @@ const GAMES = [
   {id:'memory',  type:'game', name:'记忆翻牌', c:'var(--info)',  cd:'#2F49C9',        art:()=>ART.shape('square','#9B5DE5')},
   {id:'music',   type:'game', name:'音乐琴键', c:'var(--orange)',cd:'var(--orange-d)',art:()=>ART.note()},
   {id:'story',   type:'learn',name:'故事屋',   c:'var(--grass)', cd:'var(--grass-d)', art:()=>ART.rabbit(), desc:'跟着画面听故事，读完答两题'},
-  {id:'poem',    type:'learn',name:'诗词堂',   c:'var(--sky)',   cd:'var(--sky-d)',   art:()=>ART.goose(),  desc:'唐诗跟读，一句一句亮起来'},
+  {id:'poem',    type:'learn',name:'诗词堂',   c:'var(--sky)',   cd:'var(--sky-d)',   art:()=>ART.goose(),  desc:'听一遍古诗词，再讲讲背景'},
   {id:'rhyme',   type:'learn',name:'儿歌园',   c:'var(--pink)',  cd:'var(--pink-d)',  art:()=>ART.tiger(),  desc:'儿歌卡拉OK，跟着亮词唱'},
   {id:'hanzi',   type:'learn',name:'汉字岛',   c:'var(--grape)', cd:'var(--grape-d)', art:()=>ART.char('山','#8FD45F'), desc:'象形字启蒙，看图画变汉字'}
 ];
@@ -3366,7 +3407,7 @@ function showQuiz(wrap, quiz, cb){
 // 内容分层：2-3 岁只列简单的，4-5 岁全列（HARD 里登记的都是进阶内容）
 const HARD = {
   story:['bridge','brave','water','crow','horse','pigs','race','monkey','catfish','gudong','mousewed','p3','p4','p5'],
-  poem:['luzhai','xiangsi','xunyin','jueju','waterfall','baidi','willow','shanxing','wanglun','youzi','leyoub','jingting','niaomin','fengqiao','tianmen','yinhu','huichong','xilin','yuanri','chile','jiangpan','huixiang','qingming','mujiang','dongting','zhulig','farming'],
+  poem:['luzhai','xiangsi','xunyin','jueju','waterfall','baidi','willow','shanxing','wanglun','youzi','leyoub','jingting','niaomin','fengqiao','tianmen','yinhu','huichong','xilin','yuanri','chile','jiangpan','huixiang','qingming','mujiang','dongting','zhulig','farming','ci_huanxisha','ci_linjiangxian','ci_shuidiao','ci_yongmei','ci_xingxiangzi','ci_qingpine2','ci_changxiangsi','ci_lanmei'],
   rhyme:['tigers','ducks','hama','laju','dashu','mouse','carrot','lullaby'],
   hanzi:['xing','he','zhu','shi','li','zhong','zhou','xin','mu2','er','shou','zu','yu2','yun','men','niao','yu','yang','niu','chong']
 };
@@ -3384,7 +3425,7 @@ function ageNote(n){
 }
 function openRandom(kind){
   if(kind==='story'){ const x = randOf(ageList(STORIES,'story'), Story.id); openStory(x.id); }
-  if(kind==='poem'){ const x = randOf(ageList(POEMS,'poem'), Poem.id); openPoem(x.id); }
+  if(kind==='poem'){ const x = randOf(poemPool(), Poem.id); openPoem(x.id); }
   if(kind==='rhyme'){ const x = randOf(ageList(RHYMES,'rhyme'), Rhyme.id); openRhyme(x.id); }
   if(kind==='hanzi'){ const x = randOf(ageList(HANZI,'hanzi'), Hanzi.id); openHanzi(x.id); }
 }
@@ -4337,67 +4378,267 @@ const POEMS = [
      {key:'bone', correct:false, label:'还是那一粒', svg:ART.bone()}
    ]}}
 ];
-const Poem = {id:null, playing:false};
+const POEM_CI = [
+  {id:'ci_yjn', kind:'ci', title:'忆江南', author:'唐 · 白居易', cover:'flower',
+   lines:['江南好，风景旧曾谙。','日出江花红胜火，春来江水绿如蓝。','能不忆江南？'],
+   scene:sceneSVG('water',[{k:'flower',x:36,y:82,w:74},{k:'boat',x:170,y:96,w:92},{k:'sun',x:250,y:8,w:44}]),
+   quiz:{prompt:'春天的江水绿得像什么？', opts:[
+     {key:'grass', correct:true, label:'像蓝草一样绿', svg:ART.grass()},
+     {key:'snow', correct:false, label:'像雪一样白', svg:ART.stones()}
+   ]}},
+  {id:'ci_yug', kind:'ci', title:'渔歌子', author:'唐 · 张志和', cover:'fish',
+   lines:['西塞山前白鹭飞，桃花流水鳜鱼肥。','青箬笠，绿蓑衣。','斜风细雨不须归。'],
+   scene:sceneSVG('water',[{k:'mountain',x:24,y:20,w:110},{k:'bird',x:150,y:22,w:64},{k:'fish',x:190,y:118,w:66},{k:'boat',x:70,y:104,w:88}]),
+   quiz:{prompt:'西塞山前飞过来的是什么？', opts:[
+     {key:'bird', correct:true, label:'白鹭', svg:ART.bird()},
+     {key:'crow', correct:false, label:'乌鸦', svg:ART.crow()}
+   ]}},
+  {id:'ci_cunju', kind:'ci', title:'清平乐·村居', author:'宋 · 辛弃疾', cover:'house',
+   lines:['茅檐低小，溪上青青草。','醉里吴音相媚好，白发谁家翁媪？','大儿锄豆溪东，中儿正织鸡笼。','最喜小儿亡赖，溪头卧剥莲蓬。'],
+   scene:sceneSVG('field',[{k:'house',x:26,y:34,w:92},{k:'person',x:132,y:66,w:70},{k:'paddy',x:206,y:92,w:70},{k:'duck',x:170,y:112,w:52}]),
+   quiz:{prompt:'最小的那个孩子在干什么？', opts:[
+     {key:'hand', correct:true, label:'躺着剥莲蓬', svg:ART.hand()},
+     {key:'fish', correct:false, label:'河边钓鱼', svg:ART.fish()}
+   ]}},
+  {id:'ci_rumeng', kind:'ci', title:'如梦令·昨夜雨疏风骤', author:'宋 · 李清照', cover:'rain',
+   lines:['昨夜雨疏风骤，浓睡不消残酒。','试问卷帘人，却道海棠依旧。','知否，知否？应是绿肥红瘦。'],
+   scene:sceneSVG('day',[{k:'rain',x:36,y:16,w:80},{k:'flower',x:150,y:88,w:82},{k:'tree',x:214,y:52,w:78}]),
+   quiz:{prompt:'一夜风雨以后，花儿怎么样了？', opts:[
+     {key:'flower', correct:true, label:'叶子多，花少了', svg:ART.flower()},
+     {key:'snow', correct:false, label:'全都变成雪', svg:ART.stones()}
+   ]}},
+  {id:'ci_xijiangyue', kind:'ci', title:'西江月·夜行黄沙道中', author:'宋 · 辛弃疾', cover:'frog',
+   lines:['明月别枝惊鹊，清风半夜鸣蝉。','稻花香里说丰年，听取蛙声一片。','七八个星天外，两三点雨山前。','旧时茅店社林边，路转溪桥忽见。'],
+   scene:sceneSVG('night',[{k:'moon',x:214,y:14,w:66},{k:'frog',x:60,y:106,w:72},{k:'paddy',x:150,y:104,w:70},{k:'bird',x:110,y:34,w:52}]),
+   quiz:{prompt:'夜里一片一片叫着报丰收的是谁？', opts:[
+     {key:'frog', correct:true, label:'青蛙', svg:ART.frog()},
+     {key:'crow', correct:false, label:'乌鸦', svg:ART.crow()}
+   ]}},
+  {id:'ci_huanxisha', kind:'ci', title:'浣溪沙·一曲新词酒一杯', author:'宋 · 晏殊', cover:'flower',
+   lines:['一曲新词酒一杯，去年天气旧亭台。','夕阳西下几时回？','无可奈何花落去，似曾相识燕归来。','小园香径独徘徊。'],
+   scene:sceneSVG('day',[{k:'sun',x:214,y:20,w:56},{k:'flower',x:34,y:98,w:78},{k:'bird',x:132,y:26,w:58},{k:'tree',x:82,y:52,w:72}]),
+   quiz:{prompt:'花瓣都落下来了，哪种小鸟又飞回来啦？', opts:[
+     {key:'bird', correct:true, label:'小燕子', svg:ART.bird()},
+     {key:'crow', correct:false, label:'大乌鸦', svg:ART.crow()}
+   ]}},
+  {id:'ci_linjiangxian', kind:'ci', title:'临江仙·滚滚长江东逝水', author:'清 · 杨慎', cover:'mountain',
+   lines:['滚滚长江东逝水，浪花淘尽英雄。','是非成败转头空。','青山依旧在，几度夕阳红。'],
+   scene:sceneSVG('water',[{k:'mountain',x:20,y:18,w:108},{k:'boat',x:146,y:108,w:84},{k:'sun',x:222,y:12,w:50},{k:'water',x:60,y:116,w:74}]),
+   quiz:{prompt:'滚滚的长江水，最后流到哪里去了？', opts:[
+     {key:'water', correct:true, label:'一路往东流走', svg:ART.water()},
+     {key:'cloud', correct:false, label:'爬到天上去啦', svg:ART.cloud()}
+   ]}},
+  {id:'ci_shuidiao', kind:'ci', title:'水调歌头·明月几时有', author:'宋 · 苏轼', cover:'moon',
+   lines:['明月几时有？把酒问青天。','不知天上宫阙，今夕是何年。','人有悲欢离合，月有阴晴圆缺。','但愿人长久，千里共婵娟。'],
+   scene:sceneSVG('night',[{k:'moon',x:206,y:12,w:76},{k:'cloud',x:34,y:22,w:74},{k:'person',x:120,y:60,w:78},{k:'jar',x:66,y:100,w:58}]),
+   quiz:{prompt:'月亮有时候圆圆的，有时候会变成什么样？', opts:[
+     {key:'moon', correct:true, label:'变成弯弯的', svg:ART.moon()},
+     {key:'sun', correct:false, label:'变成大太阳', svg:ART.sun()}
+   ]}},
+  {id:'ci_yongmei', kind:'ci', title:'卜算子·咏梅', author:'近代 · 毛泽东', cover:'flower',
+   lines:['风雨送春归，飞雪迎春到。','已是悬崖百丈冰，犹有花枝俏。','俏也不争春，只把春来报。','待到山花烂漫时，她在丛中笑。'],
+   scene:sceneSVG('day',[{k:'mountain',x:20,y:22,w:104},{k:'rain',x:196,y:14,w:64},{k:'flower',x:126,y:96,w:70},{k:'tree',x:200,y:56,w:58}]),
+   quiz:{prompt:'等满山的花都开了，梅花在花海里做什么？', opts:[
+     {key:'mouth', correct:true, label:'偷偷笑', svg:ART.mouth()},
+     {key:'foot', correct:false, label:'转身跑掉', svg:ART.foot()}
+   ]}},
+  {id:'ci_xingxiangzi', kind:'ci', title:'行香子·树绕村庄', author:'宋 · 秦观', cover:'flower',
+   lines:['树绕村庄，水满陂塘。','桃花红，李花白，菜花黄。','远远围墙，隐隐茅堂。','莺儿啼，燕儿舞，蝶儿忙。'],
+   scene:sceneSVG('field',[{k:'tree',x:24,y:44,w:84},{k:'house',x:184,y:40,w:86},{k:'flower',x:66,y:104,w:60},{k:'butterfly',x:140,y:96,w:52},{k:'water',x:210,y:112,w:56}]),
+   quiz:{prompt:'黄花开的一片一片里，除了燕子，还有谁在忙着飞？', opts:[
+     {key:'butterfly', correct:true, label:'花蝴蝶', svg:ART.butterfly()},
+     {key:'cow', correct:false, label:'大奶牛', svg:ART.cow()}
+   ]}},
+  {id:'ci_qingpine2', kind:'ci', title:'清平乐·春归何处', author:'宋 · 黄庭坚', cover:'bird',
+   lines:['春归何处？寂寞无行路。','若有人知春去处，唤取归来同住。','春无踪迹谁知？除非问取黄鹂。','百啭无人能解，因风飞过蔷薇。'],
+   scene:sceneSVG('day',[{k:'wind',x:34,y:18,w:76},{k:'bird',x:150,y:26,w:62},{k:'flower',x:48,y:98,w:74},{k:'tree',x:202,y:52,w:76}]),
+   quiz:{prompt:'春天偷偷跑掉了，要去问谁才知道它去哪？', opts:[
+     {key:'bird', correct:true, label:'会唱歌的黄鹂鸟', svg:ART.bird()},
+     {key:'fish', correct:false, label:'水里的小鱼', svg:ART.fish()}
+   ]}},
+  {id:'ci_changxiangsi', kind:'ci', title:'长相思·山一程', author:'清 · 纳兰性德', cover:'mountain',
+   lines:['山一程，水一程，身向榆关那畔行。','夜深千帐灯。','风一更，雪一更，聒碎乡心梦不成。','故园无此声。'],
+   scene:sceneSVG('night',[{k:'mountain',x:16,y:26,w:106},{k:'house',x:126,y:86,w:68},{k:'water',x:196,y:116,w:66},{k:'moon',x:218,y:12,w:54}]),
+   quiz:{prompt:'翻过一座山、又蹚过一条水，走那么远，心里最想念的是哪里？', opts:[
+     {key:'house', correct:true, label:'自己的家', svg:ART.house()},
+     {key:'flag', correct:false, label:'一面大旗', svg:ART.flag()}
+   ]}},
+  {id:'ci_lanmei', kind:'ci', title:'浣溪沙·山下兰芽短浸溪', author:'宋 · 苏轼', cover:'water',
+   lines:['山下兰芽短浸溪，松间沙路净无泥。','萧萧暮雨子规啼。','谁道人生无再少？门前流水尚能西。','休将白发唱黄鸡。'],
+   scene:sceneSVG('water',[{k:'mountain',x:20,y:16,w:100},{k:'tree',x:148,y:50,w:70},{k:'water',x:104,y:116,w:80},{k:'rain',x:208,y:14,w:58},{k:'bird',x:222,y:62,w:42}]),
+   quiz:{prompt:'清清的溪水里，泡着短短嫩嫩的是什么？', opts:[
+     {key:'grass', correct:true, label:'兰草的小芽', svg:ART.grass()},
+     {key:'bone', correct:false, label:'小狗的骨头', svg:ART.bone()}
+   ]}}
+];
+POEM_CI.forEach(p=>POEMS.push(p));
+// 诗词堂「讲讲」：每条两句，前一句讲为什么写、后一句讲说的是什么，上屏也给语音用
+const POEM_TALK = {
+  goose:['他七岁那年家里来了客人，指着池塘里的鹅让他作诗，他看一眼就写出来了。','大白身子浮在绿水上，红脚掌在清波里拨来拨去，鹅伸着弯弯的脖子对着天唱歌。'],
+  moon:['他晚上住在外面，睡不着，看见床前一片亮亮的月光。','床前白白的一片，他差点以为是地上结了霜。抬头看看天上的圆月，又低头想想家里的人。'],
+  farm:['他在家里看见农民大中午还在田里干活，就写了这首诗。','太阳最大的时候，农民还在锄草，汗水一滴一滴掉进土里。碗里的每一粒米饭都是这样来的。'],
+  spring:['他春天住在山里，早上被外面的鸟叫声叫醒了。','春天睡得香，一觉睡到天亮，到处是叽叽喳喳的鸟叫。昨晚刮了风下了雨，不知多少花瓣落了下来。'],
+  village:['他出门走了没多远，看到一个小村子，一路数着房子、亭子和花。','走上二三里路，村子里有四五缕炊烟，六七座小亭子，枝头还开着八九十朵花。'],
+  jiangnan:['这是江南人采莲的时候唱的民歌，大家一边采一边一起唱。','湖里的莲叶又大又密，鱼在叶子中间钻来钻去，一会儿游到东，一会儿游到西，一会儿南，一会儿北。'],
+  painting:['他看着墙上挂着的一幅山水画，看着看着就写下几句。','画里的山远看有颜色，走近却听不到水声。春天过了花还开着，人走过去小鸟也不怕。'],
+  tower:['他登上一座很高很大的楼，往远处看，太阳快要落到山后面去了。','太阳挨着远山慢慢落下，黄河一路流向大海。想看得更远，就再往上走一层。'],
+  pool:['他在池塘边玩，看见邻家的小孩撑船回来，写了下来。','小家伙自己撑着小船，偷偷采了白莲花往回走。他不懂怎么藏住痕迹，浮萍被船分开长长的一道。'],
+  plum:['有一年冬天特别冷，他在院子里看到墙边的花开了。','墙角有几枝梅花，天那么冷还自己开着。远远就知道那不是雪，因为有淡淡的香味飘过来。'],
+  rooster:['他很喜欢大公鸡，就在自己画的那只鸡旁边写了几句。','大公鸡头上的红冠子不用剪就好看，一身雪白的羽毛走过来。它平时不乱叫，一叫，家家户户都开门起床。'],
+  cottage:['早春二月，他住在村子里，看到小孩们放学以后在空地上玩。','青草长高了，黄莺飞来飞去，堤边的柳枝在春天的雾气里轻轻摇。小孩放学回来得早，赶紧趁着东风放风筝。'],
+  jiangxue:['冬天下大雪，他到江边去看雪景。','一座座山上看不见飞鸟，一条条小路上也没有脚印。小船上有位戴斗笠披蓑衣的老爷爷，在下了雪的江面上钓鱼。'],
+  luzhai:['傍晚，他在空空的山林里坐着，安安静静。','山里看不到人，只听得到说话的声音。太阳的光照进树林，落在地上绿绿的青苔上。'],
+  xiangsi:['他和好朋友分别在两边，他想到南方那种红红的豆子。','红豆长在南方，春天一到就抽出新的枝条。多采几颗放在身边吧，看到它，就想起心里惦记的那个人。'],
+  xunyin:['他去山里找一位老爷爷，没碰到，只遇到小徒弟。','他在一棵大松树下面问小徒弟，老师说师傅采药去了。就在这座山里，可是云雾太厚，不知道在哪儿。'],
+  jueju:['春天，他坐在屋子里往外看，草堂外面又干净又亮。','两只黄鹂在绿柳枝上叫，一行白鹭排着队飞上蓝天。窗户外能看到远山上白白的雪，门口停着要出远门的大船。'],
+  waterfall:['他到庐山去玩，远远看到大瀑布从山上挂下来。','太阳照在山头，冒出紫色的雾。瀑布像一条白布挂在前面，一下子冲下好高好高，像天上的银河掉下来了。'],
+  baidi:['他一早从白帝城坐船出发，顺水到很远的江陵去。','早晨的白帝城被彩色的云绕着。船一天就走完好远的路，两岸的猿猴还在叫，轻快的小船已经越过一座又一座山。'],
+  willow:['春天，他在湖边看到一排排垂下来的柳树。','柳树绿得像碧玉，千万条柳枝垂下来像丝带。这么细这么尖的叶子是谁剪出来的？二月的春风就像小剪刀。'],
+  xiaochi:['夏天的早晨，他在小池塘边站着看。','泉水一点一点悄悄地流，树影落在水面上。小荷叶刚露出尖尖的角，已经有一只蜻蜓站在上面了。'],
+  shanxing:['秋天，他坐车经过一片长满枫树的山坡。','石头小路弯弯地伸向山顶，白云飘的地方还住着人家。他把车停下来，因为太喜欢这片枫林，霜打过的红叶比二月的花还红。'],
+  wind:['他想写一个大家天天见到、却看不着的东西，就写了风。','它一吹，秋天的叶子就落下来；它一吹，春天的花就开了。它经过江面，卷起好大的浪；钻进竹林，竹子全都歪向一边。'],
+  wanglun:['他要坐船走了，住在桃花潭边的朋友来岸边送他。','他正要坐船出发，忽然听到岸上有人踏着脚打拍子唱歌。桃花潭的水再深，也深不过朋友来送他的这份心意。'],
+  youzi:['他要到很远的地方去，出门前妈妈在灯下给他缝衣服。','妈妈手里拿着针线，给要出远门的孩子缝衣裳。缝得密密的，怕孩子很久很久才回来。小草怎么报答得了春天太阳的暖和呢？'],
+  langyue:['他还很小的时候，不认识天上的月亮，觉得它特别好玩。','他不认识月亮，管它叫白玉做的盘子。又疑心那是王母娘娘的镜子，飞到云彩上面去了。'],
+  leyoub:['有一天他心里有点不痛快，傍晚坐车到乐游原上去散心。','快到傍晚的时候，他坐车登上古老的高原。夕阳照着大地好看极了，只是天马上就要黑下来了。'],
+  jingting:['他一个人坐在敬亭山里，安安静静的谁也不说话。','鸟儿都飞远了，一朵云也慢慢飘走了。他看着山，山看着他，怎么都看不够。'],
+  niaomin:['春天的晚上，他在山里住着，周围特别安静。','夜里安安静静的，桂花轻轻落下来。月亮升起来，把山里的小鸟惊了一下，偶尔在小溪边叫几声。'],
+  fengqiao:['他晚上坐船，把船停在苏州城外的河边，一宿没睡着。','月亮落下去了，乌鸦在叫，天上到处都是霜气。江边树影下有渔船的小灯。半夜里，城外寒山寺的钟声传到了船边。'],
+  tianmen:['他坐船经过天门山，两座山夹着长江，水从中间冲过去。','长江把天门山从中间劈开，碧水向东流到这里打了个旋。两岸的青山面对面立着，一片白帆从太阳那边驶过来。'],
+  yinhu:['他在西湖上游船，头一天还是大晴天，第二天就下起雨。','晴天的西湖水上闪着光，好看。下雨的时候山雾蒙蒙的，也好看。西湖不管晴天还是下雨，都漂亮。'],
+  huichong:['寺庙里有个和尚画了一幅早春图，他看着画写了几句。','竹子外头开着两三枝桃花，江里的水变暖了，鸭子最先知道。地上长满蒌蒿，芦苇也冒出短短的芽。'],
+  xilin:['他游庐山，从各个方向看了这座山。','从正面看是连绵的山岭，从侧面看成了高高的山峰。远近高低，样子都不一样。人在山里，就看不全这座山。'],
+  bee:['春天到处是花，他看着蜜蜂忙来忙去，想了很久。','蜜蜂不管是平地上还是山顶上，有花的地方它都去。采了好多好多花粉酿成蜜，忙来忙到底是给谁甜呢？'],
+  xiaoer:['他路过一片水边，看到一个小孩在那儿学钓鱼。','头发乱乱的小孩蹲在水边学钓鱼，侧着身子坐在青苔上，草挡住半边身体。有路人问路，他远远地摆手，怕一说话把鱼吓跑。'],
+  yuanri:['过年的时候，他在南京城里看到家家都在放爆竹换春联。','噼里啪啦的爆竹声里，旧的一年过去了。春风暖暖的，大家喝着屠苏酒。太阳升起来照在每家每户门上，人们取下旧的桃符，换上新的。'],
+  chile:['从前住在阴山脚下的人们放牧牛羊，一面放一面唱这首歌。','天空像一个大大的圆帐篷，把整片原野都罩住了。天蓝蓝的，原野大得望不到边。风一吹，草低下头，就露出草里的牛和羊。'],
+  jiangpan:['春天他去黄四娘家玩，她家小路两边全都是花。','小路上两边开满了花，千朵万朵把花枝都压弯了。蝴蝶在花上飞来飞去舍不得走，小黄莺也唱得特别快活。'],
+  yesu:['他晚上住在山顶上的寺庙里，楼很高。','这座楼高得好像有一百尺，抬起头来，伸手就能碰到星星。他说话不敢大声，怕吵到住在天上的小人。'],
+  suojian:['他出门的时候，正看到一个骑在牛背上的小孩。','小孩骑在黄牛背上，唱歌的声音把树林都震动了。他忽然不唱了，闭着嘴站住不动，原来是想去捉树上叫的蝉。'],
+  cao:['他年轻时候练习写诗，写了一大片烧过的草地。','原野上的草很密，每年绿一次，也黄一次。野火烧得光光的，可春风吹过，新芽又钻出来，一下又是一大片。'],
+  huixiang:['他很年轻就离开家到外地去，过了很多年才回村子。','年轻时候离开家，回来年纪已经大了，家乡话还没变。村里的小孩都不认识他，笑着问这位老人家是从哪儿来的。'],
+  qingming:['清明那天他在赶路，天上下起细细的雨。','清明这天在下小雨，路上的行人有的想家，有的累了。他问哪儿能找到落脚的小店，放牛的小孩远远一指，前面杏花盛开的村子就是。'],
+  mujiang:['秋天的傍晚，他在江边看太阳落下去。','快落的太阳照在水面上，一道红红的光铺过去。江水一半是绿的，一半是红的。露水像小珍珠，月亮像一张弯弓。'],
+  dongting:['秋天晚上，他路过洞庭湖，月亮正好挂在天上。','月光和湖水连在一起，湖上没有风，平得像一面还没擦过的镜子。远远望去君山又青又绿，像大白银盘里放着一颗小田螺。'],
+  zhouye:['他晚上坐船走在河上，天很黑，只有前面一盏渔灯。','漆黑的夜里，船上只有一盏灯，光像一颗小萤火虫。风轻轻吹起小波浪，那点光碎开，满河都像星星。'],
+  zhulig:['他晚上坐在一片深深的竹林里，弹琴，唱歌。','他一个人坐在静静的竹林里，弹了一会儿琴，又拉长声音唱了一会儿。林子里没有人知道他，只有一轮月亮照过来。'],
+  chiri:['春天太阳晒得人暖暖的，他在江边随便走走。','春天的太阳照着山河，真漂亮。风里带着青草和花的香味。燕子衔着湿湿的泥飞来飞去筑窝，沙子被晒暖了，鸳鸯睡在上面。'],
+  farming:['他看到秋天粮食堆满仓，可种地的人日子还是很苦。','春天种下一粒种子，秋天收好几千颗粮食。天底下没有一块空着的田，可种粮食的人日子还是很紧，一粒米来得多不容易。'],
+  ci_yjn:['他在杭州和苏州当官的时候，住了好几年，江南他来过很多次。','太阳出来，江边的花比火还红；春天来了，江水绿得像染过一样。他后来常常想：那样的地方，怎么能不让人惦记呢？'],
+  ci_yug:['他坐船在水上，看到有渔翁在斜风细雨里钓鱼，不想回家。','西塞山前面白鹭在飞，桃花落在水上，水流湍湍，鳜鱼正肥。老爷爷戴着青斗笠，披着绿蓑衣，小小雨里钓鱼，不用急着回家。'],
+  ci_cunju:['他住在农村，看到一家五口在茅草屋旁边各忙各的。','低小的茅草屋旁边有条小溪，溪边长满青草。屋里两位白发的老爷爷老奶奶在说话。大孩子在溪东锄豆，最小的趴在溪头剥莲蓬。'],
+  ci_rumeng:['她嫁到李家没多久，一夜急风小雨以后，早上起来问身边的人。','昨晚雨下得不多，风却很急。她睡了很久，酒还没全醒。她问窗外海棠怎么样了，丫鬟说还是那样。她说：绿叶多了，红花少了。'],
+  ci_xijiangyue:['夏天的晚上，他从稻子地中间的小路上走过回家。','月亮出来，把枝上的鹊儿惊飞了。半夜里蝉在叫，稻花的香里传来一片青蛙的叫声。天边挂着七八颗星，山前落了两三点小雨。'],
+  ci_huanxisha:['他在春天的花园里坐着，喝一小杯酒，唱一支新词。','唱一支新词，喝一小杯酒，亭子还是原来的亭子。太阳落下去什么时候再回来？花儿落了，小燕子又飞回来，像去年那只。'],
+  ci_linjiangxian:['他后来住在云南的深山里，写了一首讲长江的歌。','长江的水滚滚向东流，浪花把英雄都冲走了。青山还是那座青山，太阳一天一天落下去，天还是红的。'],
+  ci_shuidiao:['中秋节的晚上，他在外面和朋友喝酒，一直喝到月亮升起来。','月亮什么时候就挂在那儿啦？他端起酒杯问天。月亮有时圆有时缺。只希望想念的人都好好的，隔着再远看的也是同一个月亮。'],
+  ci_yongmei:['冬末春初下过大雪，他看到山崖边的梅花开了。','山崖上结了厚冰，梅花开在冰旁边。它不跟别的花比谁先开，只报一声春天到了。等满山的花都开了，它在花丛里笑着。'],
+  ci_xingxiangzi:['他春天经过一个村子，树多、水多、花也多。','树围着村子，水涨满了池塘。桃花红，李花白，油菜花黄。远远一圈围墙，隐隐几间小草房。黄莺叫，燕子飞，蝴蝶在花里忙着。'],
+  ci_qingpine2:['春天过去了，他到处找春天，没找到。','春天到哪儿去啦？静悄悄的，连脚印都没有。要是有人知道，把它叫回来一起住就好了。没人知道，只有小黄莺在叫，谁也听不懂。'],
+  ci_changxiangsi:['他跟着皇帝出京城，走了很多天，晚上宿在帐篷里。','翻过一座座山，涉过一条条水，队伍往山海关那边去。夜里成千上万顶帐篷都点着灯。风一阵，雪一阵，吵得人睡不着。'],
+  ci_lanmei:['他去蕲水找朋友，回来路上经过一座寺，寺门前的溪水居然是往西流的。','山脚下兰草的芽短短的，浸在溪水里。松林间的沙路干干净净，一点泥也没有。门前的流水还能往西走呢。']
+};
+// 每条朗读音频的时长（毫秒，按 24kbps 体积反推）：某些 WebView 不派 ended 事件，靠它接下一句
+const PD = {goose:[3220,2690,2380,2310,2290],moon:[3220,2290,2290,2190,2290],farm:[2910,2240,2380,2360,2310],spring:[3320,2330,2290,2240,2290],village:[3580,2210,2310,2290,2190],jiangnan:[3130,2410,2410,2290,2210,2290,2290,2240],painting:[2810,2290,2260,2210,2190],tower:[3700,2240,2360,2240,2240],pool:[3250,2290,2310,2290,2260],plum:[3270,2260,2310,2290,2210],rooster:[3050,2600,2770,2690,2670],cottage:[3050,2810,2740,2740,2740],jiangxue:[3290,2450,2210,2210,2310],luzhai:[3030,2240,2170,2360,2360],xiangsi:[3130,2360,2330,2430,2310],xunyin:[3700,2380,2290,2290,2240],jueju:[3030,2650,2690,2910,2650],waterfall:[3610,2790,2810,2810,2740],baidi:[3610,2670,2740,2550,2790],willow:[3270,2600,2810,2770,2740],xiaochi:[3270,2810,2810,2810,2690],shanxing:[3010,2860,2650,2810,2740],wind:[2840,2240,2190,2360,2410],wanglun:[3200,2770,2740,2930,2670],youzi:[3220,2310,2310,2310,2240,2380,2260],langyue:[3410,2210,2290,2260,2290],leyoub:[3700,2290,2310,2240,2290],jingting:[3680,2260,2240,2240,2190],niaomin:[3250,2330,2360,2290,2410],fengqiao:[3560,2740,2770,2790,2890],tianmen:[3490,2810,2790,2810,2690],yinhu:[4250,2840,2840,2740,2810],huichong:[4060,2740,2890,2690,2810],xilin:[3510,2810,2600,2650,2740],bee:[2910,2600,2740,2690,2860],xiaoer:[3680,2840,2860,2670,2500],yuanri:[3270,2810,2840,2770,2910],chile:[3440,1780,1830,2090,2090,1830,1760,2810],jiangpan:[4010,2770,2690,2740,2810],yesu:[3460,2290,2450,2170,2290],suojian:[3130,2240,2260,2190,2240],cao:[3030,2260,2260,2240,2310],huixiang:[3730,2720,2790,2840,2790],qingming:[2910,2740,2720,2670,2770],mujiang:[3460,2670,2810,2650,2720],dongting:[3490,2810,2810,2860,2620],zhouye:[3990,2190,2170,2290,2360],zhulig:[3200,2290,2380,2310,2210],chiri:[3750,2310,2330,2290,2380],farming:[2910,2240,2360,2360,2290],ci_yjn:[3460,3290,4780,2090],ci_yug:[3490,4900,2840,2720],ci_cunju:[4370,3580,4160,3920,4110],ci_rumeng:[5190,4330,3970,4710],ci_xijiangyue:[5310,4280,4330,4130,4470],ci_huanxisha:[5170,4710,2690,4850,2840],ci_linjiangxian:[5360,4570,2840,3800],ci_shuidiao:[5090,4230,4110,4210,3680],ci_yongmei:[4450,3700,4060,3530,4130],ci_xingxiangzi:[4520,3410,3850,3390,3820],ci_qingpine2:[4850,4060,4370,4780,4130],ci_changxiangsi:[4850,4830,2290,4780,2240],ci_lanmei:[5360,4850,2860,5170,2840]};
+const Poem = {id:null, playing:false, seq:0, filter:'all'};
+function poemPool(){
+  const base = Poem.filter==='ci' ? POEMS.filter(p=>p.kind==='ci') : Poem.filter==='shi' ? POEMS.filter(p=>p.kind!=='ci') : POEMS;
+  return ageList(base,'poem');
+}
 function renderPoemList(){
   go('poem');
   $('#wrap-poem').classList.remove('is-quiz');
   $('#wrap-poem').classList.add('is-list');
-  const list = ageList(POEMS,'poem');
-  $('#wrap-poem').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一首古诗，听一句、读一句'+randBtn('poem')+'</div>'+
+  const list = poemPool();
+  const chip=(k,t,n)=>'<button class="kind-btn'+(Poem.filter===k?' on':'')+'" type="button" data-kind="'+k+'">'+t+' '+n+'</button>';
+  $('#wrap-poem').innerHTML = '<div class="sticker-head">'+icon('book',22)+'点一首古诗词，先听一听'+randBtn('poem')+'</div>'+
+    '<div class="kind-row">'+chip('all','全部',ageList(POEMS,'poem').length)+
+      chip('shi','诗',ageList(POEMS.filter(p=>p.kind!=='ci'),'poem').length)+
+      chip('ci','词',ageList(POEMS.filter(p=>p.kind==='ci'),'poem').length)+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
     list.map(p=>'<button class="learn-card" type="button" data-poem="'+p.id+'" style="--c:var(--sky);--cd:var(--sky-d)">'+
       (S.learned.poem.includes(p.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[p.cover]()+'</span><span class="lc-txt"><b>'+p.title+'</b><i>'+p.author+' · 跟读 + 考考我'+(isHard('poem',p.id)?' · 进阶':'')+'</i></span>'+
+      '<span class="lc-art">'+ART[p.cover]()+'</span><span class="lc-txt"><b>'+esc(p.title)+(p.kind==='ci'?'<span class="poem-tag">词</span>':'')+'</b><i>'+esc(p.author)+' · 听一遍 + 讲背景'+(isHard('poem',p.id)?' · 进阶':'')+'</i></span>'+
       '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
   $('#wrap-poem').onclick = e=>{
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('poem'); return; }
+    const c = e.target.closest('[data-kind]');
+    if(c){ Poem.filter=c.dataset.kind; AudioFX.click(); renderPoemList(); return; }
     const b = e.target.closest('[data-poem]');
     if(b){ AudioFX.click(); openPoem(b.dataset.poem); }
   };
   speak(nm('{n}，点一首诗。'));
 }
-function openPoem(id){ Poem.id=id; Poem.playing=false; $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
+function openPoem(id){ Poem.id=id; Poem.playing=false; Poem.seq++; $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
 function highlightPoem(i){
   document.querySelectorAll('#wrap-poem .poem-line').forEach((el,j)=>{
     el.classList.toggle('on', j===i);
     el.classList.toggle('done', j<i);
   });
 }
+// 念题目和作者：诗名里的（节选）不念，词牌和题目中间断一下
+function poemIntro(p){
+  return p.title.replace(/[（(][^）)]*[)）]/g,'').replace(/·/g,'，')+'，'+p.author.replace(/ · /,'，')+'。';
+}
+// 合成语音每条后面都拖了约半秒静音，按整条时长接下一句就会显得很空；估掉尾巴再留半口气
+function dur(id,i){
+  const a = PD[id], t = a && a[i] ? a[i] : 0;
+  return t ? Math.max(Math.round(t*0.6), t-520) : 0;
+}
 function renderPoem(){
   const p = POEMS.find(x=>x.id===Poem.id);
+  const tk = POEM_TALK[p.id];
   const wrap = $('#wrap-poem');
   wrap.innerHTML =
     '<div class="read-scene">'+p.scene+'</div>'+
-    '<div class="read-title">'+p.title+'</div><div class="read-author">'+p.author+'</div>'+
-    '<div class="poem-lines">'+p.lines.map((ln,i)=>'<button class="poem-line" type="button" data-pline="'+i+'">'+ln+'</button>').join('')+'</div>'+
+    '<div class="read-title">'+esc(p.title)+(p.kind==='ci'?'<span class="poem-tag">词</span>':'')+'</div><div class="read-author">'+esc(p.author)+'</div>'+
+    '<div class="poem-lines">'+p.lines.map((ln,i)=>'<button class="poem-line" type="button" data-pline="'+i+'">'+esc(ln)+'</button>').join('')+'</div>'+
     '<div class="read-btns">'+
-      '<button class="m-btn" type="button" data-action="p-read" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('soundOn',20)+'跟读</button>'+
+      '<button class="m-btn" type="button" data-action="p-read" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('soundOn',20)+'听一遍</button>'+
+      (tk?'<button class="m-btn" type="button" data-action="p-talk" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('talk',20)+'讲讲</button>':'')+
       '<button class="m-btn" type="button" data-action="p-quiz" style="--c:var(--grass);--cd:var(--grass-d)">'+icon('star',20)+'考考我</button>'+
       '<button class="m-btn" type="button" data-action="p-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
-    '</div>';
+    '</div>'+
+    (tk?'<div class="poem-talk" id="poemTalk" hidden><h4>为什么写</h4><p>'+esc(tk[0])+'</p><h4>说的是啥</h4><p>'+esc(tk[1])+'</p></div>':'');
+  const stopAll=()=>{ Poem.seq++; Poem.playing=false; clearTimers(); };
   wrap.onclick = e=>{
     const line = e.target.closest('[data-pline]');
-    if(line){ AudioFX.click(); clearTimers(); Poem.playing=false; const i=+line.dataset.pline; highlightPoem(i); speak(p.lines[i], 'p_'+p.id+'_'+(i+1)); return; }
+    if(line){ AudioFX.click(); stopAll(); const i=+line.dataset.pline; highlightPoem(i); speak(p.lines[i], 'p_'+p.id+'_'+(i+1)); return; }
     const a = e.target.closest('[data-action]');
     if(!a) return;
     AudioFX.click();
-    if(a.dataset.action==='p-list') renderPoemList();
-    if(a.dataset.action==='p-quiz'){ clearTimers(); Poem.playing=false; showQuiz(wrap, p.quiz, ()=>{ markLearned('poem',Poem.id); completeGame('poem', Poem.id); }); }
+    if(a.dataset.action==='p-list'){ stopAll(); renderPoemList(); }
+    if(a.dataset.action==='p-quiz'){ stopAll(); showQuiz(wrap, p.quiz, ()=>{ markLearned('poem',Poem.id); completeGame('poem', Poem.id); }); }
+    if(a.dataset.action==='p-talk'){
+      const panel = $('#poemTalk');
+      if(!panel) return;
+      const open = panel.hidden;
+      panel.hidden = !open;
+      if(open){ stopAll(); highlightPoem(-1); speak(tk[0]+' '+tk[1], 'x_'+p.id); later(()=>panel.scrollIntoView({block:'nearest', behavior:'smooth'}), 80); }
+      return;
+    }
     if(a.dataset.action==='p-read'){
       if(Poem.playing) return;
       Poem.playing=true;
-      // 一句接一句连着读，只在句间留半口气；原来每句后面还要空 2 秒多等宝宝跟读，长到她会走神
-      const slow = S.age==='small' ? 1.05 : 1;
-      let t=100;
-      p.lines.forEach((ln,i)=>{
-        later(()=>{ highlightPoem(i); speak(ln, 'p_'+p.id+'_'+(i+1)); }, t);
-        t += Math.round((1350 + ln.length*240)*slow);
-      });
-      later(()=>{ Poem.playing=false; highlightPoem(p.lines.length); speak('读得真好。'); }, t+200);
+      const seq = ++Poem.seq;
+      // 句间只留半口气：音频放完再等一下，比按字数估更准也不会拖
+      const gap = S.age==='small' ? 560 : 400;
+      const step=i=>{
+        if(seq!==Poem.seq) return;
+        if(i>p.lines.length){ Poem.playing=false; highlightPoem(p.lines.length); return; }
+        if(i===0){
+          highlightPoem(-1);
+          speakThen(poemIntro(p), 'p_'+p.id+'_0', ()=>later(()=>step(1), gap), dur(p.id,0));
+          return;
+        }
+        highlightPoem(i-1);
+        speakThen(p.lines[i-1], 'p_'+p.id+'_'+i, ()=>later(()=>step(i+1), gap), dur(p.id,i));
+      };
+      step(0);
     }
   };
-  speak(p.title+'。点跟读。');
+  speak(poemIntro(p), 'p_'+p.id+'_0');
 }
 
 /* ================= 儿歌园 ================= */
@@ -4861,7 +5102,7 @@ function totalDone(){ return S.today.completions + S.history.reduce((n,h)=>n+(h.
 const ACH = [
   {id:'first',   name:'初次探险',   desc:'完成 1 个游戏',        icon:'rocket', c:'var(--coral)', test:()=>totalDone()>=1},
   {id:'story',   name:'故事小学者', desc:'读完 '+STORIES.length+' 个故事', icon:'book', c:'var(--grass)', test:()=>S.learned.story.length>=STORIES.length},
-  {id:'poem',    name:'诗词小达人', desc:'学完 '+POEMS.length+' 首唐诗',   icon:'book', c:'var(--sky)',   test:()=>S.learned.poem.length>=POEMS.length},
+  {id:'poem',    name:'诗词小达人', desc:'学完 '+POEMS.length+' 首古诗词',   icon:'book', c:'var(--sky)',   test:()=>S.learned.poem.length>=POEMS.length},
   {id:'rhyme',   name:'小小歌唱家', desc:'唱完 '+RHYMES.length+' 首儿歌',  icon:'music',c:'var(--pink)',  test:()=>S.learned.rhyme.length>=RHYMES.length},
   {id:'hanzi',   name:'汉字小启蒙', desc:'认识 6 个汉字',        icon:'star',   c:'var(--grape)', test:()=>S.learned.hanzi.length>=6},
   {id:'star50',  name:'星星收藏家', desc:'累计 50 颗星星',       icon:'star',   c:'var(--sunny)', test:()=>S.earned>=50},
@@ -5141,12 +5382,12 @@ function renderParent(){
       '<div class="limit-chips">'+ORIENTS.map(o=>'<button type="button" data-orient="'+o.id+'" class="'+(S.orient===o.id?'on':'')+'">'+o.name+'</button>').join('')+'</div>'+
       '<div class="usage-note">'+(ORIENTS.find(o=>o.id===S.orient)||ORIENTS[0]).hint+' 横屏版式是单独排过的，固定一种方向就不会在玩到一半时突然重排。用浏览器打开时这项由系统控制，装了安卓包才生效。</div>'+
     '</div>'+
-    '<div class="parent-sec"><h3>'+icon('book',22)+'学习进度（跟读内容）</h3>'+
+    '<div class="parent-sec"><h3>'+icon('book',22)+'学习进度（听过的内容）</h3>'+
       [{t:'story',label:'故事',all:STORIES},{t:'poem',label:'诗词',all:POEMS},{t:'rhyme',label:'儿歌',all:RHYMES},{t:'hanzi',label:'汉字',all:HANZI}].map(row=>{
         const done = row.all.filter(x=>S.learned[row.t].includes(x.id));
         const pct = done.length/row.all.length*100;
         return '<div class="chart-row"><span class="cl">'+row.label+'</span><span class="track"><span class="bar" style="--c:var(--grass);width:'+pct+'%"></span></span><span class="cv">'+done.length+'/'+row.all.length+'</span></div>'+
-          '<div class="usage-note" style="margin:-2px 0 8px 73px">'+(done.length?done.map(x=>x.title||x.char).join('、'):'还没有完成跟读')+'</div>';
+          '<div class="usage-note" style="margin:-2px 0 8px 73px">'+(done.length?done.map(x=>x.title||x.char).join('、'):'还没有完整听过')+'</div>';
       }).join('')+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('star',22)+'星星与奖励</h3>'+
@@ -5183,7 +5424,7 @@ function renderParent(){
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('rocket',22)+'落地路线（自家宝宝用）</h3>'+
       '<div class="roadmap">'+
-        '<div class="step"><span class="n">1</span><div><b>内容层：</b>单文件网页 index.html，画面、合成音效、语音引导、游戏与跟读逻辑全部内置，离线可玩。</div></div>'+
+        '<div class="step"><span class="n">1</span><div><b>内容层：</b>单文件网页 index.html，画面、合成音效、语音引导、游戏与朗读逻辑全部内置，离线可玩。</div></div>'+
         '<div class="step"><span class="n">2</span><div><b>安卓套壳：</b>android/ 是零第三方依赖的 WebView 工程，通过 AndroidTts 桥调用系统中文语音；用 Android Studio 打开、同步后直接运行到手机。</div></div>'+
         '<div class="step"><span class="n">3</span><div><b>自用分发：</b>打出 APK 拷到手机安装，或把网页用手机浏览器「添加到主屏幕」（PWA）。不上架，不需要商店合规材料。</div></div>'+
         '<div class="step"><span class="n">4</span><div><b>后续可选：</b>真实录音替换合成音、继续加故事/诗词/儿歌、按孩子实际表现微调难度曲线。</div></div>'+
