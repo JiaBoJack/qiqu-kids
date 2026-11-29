@@ -2769,10 +2769,11 @@ function pressKey(idx){
         Music.songMode=false;
         // 弹完不只鼓掌，把孩子刚完成的东西说清楚：曲名 + 一共多少个音
         const nm = Music.song.name, total = Music.song.seq.length;
+        const done = '《'+nm+'》弹完啦，'+total+' 个音全都对了。';
         const txt = $('#musicTxt');
-        if(txt) txt.textContent = '《'+nm+'》弹完啦！'+total+' 个音全都对了。';
-        speak('《'+nm+'》弹完啦，一个音都没错，一共弹了 '+cnNum(total)+' 个音。');
-        later(()=>completeGame('music'), 1900);
+        if(txt) txt.textContent = done;
+        speakCn(done);
+        later(()=>completeGame('music'), sayMs(done));
       }
     }else if(el){
       el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
