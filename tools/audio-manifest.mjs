@@ -1,8 +1,10 @@
 // 用法：node tools/audio-manifest.mjs —— 扫 index.html，把还没有 mp3 的句子导出成 _manifest.json
 import fs from 'fs';
 import path from 'path';
+import {allJs} from './src.mjs';
+
 const ROOT = path.join(import.meta.dirname, '..');
-const s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const s = allJs();
 function block(name){ const a = s.indexOf('const ' + name + ' = ['); const b = s.indexOf('\n];', a); return s.slice(a, b); }
 
 // 只用正则抓，不执行页面脚本

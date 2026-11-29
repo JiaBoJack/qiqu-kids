@@ -1,8 +1,10 @@
 // 用法：node tools/audio-catalog.mjs —— 按当前内容重写 audio/README.md 的条数与文件名清单
 import fs from 'fs';
 import path from 'path';
+import {allJs} from './src.mjs';
+
 const ROOT = path.join(import.meta.dirname, '..');
-const s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const s = allJs();
 function block(name, open = '[', end = '\n];'){ const a = s.indexOf('const ' + name + ' = ' + open); const b = s.indexOf(end, a); return b < 0 ? '' : s.slice(a, b); }
 function entries(src){
   const re = /\{id:'([a-zA-Z0-9_]+)',(?:\s*kind:'ci',)?\s*title:'([^']*)'(?:,\s*author:'([^']*)')?/g;

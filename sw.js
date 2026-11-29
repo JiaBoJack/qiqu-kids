@@ -1,5 +1,8 @@
-const CACHE = 'qiqu-v25';
-const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+const CACHE = 'qiqu-v26';
+const CORE = ['./', './index.html', './css/app.css',
+  './js/core.js', './js/art.js', './js/sound.js', './js/ui.js', './js/home.js', './js/games.js',
+  './js/story.js', './js/poem.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
+  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));

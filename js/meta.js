@@ -1,0 +1,389 @@
+// 奇趣乐园 · meta.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
+/* ================= 成就徽章 ================= */
+function totalDone(){ return S.today.completions + S.history.reduce((n,h)=>n+(h.done||0),0); }
+const ACH = [
+  {id:'first',   name:'初次探险',   desc:'完成 1 个游戏',        icon:'rocket', c:'var(--coral)', test:()=>totalDone()>=1},
+  {id:'story',   name:'故事小学者', desc:'读完 '+STORIES.length+' 个故事', icon:'book', c:'var(--grass)', test:()=>S.learned.story.length>=STORIES.length},
+  {id:'poem',    name:'诗词小达人', desc:'学完 '+POEMS.length+' 首古诗词',   icon:'book', c:'var(--sky)',   test:()=>S.learned.poem.length>=POEMS.length},
+  {id:'rhyme',   name:'小小歌唱家', desc:'唱完 '+RHYMES.length+' 首儿歌',  icon:'music',c:'var(--pink)',  test:()=>S.learned.rhyme.length>=RHYMES.length},
+  {id:'hanzi',   name:'汉字小启蒙', desc:'认识 6 个汉字',        icon:'star',   c:'var(--grape)', test:()=>S.learned.hanzi.length>=6},
+  {id:'star50',  name:'星星收藏家', desc:'累计 50 颗星星',       icon:'star',   c:'var(--sunny)', test:()=>S.earned>=50},
+  {id:'streak3', name:'三天好习惯', desc:'连续玩 3 天',          icon:'sprout', c:'var(--grass)', test:()=>streakDays()>=3},
+  {id:'streak7', name:'七天小坚持', desc:'连续玩 7 天',          icon:'sprout', c:'var(--teal)',  test:()=>streakDays()>=7},
+  {id:'stickers',name:'贴纸全收集', desc:'集齐 '+STICKERS.length+' 张贴纸', icon:'heart', c:'var(--orange)', test:()=>S.stickers.length>=STICKERS.length},
+  {id:'master3', name:'三项小高手', desc:'3 项达到已掌握',       icon:'shield', c:'var(--info)',  test:()=>GAME_IDS.filter(id=>levelOf(id)===2).length>=3},
+  {id:'theme2',  name:'小小设计师', desc:'拥有 2 个主题',        icon:'refresh',c:'var(--grape)', test:()=>S.themes.length>=2}
+];
+function checkAch(){
+  const got = [];
+  ACH.forEach(a=>{ if(!S.ach[a.id] && a.test()){ S.ach[a.id]=todayStr(); got.push(a); } });
+  if(got.length) save();
+  return got;
+}
+function achCount(){ return ACH.filter(a=>S.ach[a.id]).length; }
+
+/* ================= 星星小铺 ================= */
+function renderShop(){
+  const wrap = $('#wrap-shop');
+  wrap.innerHTML =
+    '<div class="shop-balance">'+icon('star',24)+'我的星星：<b>'+S.stars+'</b> 颗</div>'+
+    '<div class="sticker-head">'+icon('gear',22)+'用星星换一个新乐园</div>'+
+    THEMES.map(t=>{
+      const owned = S.themes.includes(t.id), on = S.theme===t.id;
+      const btn = on
+        ? '<button class="theme-btn using" type="button" data-theme="'+t.id+'">'+icon('shield',16)+'使用中</button>'
+        : owned
+          ? '<button class="theme-btn" type="button" data-theme="'+t.id+'" style="--c:'+t.c+';--cd:'+t.cd+'">换上</button>'
+          : '<button class="theme-btn locked" type="button" data-buy="'+t.id+'" aria-label="花 '+t.cost+' 颗星星解锁'+t.name+'">'+icon('star',16)+t.cost+'</button>';
+      return '<div class="theme-card'+(on?' on':'')+'" style="--cd:'+t.cd+'">'+
+        '<span class="theme-swatch">'+t.sw.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+
+        '<span class="theme-txt"><b>'+t.name+'</b><span>'+(owned?t.desc:'需要 '+t.cost+' 颗星星 · '+t.desc)+'</span></span>'+btn+'</div>';
+    }).join('')+
+    '<div class="chart-empty">完成一个游戏赚 3 颗星星，达成每日目标赚 5 颗。星星不会过期，慢慢攒。</div>';
+  wrap.onclick = e=>{
+    const use = e.target.closest('#wrap-shop [data-theme]');
+    if(use){ setTheme(use.dataset.theme); return; }
+    const buy = e.target.closest('[data-buy]');
+    if(buy) buyTheme(buy.dataset.buy);
+  };
+}
+function setTheme(id){
+  if(!S.themes.includes(id)) return;
+  if(S.theme===id){ AudioFX.click(); toast('已经在用这个乐园啦'); return; }
+  S.theme=id; save(); applyTheme(); AudioFX.pop();
+  const t = THEMES.find(x=>x.id===id);
+  toast('已换上「'+t.name+'」'); speak('变'+t.name+'啦！');
+  if(current==='shop') renderShop();
+}
+function buyTheme(id){
+  const t = THEMES.find(x=>x.id===id);
+  if(!t || S.themes.includes(id)) return;
+  if(S.stars < t.cost){
+    AudioFX.gentle();
+    toast('还差 '+(t.cost-S.stars)+' 颗星星');
+    speak('还差 '+(t.cost-S.stars)+' 颗星。');
+    return;
+  }
+  S.stars -= t.cost; S.themes.push(id); S.theme = id;
+  saveNow(); updateStars(true); applyTheme();
+  AudioFX.fanfare();
+  FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
+  const got = checkAch();
+  renderShop();
+  toast('解锁「'+t.name+'」！');
+  speak(nm('{n}换到')+t.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
+}
+
+/* ================= 完成庆祝 ================= */
+let celebrateGame = null;
+// item：故事/诗/歌/字的编号。同一天重复学同一个只给 1 颗星，不发贴纸、不计入今日目标，防止刷奖励
+function completeGame(id, item){
+  celebrateGame = id;
+  const key = item ? id+':'+item : '';
+  const repeat = !!key && S.today.items.includes(key);
+  if(key && !repeat) S.today.items.push(key);
+  S.today.per[id].done++;
+  if(!repeat) S.today.completions++;
+  const bonus = !repeat && S.today.completions>=3 && !S.today.bonus;
+  if(bonus) S.today.bonus = true;
+  const st = repeat ? null : unlockSticker();
+  const newAch = checkAch();
+  const gain = repeat ? 1 : (bonus ? 5 : 3);
+  award(gain, null);
+  AudioFX.fanfare();
+  $('#celebrateMascot').innerHTML = ART.bear('cheer');
+  $('#celebrateSub').textContent = nm(repeat ? '{n}又复习了一遍「'+TITLES[id]+'」，换个新的试试吧' : '{n}完成了「'+TITLES[id]+'」的全部挑战');
+  $('#earnRow').innerHTML = icon('star',28)+'+'+gain+' 颗星星'+(bonus?' · 今日目标达成！':'');
+  const reveal = $('#stickerReveal');
+  if(repeat){
+    reveal.style.display='none';
+  }else if(st){
+    reveal.style.display='flex';
+    reveal.innerHTML = stickerArt(st.key)+'<div class="rt"><b>新贴纸：'+st.name+'</b><span>已放进'+esc(nick())+'的贴纸册</span></div>';
+  }else{
+    reveal.style.display='flex';
+    reveal.innerHTML = ART.rainbow()+'<div class="rt"><b>贴纸全收集！</b><span>你是超级小玩家</span></div>';
+  }
+  $('#achReveal').innerHTML = newAch.length
+    ? '<div class="ach-reveal">'+icon('shield',20)+'新成就：'+newAch.map(a=>a.name).join('、')+'</div>'
+    : '';
+  $('#celebrate').classList.add('show');
+  FX.burst(app.clientWidth/2, app.clientHeight*.3, 60, 1.6);
+  later(()=>FX.burst(app.clientWidth*.25, app.clientHeight*.45, 30, 1.2), 350);
+  later(()=>FX.burst(app.clientWidth*.75, app.clientHeight*.45, 30, 1.2), 600);
+  let say = nm(repeat ? '{n}又一遍，一颗星。' : (bonus?'{n}太棒了！五颗星！':'{n}太棒了！三颗星！'));
+  if(st) say += '新贴纸，'+st.name+'。';
+  if(newAch.length) say += newAch[0].name+'。';
+  speak(say);
+  later(()=>{ const more = checkAch(); if(more.length) toast('新成就：'+more[0].name); }, 2000);
+  save();
+}
+$('#replayBtn').addEventListener('click', ()=>{
+  AudioFX.click(); $('#celebrate').classList.remove('show');
+  if(celebrateGame==='music'){ go('music'); renderMusic(); }
+  else if(celebrateGame==='memory'){ enterMemory(); }
+  else if(celebrateGame==='feed'){ enterFeed(); }
+  else if(celebrateGame==='puzzle'){ enterPuzzle(); }
+  else if(celebrateGame==='story'){ openStory(Story.id); }
+  else if(celebrateGame==='poem'){ openPoem(Poem.id); }
+  else if(celebrateGame==='rhyme'){ openRhyme(Rhyme.id); }
+  else if(celebrateGame==='hanzi'){ openHanzi(Hanzi.id); }
+  else enterGame(celebrateGame);
+});
+$('#celebrateHome').addEventListener('click', ()=>{
+  AudioFX.click(); $('#celebrate').classList.remove('show'); go('home');
+});
+
+/* ================= 家长门 ================= */
+// 两位数乘法 + 手动输入：宝宝乱按命中率约 1%，答错冷却 2 秒
+let gateCb = null, gateAns = '', gateIn = '', gateLockUntil = 0, gateTimer = 0;
+function gateQuestion(){
+  const a = 4+Math.floor(Math.random()*6), b = 4+Math.floor(Math.random()*6);
+  gateAns = String(a*b); gateIn = '';
+  $('#gateQ').textContent = a+' × '+b+' = ?';
+  renderGateIn();
+}
+function renderGateIn(wrong){
+  const el = $('#gateIn');
+  el.textContent = gateIn.padEnd(gateAns.length, '_');
+  el.classList.toggle('wrong', !!wrong);
+}
+function openGate(cb){
+  gateCb = cb; gateLockUntil = 0; clearTimeout(gateTimer);
+  gateQuestion();
+  $('#gateHint').textContent = '输入答案即可进入';
+  $('#gate').classList.add('show');
+}
+function closeGate(){ $('#gate').classList.remove('show'); clearTimeout(gateTimer); gateCb = null; }
+$('#gatePad').innerHTML = ['1','2','3','4','5','6','7','8','9','C','0','←'].map(k=>
+  '<button type="button" data-k="'+k+'"'+(k==='C'||k==='←'?' class="fn"':'')+'>'+(k==='C'?'清除':k)+'</button>').join('');
+$('#gatePad').addEventListener('click', e=>{
+  const b = e.target.closest('[data-k]'); if(!b || Date.now()<gateLockUntil) return;
+  const k = b.dataset.k;
+  AudioFX.click();
+  if(k==='C') gateIn = '';
+  else if(k==='←') gateIn = gateIn.slice(0,-1);
+  else if(gateIn.length<gateAns.length) gateIn += k;
+  renderGateIn();
+  if(gateIn.length<gateAns.length) return;
+  if(gateIn===gateAns){
+    AudioFX.success();
+    const cb = gateCb; closeGate();
+    if(cb) cb();
+  }else{
+    AudioFX.gentle();
+    renderGateIn(true);
+    gateLockUntil = Date.now()+2000;
+    $('#gateHint').textContent = '不对哦，2 秒后换一道题';
+    gateTimer = setTimeout(()=>{ gateQuestion(); $('#gateHint').textContent = '输入答案即可进入'; }, 2000);
+  }
+});
+$('#gateCancel').addEventListener('click', ()=>{ AudioFX.click(); closeGate(); });
+
+/* ================= 休息屏 ================= */
+let restActive = false;
+function showRest(){
+  if(restActive) return;
+  restActive = true;
+  clearTimers();
+  Poem.playing = false; Rhyme.playing = false;
+  stopVoice();
+  $('#celebrate').classList.remove('show');
+  $('#rest').classList.add('show');
+  speak(nm('{n}，该休息啦。'));
+}
+function hideRest(){ restActive=false; $('#rest').classList.remove('show'); }
+$('#restUnlock').addEventListener('click', ()=>{
+  AudioFX.click();
+  openGate(()=>{
+    hideRest();
+    S.extraMin += 5; save();
+    toast('已延长 5 分钟使用时间');
+    go('parent');
+  });
+});
+(function makeNightStars(){
+  const rest = $('#rest');
+  for(let i=0;i<22;i++){
+    const s = document.createElement('span');
+    s.className='night-star';
+    const sz = rnd(2,5);
+    s.style.cssText = 'width:'+sz+'px;height:'+sz+'px;left:'+rnd(3,97)+'%;top:'+rnd(3,90)+'%;animation-delay:'+rnd(0,2.4)+'s';
+    rest.appendChild(s);
+  }
+})();
+
+/* ================= 家长中心 ================= */
+const DESIGN = [
+  {c:'var(--sunny)', i:'sprout', t:'分龄适配（2-3 / 4-5 岁）', p:'2-3岁：2选1、数字1-3、3种形状、语速更慢；4-5岁：4选1、数字1-8、5种形状、加入跟弹旋律。同一套内容，两种难度。'},
+  {c:'var(--sky)', i:'soundOn', t:'语音优先，不识字也能玩', p:'每个指令都有语音朗读 + 图形提示，可一键重听。文字只是辅助，界面靠图标和颜色即可导航。'},
+  {c:'var(--coral)', i:'hand', t:'大目标 · 容错交互', p:'点击目标全部大于 80px，喂一喂同时支持拖拽和点选（点食物再点动物），不让精细动作成为障碍。答错没有惩罚，只有鼓励；错两次后自动高亮提示。'},
+  {c:'var(--sky)', i:'eye', t:'不只是选择题 · 六种新玩法', p:'找影子（图形恒常）、看仔细（颜色+形状双条件）、排排队（大小排序）、听指令（两步/三步听觉记忆）、喂一喂（常识配对+拖拽）、拼一拼（2×2 / 3×3 空间拼图）。每种玩法锻炼的能力不同，家长中心按能力分组看掌握度。'},
+  {c:'var(--grass)', i:'star', t:'即时正向反馈', p:'每答对一题：星星飞入计数器 + 彩带 + 音效 + 语音夸奖。每局 4-7 题短闭环（按掌握度自动加减），完成有庆祝页、贴纸奖励，攒下的星星还能在星星小铺换主题，形成「玩→奖→再玩」循环。'},
+  {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认15分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长5分钟。'},
+  {c:'var(--orange)', i:'shield', t:'无广告 · 无外链 · 无内购', p:'幼儿界面没有任何跳转、外部链接和真实付费；星星只在本地记账、只能换主题配色。所有出口都经过家长门，孩子不可能误触到浏览器或商店。'},
+  {c:'var(--pink)', i:'wifiOff', t:'离线优先 · 隐私本地', p:'资源全部本地化，无网络也能玩；学习数据只存本机，不收集任何个人信息，符合《未成年人网络保护条例》与 GDPR-K 精神。'},
+  {c:'var(--info)', i:'music', t:'声音与内容安全', p:'柔和音效与真实动物录音（本原型为合成音示意），一键全局静音。内容只含动物、颜色、数字、形状、音乐等安全主题，无任何恐怖/暴力元素。'}
+];
+function fmtTime(sec){
+  const m = Math.floor(sec/60), s = sec%60;
+  return m>0 ? m+'分'+s+'秒' : s+'秒';
+}
+// 家长中心改称呼：只留汉字/字母/数字，空着退回默认名
+function applyName(){
+  const el = $('#nameInput');
+  if(!el) return S.name;
+  const v = el.value.replace(/[^一-龥A-Za-z0-9·]/g,'').slice(0,6);
+  S.name = v || '柠檬';
+  saveNow();
+  return S.name;
+}
+function renderParent(){
+  const t = S.today;
+  const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+  const pct = limit>0 ? Math.min(100, t.seconds/limit*100) : 0;
+  const chart = GAME_IDS.map((id,i)=>{
+    const g = GAMES.find(x=>x.id===id);
+    const sec = t.per[id].sec;
+    return {id, name:g.name, sec, c:g.c};
+  });
+  const maxSec = Math.max(1, ...chart.map(x=>x.sec));
+  const chartHTML = chart.every(x=>x.sec===0)
+    ? '<div class="chart-empty">今天还没有游戏记录，先去玩一局吧！</div>'
+    : chart.map(x=>'<div class="chart-row" data-chart="'+x.id+'"><span class="cl">'+x.name+'</span><span class="track"><span class="bar" style="--c:'+x.c+';width:'+Math.max(x.sec>0?6:0, x.sec/maxSec*100)+'%"></span></span><span class="cv">'+fmtTime(x.sec)+'</span></div>').join('');
+  const recent = S.history.slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
+  const maxR = Math.max(1, ...recent.map(d=>d.sec));
+  const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+d.date.slice(5).replace('-','/')+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
+  $('#wrap-parent').innerHTML =
+    '<div class="parent-sec"><h3>'+icon('heart',22)+'宝宝的名字</h3>'+
+      '<div class="name-row">'+
+        '<input class="name-input" id="nameInput" type="text" maxlength="6" autocomplete="off" inputmode="text" value="'+esc(S.name)+'" aria-label="宝宝的名字">'+
+        '<button class="p-btn" type="button" data-action="save-name" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('check',18)+'改好了</button>'+
+      '</div>'+
+      '<div class="usage-note">语音里会直接叫她：「'+esc(nick())+'，今天推荐玩什么」。最多 6 个字（汉字、字母都行），只存在本机；空着或写歪了符号就退回「柠檬」。改完小熊立刻用新名字打招呼。</div>'+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('chart',22)+'今日陪伴报告</h3>'+
+      '<div class="stat-grid">'+
+        '<div class="stat-card" style="--c:#FFE9B8"><div class="v" id="pTime">'+fmtTime(t.seconds)+'</div><div class="k">游戏时长</div></div>'+
+        '<div class="stat-card" style="--c:#FFD9D9"><div class="v">'+S.earned+'</div><div class="k">累计星星</div></div>'+
+        '<div class="stat-card" style="--c:#D9F2FF"><div class="v">'+t.correct+'</div><div class="k">今日答对</div></div>'+
+        '<div class="stat-card" style="--c:#E2F5D3"><div class="v">'+t.completions+'</div><div class="k">完成挑战</div></div>'+
+      '</div>'+
+      '<div style="height:12px"></div>'+chartHTML+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('clock',22)+'屏幕时间管理</h3>'+
+      '<div class="limit-chips">'+[10,15,20,30,0].map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+
+      '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
+      '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
+      '<div class="parent-actions">'+
+        '<button class="p-btn" type="button" data-action="rest-now" style="--c:var(--grape);--cd:var(--grape-d)">'+icon('moonI',18)+'立即休息</button>'+
+        '<button class="p-btn" type="button" data-action="back-home" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('home',18)+'返回乐园</button>'+
+      '</div>'+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('refresh',22)+'屏幕方向</h3>'+
+      '<div class="limit-chips">'+ORIENTS.map(o=>'<button type="button" data-orient="'+o.id+'" class="'+(S.orient===o.id?'on':'')+'">'+o.name+'</button>').join('')+'</div>'+
+      '<div class="usage-note">'+(ORIENTS.find(o=>o.id===S.orient)||ORIENTS[0]).hint+' 横屏版式是单独排过的，固定一种方向就不会在玩到一半时突然重排。用浏览器打开时这项由系统控制，装了安卓包才生效。</div>'+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('book',22)+'学习进度（听过的内容）</h3>'+
+      [{t:'story',label:'故事',all:STORIES},{t:'poem',label:'诗词',all:POEMS},{t:'rhyme',label:'儿歌',all:RHYMES},{t:'hanzi',label:'汉字',all:HANZI}].map(row=>{
+        const done = row.all.filter(x=>S.learned[row.t].includes(x.id));
+        const pct = done.length/row.all.length*100;
+        return '<div class="chart-row"><span class="cl">'+row.label+'</span><span class="track"><span class="bar" style="--c:var(--grass);width:'+pct+'%"></span></span><span class="cv">'+done.length+'/'+row.all.length+'</span></div>'+
+          '<div class="usage-note" style="margin:-2px 0 8px 73px">'+(done.length?done.map(x=>x.title||x.char).join('、'):'还没有完整听过')+'</div>';
+      }).join('')+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('star',22)+'星星与奖励</h3>'+
+      '<div class="stat-grid">'+
+        '<div class="stat-card" style="--c:#E2F5D3"><div class="v">'+S.stars+'</div><div class="k">现在能花的星星</div></div>'+
+        '<div class="stat-card" style="--c:#FFE9B8"><div class="v">'+(S.earned-S.stars)+'</div><div class="k">已经花掉的星星</div></div>'+
+      '</div>'+
+      '<div style="height:12px"></div>'+
+      [['贴纸',S.stickers.length,STICKERS.length,'var(--sunny)'],['成就',achCount(),ACH.length,'var(--grass)'],['乐园主题',S.themes.length,THEMES.length,'var(--teal)']].map(r=>
+        '<div class="chart-row"><span class="cl">'+r[0]+'</span><span class="track"><span class="bar" style="--c:'+r[3]+';width:'+Math.round(r[1]/r[2]*100)+'%"></span></span><span class="cv">'+r[1]+'/'+r[2]+'</span></div>').join('')+
+      '<div class="usage-note">星星只存在本机，不能充值、没有真实货币；买过主题会扣星星但不会丢贴纸和成就。数星星本身就是给 2-5 岁孩子的口算素材。</div>'+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('chart',22)+'掌握度 · 难度自适应</h3>'+
+      [['认知基础',['animals','colors','counting','shapes','pattern','compare']],
+       ['观察与思维',['shadow','mix','order','puzzle']],
+       ['听记与自理',['listen','feed','memory','music']],
+       ['听读学堂',['story','poem','rhyme','hanzi']]].map(grp=>
+        '<div class="usage-note" style="margin:10px 0 4px;font-weight:900;color:var(--ink)">'+grp[0]+'</div>'+
+        grp[1].map(id=>{
+          const g = GAMES.find(x=>x.id===id);
+          const v = skillOf(id), lv = levelOf(id);
+          const tag = lv===2?'已掌握':(lv===0?'需陪伴':'练习中');
+          return '<div class="chart-row"><span class="cl">'+g.name+'</span><span class="track"><span class="bar" style="--c:'+g.c+';width:'+Math.round(v*100)+'%"></span></span><span class="cv">'+tag+'</span></div>';
+        }).join('')
+      ).join('')+
+      '<div class="usage-note">答得顺就自动加选项、加数量；连续答错会自动放慢、减少干扰并给提示。掌握度按最近表现平滑更新，不会因一次失误骤降。</div>'+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('chart',22)+'最近 7 天 · 已连续 '+streakDays()+' 天</h3>'+
+      trendHTML+
+      '<div class="usage-note">跨天自动把当日记录存档（最多 90 天），这里能看到时长趋势；连续天数按有游戏记录的日子算。</div>'+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('book',22)+'设计理念（本原型即规范）</h3>'+
+      DESIGN.map(d=>'<div class="design-card"><span class="di" style="--c:'+d.c+'">'+icon(d.i,22)+'</span><div><b>'+d.t+'</b><p>'+d.p+'</p></div></div>').join('')+
+    '</div>'+
+    '<div class="parent-sec"><h3>'+icon('rocket',22)+'落地路线（自家宝宝用）</h3>'+
+      '<div class="roadmap">'+
+        '<div class="step"><span class="n">1</span><div><b>内容层：</b>单文件网页 index.html，画面、合成音效、语音引导、游戏与朗读逻辑全部内置，离线可玩。</div></div>'+
+        '<div class="step"><span class="n">2</span><div><b>安卓套壳：</b>android/ 是零第三方依赖的 WebView 工程，通过 AndroidTts 桥调用系统中文语音；用 Android Studio 打开、同步后直接运行到手机。</div></div>'+
+        '<div class="step"><span class="n">3</span><div><b>自用分发：</b>打出 APK 拷到手机安装，或把网页用手机浏览器「添加到主屏幕」（PWA）。不上架，不需要商店合规材料。</div></div>'+
+        '<div class="step"><span class="n">4</span><div><b>后续可选：</b>真实录音替换合成音、继续加故事/诗词/儿歌、按孩子实际表现微调难度曲线。</div></div>'+
+      '</div>'+
+    '</div>'+
+    '<div style="text-align:center;padding:2px 0 8px"><button class="danger-link" type="button" data-action="wipe" id="wipeBtn">清空演示数据</button></div>';
+}
+function updateParentLive(){
+  const t = S.today;
+  const pt = $('#pTime'); if(!pt) return;
+  const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+  pt.textContent = fmtTime(t.seconds);
+  $('#pUsageBar').style.width = (limit>0 ? Math.min(100, t.seconds/limit*100) : 0)+'%';
+  $('#pUsageNote').textContent = '今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。';
+  const maxSec = Math.max(1, ...GAME_IDS.map(id=>t.per[id].sec));
+  GAME_IDS.forEach(id=>{
+    const row = document.querySelector('#wrap-parent [data-chart="'+id+'"]'); if(!row) return;
+    const sec = t.per[id].sec;
+    row.querySelector('.bar').style.width = Math.max(sec>0?6:0, sec/maxSec*100)+'%';
+    row.querySelector('.cv').textContent = fmtTime(sec);
+  });
+  if($('#wrap-parent .chart-empty') && GAME_IDS.some(id=>t.per[id].sec>0)) renderParent();
+}
+let wipeArmed = false;
+$('#wrap-parent').addEventListener('click', e=>{
+  const limitBtn = e.target.closest('#wrap-parent [data-limit]');
+  if(limitBtn){
+    S.limitMin = +limitBtn.dataset.limit; S.extraMin=0; save();
+    AudioFX.click(); renderParent();
+    toast(S.limitMin>0?'已设置 '+S.limitMin+' 分钟限额':'已取消时间限额');
+    return;
+  }
+  const oriBtn = e.target.closest('#wrap-parent [data-orient]');
+  if(oriBtn){
+    S.orient = oriBtn.dataset.orient; save(); applyOrient();
+    AudioFX.click(); renderParent();
+    toast('屏幕方向：'+(ORIENTS.find(o=>o.id===S.orient)||{name:'自动'}).name);
+    return;
+  }
+  const act = e.target.closest('[data-action]');
+  if(!act) return;
+  const a = act.dataset.action;
+  if(a==='rest-now'){ AudioFX.click(); showRest(); }
+  if(a==='save-name'){
+    const n = applyName();
+    AudioFX.click(); renderParent(); toast('以后叫她：'+n); speak(nm('{n}，我记住啦！'));
+  }
+  if(a==='back-home'){ AudioFX.click(); go('home'); }
+  if(a==='wipe'){
+    if(!wipeArmed){ wipeArmed=true; act.textContent='再点一次确认清空'; setTimeout(()=>{wipeArmed=false; const b=$('#wipeBtn'); if(b)b.textContent='清空演示数据';},2500); }
+    else{ saveBlocked=true; clearTimeout(saveTimer); saveTimer=0; try{localStorage.removeItem('qiqu-v1');}catch(err){} location.reload(); }
+  }
+});
+$('#wrap-parent').addEventListener('keydown', e=>{
+  // 名字框里按回车＝确认改名
+  if(e.target && e.target.id==='nameInput' && e.key==='Enter'){
+    e.preventDefault(); e.target.blur();
+    const n = applyName(); renderParent(); toast('以后叫她：'+n); speak(nm('{n}，我记住啦！'));
+  }
+});

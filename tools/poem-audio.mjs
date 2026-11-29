@@ -2,8 +2,10 @@
 // 三类：p_<id>_0 报「题目+朝代作者」、p_<id>_<n> 词的正文、x_<id> 讲解（背景+释义）
 import fs from 'fs';
 import path from 'path';
+import {allJs} from './src.mjs';
+
 const ROOT = path.join(import.meta.dirname, '..');
-const s = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+const s = allJs();
 
 function block(name, open = '[', end = '\n];'){
   const a = s.indexOf('const ' + name + ' = ' + open);

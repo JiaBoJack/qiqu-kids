@@ -53,6 +53,8 @@ val syncWebApp by tasks.registering(Copy::class) {
     from(web.resolve("index.html"))
     from(web.resolve("manifest.webmanifest"))
     from(web.resolve("sw.js"))
+    from(web.resolve("css")) { into("css") }
+    from(web.resolve("js")) { into("js") }
     from(web.resolve("icons")) { into("icons") }
     // 真人录音放 audio/，命名见 audio/README.md；没有文件时网页自动退回系统语音
     from(web.resolve("audio")) {

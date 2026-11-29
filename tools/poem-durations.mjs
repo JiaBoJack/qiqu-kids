@@ -1,10 +1,11 @@
-// 用法：node tools/poem-durations.mjs —— 按 mp3 体积反推时长，生成 index.html 里的 PD 表（诗词堂兜底用）
+// 用法：node tools/poem-durations.mjs —— 按 mp3 体积反推时长，刷新 js/poem.js 里的 PD 表（诗词堂兜底用）
 // 音频是 24kbps 单声道 = 3000 字节/秒，所以 ms ≈ 字节数 / 3
 import fs from 'fs';
 import path from 'path';
+import {allJs, fileOf, readJs, writeJs} from './src.mjs';
 const ROOT = path.join(import.meta.dirname, '..');
-const FILE = path.join(ROOT, 'index.html');
-let s = fs.readFileSync(FILE, 'utf8');
+let s = allJs();
+const PDAT = 'const PD = {';
 
 function block(name){ const a = s.indexOf('const ' + name + ' = ['); return a < 0 ? '' : s.slice(a, s.indexOf('\n];', a)); }
 const re = /\{id:'([a-zA-Z0-9_]+)',(?:\s*kind:'ci',)?\s*title:'[^']*'/g;
@@ -35,5 +36,15 @@ if(start >= 0){
 } else {
   s = s.replace('\nconst Poem = {', '\n' + block2 + '\nconst Poem = {');
 }
-fs.writeFileSync(FILE, s, 'utf8');
+const target = fileOf(PDAT);
+if(!target){ console.log('找不到 PD 表'); process.exit(1); }
+let out = readJs(target);
+const st = out.indexOf('// 每条朗读音频的时长');
+if(st >= 0){
+  const en = out.indexOf('};', out.indexOf(PDAT, st));
+  out = out.slice(0, st) + block2 + out.slice(en + 2);
+} else {
+  out = out.replace('\nconst Poem = {', '\n' + block2 + '\nconst Poem = {');
+}
+writeJs(target, out);
 console.log('PD 条目:', rows.length);

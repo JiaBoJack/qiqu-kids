@@ -1,0 +1,132 @@
+// 奇趣乐园 · hanzi.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
+/* ================= 汉字岛 ================= */
+const HANZI = [
+  {id:'ri',   char:'日', py:'rì',   mean:'太阳', art:'sun',      words:['日出','生日']},
+  {id:'yue',  char:'月', py:'yuè',  mean:'月亮', art:'moon',     words:['月光','月牙']},
+  {id:'xing', char:'星', py:'xīng', mean:'星星', art:'star',     words:['星光','火星']},
+  {id:'shan', char:'山', py:'shān', mean:'高山', art:'mountain', words:['大山','上山']},
+  {id:'shui', char:'水', py:'shuǐ', mean:'河水', art:'water',    words:['喝水','水果']},
+  {id:'huo',  char:'火', py:'huǒ',  mean:'火苗', art:'fire',     words:['火车','火红']},
+  {id:'mu',   char:'木', py:'mù',   mean:'树木', art:'tree',     words:['木头','树木']},
+  {id:'mi',   char:'米', py:'mǐ',   mean:'大米', art:'grains',   words:['米饭','大米']},
+  {id:'he',   char:'禾', py:'hé',   mean:'禾苗', art:'corn',     words:['禾苗','锄禾']},
+  {id:'zhu',  char:'竹', py:'zhú',  mean:'竹子', art:'bamboo',   words:['竹子','竹篮']},
+  {id:'shi',  char:'石', py:'shí',  mean:'石头', art:'stones',   words:['石头','山石']},
+  {id:'li',   char:'立', py:'lì',   mean:'站直', art:'stand',    words:['立正','站立']},
+  {id:'jing', char:'井', py:'jǐng', mean:'水井', art:'well',     words:['水井','井口']},
+  {id:'zhong',char:'中', py:'zhōng',mean:'中间', art:'flag',     words:['中间','水中']},
+  {id:'zhou', char:'舟', py:'zhōu', mean:'小船', art:'boat',     words:['小舟','龙舟']},
+  {id:'da',   char:'大', py:'dà',   mean:'大人', art:'spread',   words:['大人','大小']},
+  {id:'xiao', char:'小', py:'xiǎo', mean:'小小的', art:'specks', words:['小心','小宝宝']},
+  {id:'ren',  char:'人', py:'rén',  mean:'人们', art:'person',   words:['大人','好人']},
+  {id:'xin',  char:'心', py:'xīn',  mean:'爱心', art:'heart',    words:['开心','爱心']},
+  {id:'kou',  char:'口', py:'kǒu',  mean:'嘴巴', art:'mouth',    words:['人口','出口']},
+  {id:'mu2',  char:'目', py:'mù',   mean:'眼睛', art:'eye',      words:['目光','题目']},
+  {id:'er',   char:'耳', py:'ěr',   mean:'耳朵', art:'ear',      words:['耳朵','木耳']},
+  {id:'shou', char:'手', py:'shǒu', mean:'小手', art:'hand',     words:['手心','拍手']},
+  {id:'zu',   char:'足', py:'zú',   mean:'小脚', art:'foot',     words:['足球','脚步']},
+  {id:'yu2',  char:'雨', py:'yǔ',   mean:'下雨', art:'rain',     words:['下雨','雨伞']},
+  {id:'yun',  char:'云', py:'yún',  mean:'白云', art:'cloud',    words:['白云','云朵']},
+  {id:'tian', char:'田', py:'tián', mean:'田地', art:'paddy',    words:['水田','田野']},
+  {id:'men',  char:'门', py:'mén',  mean:'大门', art:'door',     words:['门口','大门']},
+  {id:'niao', char:'鸟', py:'niǎo', mean:'小鸟', art:'bird',     words:['飞鸟','鸟儿']},
+  {id:'yu',   char:'鱼', py:'yú',   mean:'小鱼', art:'fish',     words:['金鱼','鱼儿']},
+  {id:'yang', char:'羊', py:'yáng', mean:'小羊', art:'sheep',    words:['山羊','绵羊']},
+  {id:'niu',  char:'牛', py:'niú',  mean:'水牛', art:'cow',      words:['牛奶','小牛']},
+  {id:'chong',char:'虫', py:'chóng',mean:'小虫', art:'worm',     words:['虫子','小虫']},
+  {id:'tu',   char:'兔', py:'tù',   mean:'白兔', art:'rabbit',   words:['兔子','白兔']},
+  {id:'guo',  char:'果', py:'guǒ',  mean:'水果', art:'apple',    words:['水果','苹果']}
+];
+const Hanzi = {id:null, playing:false};
+function renderHanziList(){
+  go('hanzi');
+  const wrap = $('#wrap-hanzi');
+  wrap.classList.remove('is-quiz');
+  wrap.classList.add('is-list');
+  const list = ageList(HANZI,'hanzi');
+  wrap.innerHTML = '<div class="sticker-head">'+icon('book',22)+'认一认，图画变汉字'+randBtn('hanzi')+'</div>'+
+    '<div class="hanzi-grid">'+list.map(h=>
+      '<button class="hanzi-cell'+(S.learned.hanzi.includes(h.id)?' done':'')+(isHard('hanzi',h.id)?' hard':'')+'" type="button" data-hanzi="'+h.id+'" aria-label="'+h.char+'，'+h.mean+'">'+
+      '<span class="hz">'+h.char+'</span><span class="py">'+h.py+'</span><span class="thumb">'+ART[h.art]()+'</span></button>').join('')+'</div>'+
+    '<div class="chart-empty">已认识 '+S.learned.hanzi.length+' / '+list.length+' 个字 · '+(S.age==='small'?'先给简单的，进阶字大了再学':'标了点的字是进阶')+'</div>';
+  wrap.onclick = e=>{
+    const rb = e.target.closest('[data-rand]');
+    if(rb){ AudioFX.click(); openRandom('hanzi'); return; }
+    const b = e.target.closest('[data-hanzi]');
+    if(b){ AudioFX.click(); openHanzi(b.dataset.hanzi); }
+  };
+  speak(nm('{n}，点一个字。'));
+}
+function openHanzi(id){ Hanzi.id=id; Hanzi.playing=false; $('#wrap-hanzi').classList.remove('is-list','is-quiz'); renderHanzi(); }
+function hzStage(i){
+  document.querySelectorAll('#wrap-hanzi .hz-stage').forEach((el,j)=>{
+    el.classList.toggle('now', j===i);
+    if(j!==i) el.classList.remove('morph-a');
+  });
+  document.querySelectorAll('#wrap-hanzi .hz-arrow').forEach((el,j)=>el.classList.toggle('lit', j<i));
+}
+function renderHanzi(){
+  const h = HANZI.find(x=>x.id===Hanzi.id);
+  const wrap = $('#wrap-hanzi');
+  wrap.innerHTML =
+    '<div class="hz-stages">'+
+      '<button class="hz-stage" type="button" data-hzstage="0" aria-label="图画">'+ART[h.art]()+'<span class="cap">图画</span></button>'+
+      '<span class="hz-arrow">→</span>'+
+      '<button class="hz-stage old" type="button" data-hzstage="1" aria-label="古文字">'+ART.glyph(h.char)+'<span class="cap">古文字</span></button>'+
+      '<span class="hz-arrow">→</span>'+
+      '<button class="hz-stage" type="button" data-hzstage="2" aria-label="现在的字"><span class="hz-morph"><span class="g-anc">'+ART.glyph(h.char)+'</span><span class="big">'+h.char+'</span></span><span class="cap">'+h.py+'</span></button>'+
+    '</div>'+
+    '<div class="hz-mean">'+h.mean+' · 点上面的方块听一听</div>'+
+    '<div class="hz-word-row">'+h.words.map(w=>'<button class="hz-word" type="button" data-hzword="'+w+'">'+w+'</button>').join('')+'</div>'+
+    '<div class="read-btns">'+
+      '<button class="m-btn" type="button" data-action="h-evolve" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('refresh',20)+'变一变</button>'+
+      '<button class="m-btn" type="button" data-action="h-quiz" style="--c:var(--grass);--cd:var(--grass-d)">'+icon('star',20)+'考考我</button>'+
+      '<button class="m-btn" type="button" data-action="h-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一个字</button>'+
+    '</div>';
+  wrap.onclick = e=>{
+    const st = e.target.closest('[data-hzstage]');
+    if(st){
+      AudioFX.click(); clearTimers(); Hanzi.playing=false;
+      const i = +st.dataset.hzstage;
+      wrap.querySelectorAll('.hz-stage').forEach(el=>el.classList.remove('morph-a'));
+      hzStage(i);
+      speak(i===0 ? h.mean+'的图画。'
+        : i===1 ? '古人照着'+h.mean+'画的。'
+        : h.char+'，'+h.mean+'。');
+      return;
+    }
+    const w = e.target.closest('[data-hzword]');
+    if(w){ AudioFX.click(); speak(w.dataset.hzword); return; }
+    const a = e.target.closest('[data-action]');
+    if(!a) return;
+    AudioFX.click();
+    if(a.dataset.action==='h-list'){ clearTimers(); Hanzi.playing=false; renderHanziList(); return; }
+    if(a.dataset.action==='h-quiz'){ clearTimers(); Hanzi.playing=false; hanziQuiz(h); return; }
+    if(a.dataset.action==='h-evolve'){
+      if(Hanzi.playing) return;
+      Hanzi.playing=true;
+      const st3 = wrap.querySelector('[data-hzstage="2"]');
+      hzStage(0); speak('这是'+h.mean+'。');
+      later(()=>{ hzStage(1); speak('古人这样画。'); }, 1900);
+      // 古文字先飘到最后一格，再化开变成现在的字，中间不断
+      later(()=>{ st3.classList.add('morph-a'); }, 3600);
+      later(()=>{ st3.classList.remove('morph-a'); }, 4900);
+      later(()=>{ hzStage(2); AudioFX.success(); FX.burstAt(st3,20,.9); speak(h.char+'，'+h.words[0]+'！'); }, 5900);
+      later(()=>{ Hanzi.playing=false; }, 7600);
+    }
+  };
+  hzStage(2);
+  speak(h.char+'，'+h.mean+'。');
+}
+function hanziQuiz(h){
+  const n = adapt('hanzi').opts;
+  const others = shuffle(ageList(HANZI,'hanzi').filter(x=>x.id!==h.id)).slice(0,n-1);
+  const cols = ['#FFC53D','#4CC9F0','#FF70A6','#6BCB3D'];
+  const opts = shuffle([h,...others]).map((x,i)=>({key:x.id, correct:x.id===h.id, label:x.py, svg:ART.char(x.char, cols[i%cols.length])}));
+  showQuiz($('#wrap-hanzi'), {
+    prompt:'「'+h.mean+'」是哪个字？',
+    speak:'哪个是「'+h.char+'」？',
+    head:'<div class="hz-quiz-pic">'+ART[h.art]()+'</div>',
+    opts
+  }, ()=>{ markLearned('hanzi',h.id); completeGame('hanzi', h.id); });
+}

@@ -1,0 +1,228 @@
+// 奇趣乐园 · sound.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
+/* ================= 音效引擎（WebAudio 合成） ================= */
+const AudioFX = (() => {
+  let ctx=null, master=null;
+  function ensure(){
+    if(!S.sound) return null;
+    if(!ctx){
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if(!AC) return null;
+      ctx = new AC(); master = ctx.createGain(); master.gain.value=.85; master.connect(ctx.destination);
+    }
+    if(ctx.state==='suspended') ctx.resume();
+    return ctx;
+  }
+  function tone(o){
+    const c = ensure(); if(!c) return;
+    const t = c.currentTime + (o.delay||0);
+    const osc = c.createOscillator(), g = c.createGain();
+    osc.type = o.type||'sine';
+    osc.frequency.setValueAtTime(o.f, t);
+    if(o.f2) osc.frequency.exponentialRampToValueAtTime(Math.max(o.f2,1), t+(o.dur||.2));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(o.vol||.4, t+(o.attack||.012));
+    g.gain.exponentialRampToValueAtTime(.001, t+(o.dur||.2));
+    let out = null;
+    if(o.lp){ out = c.createBiquadFilter(); out.type='lowpass'; out.frequency.value = o.lp; }
+    if(out){ osc.connect(out); out.connect(g); } else osc.connect(g);
+    g.connect(master);
+    osc.start(t); osc.stop(t+(o.dur||.2)+.06);
+  }
+  function noise(o){
+    const c = ensure(); if(!c) return;
+    const t = c.currentTime + (o.delay||0), dur = o.dur||.15;
+    const len = Math.max(1, Math.floor(c.sampleRate*dur));
+    const buf = c.createBuffer(1, len, c.sampleRate);
+    const d = buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i] = Math.random()*2-1;
+    const src = c.createBufferSource(); src.buffer = buf;
+    const f = c.createBiquadFilter(); f.type = o.ftype||'lowpass';
+    f.frequency.setValueAtTime(o.f||800, t);
+    if(o.f2) f.frequency.exponentialRampToValueAtTime(Math.max(o.f2,20), t+dur);
+    f.Q.value = o.q||1;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001,t);
+    g.gain.linearRampToValueAtTime(o.vol||.3, t+.01);
+    g.gain.exponentialRampToValueAtTime(.001, t+dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t); src.stop(t+dur+.05);
+  }
+  return {
+    unlock(){ ensure(); },
+    click(){ tone({f:620,f2:840,type:'triangle',dur:.07,vol:.25}); },
+    pop(){ tone({f:420,f2:920,type:'sine',dur:.09,vol:.4}); noise({dur:.05,vol:.12,f:2400}); },
+    success(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({f,type:'triangle',dur:.22,vol:.32,delay:i*.09})); },
+    gentle(){ tone({f:320,f2:220,type:'sine',dur:.22,vol:.22}); },
+    star(){ tone({f:1318.5,type:'sine',dur:.14,vol:.22}); tone({f:1760,type:'sine',dur:.18,vol:.18,delay:.07}); },
+    fanfare(){ [523.25,659.25,783.99,1046.5,1318.5].forEach((f,i)=>tone({f,type:'triangle',dur:.3,vol:.3,delay:i*.11})); noise({dur:.5,vol:.08,f:5000,f2:8000,delay:.5}); },
+    piano(f){
+      tone({f,type:'triangle',dur:1.2,vol:.32,attack:.004,lp:2600});
+      tone({f:f*2,type:'sine',dur:.7,vol:.1,attack:.004});
+      tone({f:f*3.01,type:'sine',dur:.35,vol:.03,attack:.002});
+      tone({f:f*.5,type:'sine',dur:1,vol:.05,attack:.01});
+      noise({dur:.02,vol:.03,f:6000});
+    },
+    animal(name){
+      if(name==='cat'){ tone({f:520,f2:880,type:'sine',dur:.2,vol:.35}); tone({f:880,f2:430,type:'sine',dur:.32,vol:.3,delay:.2}); tone({f:1040,f2:1760,type:'sine',dur:.3,vol:.08,delay:.2}); }
+      if(name==='dog'){ [0,.2].forEach(d=>{ noise({dur:.1,vol:.4,f:1100,f2:400,delay:d}); tone({f:210,f2:130,type:'square',dur:.1,vol:.16,delay:d}); }); }
+      if(name==='duck'){ [0,.17,.34].forEach(d=>tone({f:500,f2:290,type:'sawtooth',dur:.12,vol:.16,delay:d})); }
+      if(name==='cow'){ tone({f:170,f2:115,type:'sawtooth',dur:.7,vol:.22}); tone({f:85,f2:60,type:'sine',dur:.7,vol:.25}); tone({f:340,f2:230,type:'sine',dur:.5,vol:.08,delay:.05}); }
+      if(name==='frog'){ [0,.08,.16,.26,.34,.42].forEach((d,i)=>tone({f:i%2?175:130,type:'square',dur:.06,vol:.18,delay:d})); }
+      if(name==='lion'){ noise({dur:.85,vol:.4,f:500,f2:140}); tone({f:95,f2:58,type:'sawtooth',dur:.85,vol:.22}); }
+      if(name==='bear'){ tone({f:130,f2:70,type:'sawtooth',dur:.6,vol:.2}); noise({dur:.4,vol:.12,f:600,f2:200}); }
+      if(name==='tiger'){ noise({dur:.7,vol:.25,f:900,f2:180}); tone({f:240,f2:90,type:'sawtooth',dur:.7,vol:.2}); }
+      if(name==='bird'){ [0,.1,.2].forEach((d,i)=>tone({f:i%2?2000:1500,f2:i%2?1600:2200,type:'sine',dur:.1,vol:.15,delay:d})); }
+      if(name==='goose'){ [0,.24].forEach(d=>tone({f:430,f2:300,type:'square',dur:.16,vol:.14,delay:d})); }
+      if(name==='rabbit'){ [0,.12].forEach(d=>tone({f:900,f2:700,type:'sine',dur:.07,vol:.18,delay:d})); }
+      if(name==='fish'){ [0,.12,.24].forEach((d,i)=>tone({f:260+i*80,f2:420+i*60,type:'sine',dur:.08,vol:.16,delay:d})); }
+      if(name==='monkey'){ [0,.1,.22].forEach((d,i)=>tone({f:640+i*160,f2:1080+i*220,type:'sine',dur:.08,vol:.16,delay:d})); }
+      if(name==='horse'){ tone({f:430,f2:170,type:'sawtooth',dur:.42,vol:.2}); noise({dur:.22,vol:.1,f:900,f2:300,delay:.06}); tone({f:250,f2:120,type:'square',dur:.14,vol:.1,delay:.32}); }
+      if(name==='pig'){ [0,.24].forEach(d=>{ tone({f:190,f2:115,type:'sawtooth',dur:.13,vol:.22,delay:d}); noise({dur:.09,vol:.1,f:700,f2:300,delay:d}); }); }
+    }
+  };
+})();
+
+/* ================= 语音 ================= */
+let zhVoice = null;
+let voiceEl = null, songEl = null;
+const SONG_HAS = {};
+function cacheVoices(){
+  try{
+    const vs = speechSynthesis.getVoices();
+    zhVoice = vs.find(v=>/^zh(-|_)?CN/i.test(v.lang)) || vs.find(v=>/^zh/i.test(v.lang)) || vs.find(v=>/Chinese|中文/i.test(v.name)) || null;
+  }catch(e){}
+}
+if('speechSynthesis' in window){ cacheVoices(); speechSynthesis.onvoiceschanged = cacheVoices; }
+function speak(text, key){
+  if(!S.sound) return;
+  // 真人音频优先：audio/<key>.mp3 存在就播它，加载失败自动退回系统 TTS
+  if(key){
+    try{
+      if(!voiceEl) voiceEl = new Audio();
+      voiceEl.src = 'audio/'+key+'.mp3';
+      const pr = voiceEl.play();
+      if(pr && pr.catch) pr.catch(()=>{ speakTts(text); });
+      return;
+    }catch(e){}
+  }
+  speakTts(text);
+}
+// 整首连着放时用音频真实时长接力：按字数估会把句间拖出长空白，宝宝就走了神
+function speakThen(text, key, onEnd, ms){
+  let settled=false, h=null;
+  const fin=()=>{ if(settled) return; settled=true; if(h){ clearTimeout(h); h=null; } if(onEnd) onEnd(); };
+  const arm=mm=>{ if(h) clearTimeout(h); h=later(fin, mm); };
+  const off=()=>{ voiceEl.onended = voiceEl.onerror = voiceEl.onloadedmetadata = null; };
+  const back=()=>{ off(); speakTts(text); arm(sayMs(text)); };
+  if(!S.sound){ arm(150); return; }
+  if(key){
+    try{
+      if(!voiceEl) voiceEl = new Audio();
+      arm(ms ? ms+140 : sayMs(text)+2600);   // 保险丝：某些 WebView 不派 ended，也不能让整个流程停在这
+      voiceEl.onloadedmetadata = ()=>{ const d = voiceEl.duration; if(isFinite(d) && d>0) arm(Math.round(d*1000)+90); };
+      voiceEl.onended = ()=>{ fin(); };
+      voiceEl.onerror = back;
+      voiceEl.src = 'audio/'+key+'.mp3';
+      const pr = voiceEl.play();
+      if(pr && pr.catch) pr.catch(back);
+      return;
+    }catch(e){}
+  }
+  speakTts(text);
+  arm(sayMs(text));
+}
+function speakTts(text){
+  if(window.AndroidTts){ try{ window.AndroidTts.speak(text); return; }catch(e){} }
+  if(!('speechSynthesis' in window)) return;
+  try{
+    speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
+    u.rate = S.age==='small' ? .85 : .95; u.pitch = 1.25; u.volume = 1;
+    speechSynthesis.speak(u);
+  }catch(e){}
+}
+// 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够
+function sayMs(text){ return Math.round(700 + text.length*260); }
+function sayNext(next, text, min){ later(next, Math.max(min||0, sayMs(text))); }
+// 答对以后不只夸一句，要把"为什么对"写在气泡上，孩子听得见也看得见（语音由调用方负责，别念两遍）
+function teach(text){
+  const b = document.querySelector('#wrap-'+(Round.game||'')+' .prompt-bubble');
+  if(b) b.textContent = text;
+  return text;
+}
+const CN_NUM = ['零','一','二','三','四','五','六','七','八','九','十'];
+function cnNum(n){ return n<=10 ? CN_NUM[n] : String(n); }
+// 数字念成中文，气泡里仍写阿拉伯数字
+function speakCn(text){ speak(text.replace(/\d+/g, m=>cnNum(+m))); }
+function stopVoice(){
+  if(voiceEl){ try{ voiceEl.pause(); }catch(e){} }
+  if(songEl){ try{ songEl.pause(); }catch(e){} }
+}
+function syncTtsRate(){
+  try{ if(window.AndroidTts && window.AndroidTts.setRate) window.AndroidTts.setRate(S.age==='small' ? 0.85 : 0.95); }catch(e){}
+}
+const ORIENTS = [
+  {id:'landscape', name:'固定横屏', hint:'转手机也不会竖过来，放在桌上或支架上玩最稳。'},
+  {id:'portrait', name:'固定竖屏', hint:'单手握持、躺着看的时候不晃。'},
+  {id:'auto-landscape', name:'自动·默认横屏', hint:'打开时先转成横屏，之后跟着手机随便转。'},
+  {id:'auto-portrait', name:'自动·默认竖屏', hint:'打开时先转成竖屏，之后跟着手机随便转。'},
+];
+function applyOrient(){
+  const mode = ORIENTS.some(o=>o.id===S.orient) ? S.orient : 'auto-landscape';
+  S.orient = mode;
+  // 安卓壳里靠原生改方向；网页版只有全屏状态才允许 lock，失败就当作系统控制
+  try{ if(window.AndroidApp && AndroidApp.setOrient) AndroidApp.setOrient(mode); }catch(e){}
+  try{
+    const want = mode==='landscape' ? 'landscape' : mode==='portrait' ? 'portrait' : 'any';
+    if(screen.orientation && screen.orientation.lock) screen.orientation.lock(want).catch(()=>{});
+  }catch(e){}
+}
+
+/* ================= 彩带粒子 ================= */
+const FX = (() => {
+  const cv = $('#fx'), ctx = cv.getContext('2d');
+  let parts=[], raf=0, W=0, H=0;
+  function resize(){
+    const dpr = Math.min(window.devicePixelRatio||1, 2);
+    W = app.clientWidth; H = app.clientHeight;
+    cv.width = W*dpr; cv.height = H*dpr;
+    cv.style.width = W+'px'; cv.style.height = H+'px';
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+  }
+  window.addEventListener('resize', resize);
+  function loop(){
+    raf = requestAnimationFrame(loop);
+    ctx.clearRect(0,0,W,H);
+    let w=0;
+    for(let i=0;i<parts.length;i++){ const p=parts[i]; if(p.life>0 && p.y<H+40) parts[w++]=p; }
+    parts.length=w;
+    if(!parts.length){ cancelAnimationFrame(raf); raf=0; return; }
+    for(const p of parts){
+      p.vy += p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life -= p.decay;
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life));
+      ctx.translate(p.x, p.y); ctx.rotate(p.r);
+      ctx.fillStyle = p.c;
+      if(p.shape==='circle'){ ctx.beginPath(); ctx.arc(0,0,p.s/2,0,Math.PI*2); ctx.fill(); }
+      else ctx.fillRect(-p.s/2, -p.s/2, p.s, p.s*.62);
+      ctx.restore();
+    }
+  }
+  function burst(x,y,n,spread){
+    if(REDUCED) return;
+    n = Math.min(n||26, 60); spread = spread||1;
+    if(parts.length>220) parts.splice(0, parts.length-160);
+    for(let i=0;i<n;i++){
+      parts.push({x,y,vx:rnd(-5,5)*spread,vy:rnd(-11,-3),g:.3,s:rnd(5,12),r:rnd(0,Math.PI*2),vr:rnd(-.25,.25),c:pick(PALETTE),life:1,decay:rnd(.01,.02),shape:Math.random()<.3?'circle':'rect'});
+    }
+    if(!raf) loop();
+  }
+  function burstAt(el,n,spread){
+    if(!el) return;
+    const a = app.getBoundingClientRect(), r = el.getBoundingClientRect();
+    burst(r.left-a.left+r.width/2, r.top-a.top+r.height/2, n, spread);
+  }
+  resize();
+  return {burst, burstAt, resize};
+})();
