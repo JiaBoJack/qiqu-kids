@@ -559,9 +559,6 @@ svg{display:block}
   min-height:54px;display:flex;align-items:center;justify-content:center}
 .poem-line.on{background:var(--sunny);transform:scale(1.04);box-shadow:0 4px 0 var(--sunny-d)}
 .poem-line.done{background:#E2F5D3}
-.poem-line.you{background:#FFE3EE;border-color:var(--pink-d);transform:scale(1.04);position:relative}
-.poem-line.you::after{content:'轮到你读';position:absolute;right:-4px;top:-12px;background:var(--pink);color:#fff;
-  border:2.5px solid var(--ink);border-radius:999px;font-size:11px;padding:1px 8px;letter-spacing:1px}
 .rhyme-lines{display:flex;flex-direction:column;gap:7px}
 .rhyme-line{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 12px;
   font-size:clamp(15px,4.4vw,18px);font-weight:900;text-align:center;letter-spacing:1px;transition:all .2s}
@@ -3510,10 +3507,9 @@ function renderPoemList(){
   speak('点一首诗。');
 }
 function openPoem(id){ Poem.id=id; Poem.playing=false; $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
-function highlightPoem(i, you){
+function highlightPoem(i){
   document.querySelectorAll('#wrap-poem .poem-line').forEach((el,j)=>{
-    el.classList.toggle('on', j===i && !you);
-    el.classList.toggle('you', j===i && !!you);
+    el.classList.toggle('on', j===i);
     el.classList.toggle('done', j<i);
   });
 }
@@ -3540,16 +3536,14 @@ function renderPoem(){
     if(a.dataset.action==='p-read'){
       if(Poem.playing) return;
       Poem.playing=true;
-      // 先领读一句，再留出同样长的空档让宝宝跟着读
-      const slow = S.age==='small' ? 1.15 : 1;
+      // 一句接一句连着读，只在句间留半口气；原来每句后面还要空 2 秒多等宝宝跟读，长到她会走神
+      const slow = S.age==='small' ? 1.05 : 1;
       let t=100;
       p.lines.forEach((ln,i)=>{
         later(()=>{ highlightPoem(i); speak(ln, 'p_'+p.id+'_'+(i+1)); }, t);
-        t += (700 + ln.length*300)*slow;
-        later(()=>{ highlightPoem(i, true); AudioFX.click(); }, t);
-        t += (900 + ln.length*320)*slow;
+        t += Math.round((1350 + ln.length*240)*slow);
       });
-      later(()=>{ Poem.playing=false; highlightPoem(p.lines.length); speak('读得真好。'); }, t);
+      later(()=>{ Poem.playing=false; highlightPoem(p.lines.length); speak('读得真好。'); }, t+200);
     }
   };
   speak(p.title+'。点跟读。');
