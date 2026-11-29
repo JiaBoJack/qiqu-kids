@@ -3,6 +3,7 @@ package com.qiqu.kids
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -19,11 +20,16 @@ class MainActivity : Activity() {
 
     private lateinit var web: WebView
     private lateinit var tts: TtsBridge
+    private val main = Handler(Looper.getMainLooper())
+    private val prefs by lazy { getSharedPreferences("qiqu", Context.MODE_PRIVATE) }
+    private val releaseAuto = Runnable { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        // 先把上次选的方向顶上，省得等网页加载完才转（网页加载后还会再报一次同样的值）
+        applyOrient(prefs.getString("orient", "auto-landscape") ?: "auto-landscape")
 
         tts = TtsBridge(this)
         web = WebView(this)
@@ -37,6 +43,10 @@ class MainActivity : Activity() {
         web.settings.allowFileAccess = false
         web.setBackgroundColor(0xFFFFF6E9.toInt())
         web.addJavascriptInterface(tts, "AndroidTts")
+        web.addJavascriptInterface(AppBridge { mode ->
+            prefs.edit().putString("orient", mode).apply()
+            main.post { applyOrient(mode) }
+        }, "AndroidApp")
         web.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 return request.url.scheme != "file"
@@ -52,6 +62,15 @@ class MainActivity : Activity() {
         web.evaluateJavascript("window.__qBack ? window.__qBack() : 'exit'") { result ->
             if (result == "\"exit\"") finish()
         }
+    }
+
+    // 固定的就一直锁住；自动的先摆到默认方向，1.2 秒后把传感器交还给系统
+    private fun applyOrient(mode: String) {
+        main.removeCallbacks(releaseAuto)
+        requestedOrientation =
+            if (mode == "portrait" || mode == "auto-portrait") ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
+            else ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        if (mode.startsWith("auto-")) main.postDelayed(releaseAuto, 1200)
     }
 
     override fun onPause() {
@@ -70,6 +89,12 @@ class MainActivity : Activity() {
         web.destroy()
         super.onDestroy()
     }
+}
+
+// 网页只管报方向，怎么锁、什么时候放开都在这里
+class AppBridge(private val onOrient: (String) -> Unit) {
+    @JavascriptInterface
+    fun setOrient(mode: String) = onOrient(mode)
 }
 
 // WebView 没有 speechSynthesis，语音引导走原生 TTS 桥
