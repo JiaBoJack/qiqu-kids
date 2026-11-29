@@ -3514,7 +3514,7 @@ function renderPoem(){
       const slow = S.age==='small' ? 1.15 : 1;
       let t=100;
       p.lines.forEach((ln,i)=>{
-        later(()=>{ highlightPoem(i); speak(ln); }, t);
+        later(()=>{ highlightPoem(i); speak(ln, 'p_'+p.id+'_'+(i+1)); }, t);
         t += (700 + ln.length*300)*slow;
         later(()=>{ highlightPoem(i, true); AudioFX.click(); }, t);
         t += (900 + ln.length*320)*slow;
@@ -3739,7 +3739,7 @@ function stopRhyme(){
   const b = $('#wrap-rhyme [data-action="r-play"]');
   if(b) b.innerHTML = icon('soundOn',20)+'播放跟唱';
   const s = $('#wrap-rhyme [data-action="r-song"]');
-  if(s) s.innerHTML = icon('music',20)+'听原唱';
+  if(s) s.innerHTML = icon('music',20)+'听范读';
 }
 function renderRhyme(){
   const r = RHYMES.find(x=>x.id===Rhyme.id);
@@ -3750,7 +3750,7 @@ function renderRhyme(){
     '<div class="rhyme-lines">'+r.lines.map((ln,i)=>'<div class="rhyme-line">'+ln.text+'</div>').join('')+'</div>'+
     '<div class="read-btns">'+
       '<button class="m-btn" type="button" data-action="r-play" style="--c:var(--pink);--cd:var(--pink-d)">'+icon('soundOn',20)+'播放跟唱</button>'+
-      '<button class="m-btn" type="button" data-action="r-song" hidden style="--c:var(--grape);--cd:#6B3FA8">'+icon('music',20)+'听原唱</button>'+
+      '<button class="m-btn" type="button" data-action="r-song" hidden style="--c:var(--grape);--cd:#6B3FA8">'+icon('music',20)+'听范读</button>'+
       '<button class="m-btn" type="button" data-action="r-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
     '</div>';
   probeSong(r.id);

@@ -13,7 +13,7 @@
 - `index.html` —— 全部内容与逻辑（单文件）
 - `manifest.webmanifest`、`sw.js`、`icons/` —— PWA 安装与离线缓存
 - `android/` —— 极薄 WebView 壳（Kotlin，无第三方依赖），构建时自动把网页同步进 assets
-- `audio/` —— 可选的真人录音（命名规则见 `audio/README.md`），没有文件时自动用系统语音
+- `audio/` —— 248 条朗读音频（4.6MB），命名规则见 `audio/README.md`；缺哪个文件就退回系统语音
 
 ## 本地试玩
 
@@ -30,15 +30,19 @@
 
 ## 更新内容
 
-改完 `index.html` 后，把 `sw.js` 里的 `CACHE = 'qiqu-v8'` 版本号递增再提交；手机上打开两次即更新到新版。
+改完 `index.html` 后，把 `sw.js` 里的 `CACHE = 'qiqu-v10'` 版本号递增再提交；手机上打开两次即更新到新版。
 
-## 真人语音（可选）
+## 语音（已内置 248 条）
 
-把 mp3 按 `audio/README.md` 的命名放进 `audio/`，重新构建 APK 即可：
+`audio/` 里已经放好全部朗读音频：故事 132 句 + 诗词 99 句 + 儿歌 17 首，共 4.6MB（24kHz 单声道 mp3，24kbps）。
+来源是微软 Edge 的免费网络语音（`zh-CN-XiaoyiNeural` 讲故事、`zh-CN-XiaoxiaoNeural` 读古诗，语速 -10%~-15%），
+比手机自带的合成音自然得多，且不涉及版权问题——它是公开服务的输出，不是别人的录音。
 
 - 故事每句、诗词每句：优先播 `audio/<key>.mp3`，文件不存在就自动退回系统 TTS，不会报错、也不会静默
-- 儿歌：探测到 `audio/r_<儿歌id>.mp3` 才显示「听原唱」按钮，并按音频时长逐句亮词；没有文件时只有原来的钢琴跟唱
-- 只放手机本地、不对外发布，请只用公版 / CC0 / 自己录的声音
+- 儿歌：探测到 `audio/r_<儿歌id>.mp3` 才显示「听范读」按钮，并按音频时长逐句亮词；没有文件时只有原来的钢琴跟唱
+- 想换成家人自己的声音：按 `audio/README.md` 的文件名录同名 mp3 覆盖掉即可，代码不用改；删掉某个文件那一句就退回系统语音
+- 批量重做（改文本后重新生成）：`pip install --target=_pkgs edge-tts imageio-ffmpeg`，用 `_manifest.json`（从 `STORIES/POEMS/RHYMES` 导出）
+  跑 `edge-tts`，再用 bundled ffmpeg 压成 `ffmpeg -i in.mp3 -ac 1 -ar 24000 -b:a 24k out.mp3`
 
 ## 安卓 APK
 
@@ -56,5 +60,5 @@
 ## 说明
 
 - 仅供自用，不上架。
-- 故事与儿歌为原创或公版童谣，诗词为公版唐诗；不含任何第三方录音。
-- 默认语音依赖手机系统的中文 TTS（文字转语音）引擎；放入 `audio/` 后可换成真人录音。
+- 故事与儿歌为原创或公版童谣，诗词为公版唐诗；`audio/` 是网络语音的合成结果，不含他人录好的成品录音。
+- 语音优先播 `audio/` 里的 mp3，缺失时才依赖手机系统的中文 TTS（文字转语音）引擎。
