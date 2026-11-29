@@ -1940,9 +1940,26 @@ const EXTRA_ITEMS = [
   {key:'balloon', name:'气球', art:()=>ART.balloon('#FF70A6')}
 ];
 function itemArt(it){ return it.art ? it.art() : ART[it.key](); }
-const SHADOW_FAMILIES = {
-  cat:['lion','tiger'], lion:['cat','tiger'], tiger:['cat','lion'],
-  duck:['goose','bird'], goose:['duck','bird'], bird:['duck','goose']
+// 剪影相似度是实测出来的（把每个图标压成黑块渲染 60x60，逐对算像素重合率），不是手写猜的：
+// SAME = 重合 >70%，一起出题等于给两个一样大的影子，永不同框；NEAR = 55-70%，最高难度才当考点。
+const SHADOW_SAME = {
+  cat:'dog frog lion bear rabbit tiger gift', dog:'cat lion bear tiger gift',
+  frog:'cat lion bear rabbit tiger gift', lion:'cat dog frog bear rabbit tiger gift',
+  bear:'cat dog frog lion rabbit tiger gift', rabbit:'cat frog lion bear tiger gift',
+  tiger:'cat dog frog lion bear rabbit gift', gift:'cat dog frog lion bear rabbit tiger',
+  tree:'flower balloon', flower:'tree balloon', balloon:'tree flower'
+};
+const SHADOW_NEAR = {
+  cat:'duck cow tree flower', dog:'duck cow frog rabbit bird tree flower',
+  duck:'cat dog cow frog lion bear rabbit tiger goose gift',
+  cow:'cat dog duck frog lion bear rabbit tiger bird tree flower gift balloon',
+  frog:'dog duck cow goose tree flower', lion:'duck cow bird tree flower balloon',
+  bear:'duck cow tree flower', rabbit:'dog duck cow goose tree flower balloon',
+  tiger:'duck cow bird goose tree flower balloon', bird:'dog cow lion tiger fish balloon',
+  goose:'duck frog rabbit tiger', fish:'bird',
+  tree:'cat dog cow frog lion bear rabbit tiger gift',
+  flower:'cat dog cow frog lion bear rabbit tiger gift', gift:'duck cow tree flower',
+  balloon:'cow lion rabbit tiger bird'
 };
 const GAME_CFG = {
   animals:{
@@ -2146,12 +2163,21 @@ const GAME_CFG = {
       const pool = small ? ANIMALS : ANIMALS.concat(EXTRA_ITEMS);
       const n = small ? (lv===2?3:2) : (lv===2?5:4);
       const target = pick(pool);
-      const fam = (SHADOW_FAMILIES[target.key]||[]).filter(k=>k!==target.key && pool.some(x=>x.key===k));
-      const nearKey = lv===2 ? pick(fam) : null;
-      const near = nearKey ? [pool.find(x=>x.key===nearKey)] : [];
-      // 长得像的剪影一轮最多放一个，其余干扰项必须轮廓明显不同，否则孩子看到的是"两个一样的影子"
-      const rest = shuffle(pool.filter(x=>x.key!==target.key && fam.indexOf(x.key)<0));
-      const others = near.concat(rest).slice(0,n-1);
+      const isNear = k => (SHADOW_NEAR[target.key]||'').split(' ').indexOf(k) >= 0;
+      const clash = (a,b) => ((SHADOW_SAME[a]||'').split(' ').indexOf(b) >= 0) || ((SHADOW_SAME[b]||'').split(' ').indexOf(a) >= 0);
+      const cand = shuffle(pool.filter(x=>x.key!==target.key && !clash(x.key, target.key)));
+      const degree = k => (SHADOW_SAME[k]||'').split(' ').filter(s=>s).length;
+      const mid = lv===2 ? cand.filter(x=>isNear(x.key)).slice(0,1) : [];
+      const rest = cand.filter(x=>mid.indexOf(x)<0).sort((a,b)=>degree(a.key)-degree(b.key));
+      // 低档位优先用轮廓差别大的，差别大的不够才补"要看仔细"的
+      const order = lv===2 ? rest : rest.filter(x=>!isNear(x.key)).concat(rest.filter(x=>isNear(x.key)));
+      // 逐个挑干扰项：任何两个剪影重合超阈值的都不允许同框，否则孩子看到两个一样的影子
+      const others = [];
+      mid.concat(order).forEach(x=>{
+        if(others.length >= n-1) return;
+        if(others.some(y=>clash(x.key, y.key))) return;
+        others.push(x);
+      });
       const opts = shuffle([target,...others]).map(x=>({
         key:x.key, correct:x.key===target.key, label:x.name, svg:itemArt(x)
       }));
