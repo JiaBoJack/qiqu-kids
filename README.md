@@ -1,0 +1,42 @@
+# 奇趣乐园 · 2-5 岁启蒙
+
+给自家孩子用的离线启蒙小应用：网页内容层 + 安卓 WebView 壳。单文件、零外部依赖、零网络请求。
+
+## 内容
+
+- 认知小游戏：颜色、数字、形状、大小排序、影子配对、双属性找一找、听指令、喂食、拼图、找规律、记忆翻牌、比一比
+- 听读学堂：18 个故事（每个 6 页 + 两道理解题）、24 首公版唐诗、17 首传统童谣
+- 汉字岛、电子琴、星星小铺（主题换肤）、成就徽章、家长中心（时长限制 / 使用统计）
+
+## 目录
+
+- `index.html` —— 全部内容与逻辑（单文件）
+- `manifest.webmanifest`、`sw.js`、`icons/` —— PWA 安装与离线缓存
+- `android/` —— 极薄 WebView 壳（Kotlin，无第三方依赖），构建时自动把网页同步进 assets
+
+## 本地试玩
+
+- 直接用浏览器打开 `index.html`（`file://` 下可玩，但 PWA / 离线缓存不生效）
+- 或起个静态服务器：`npx serve .`（需要 Node）
+
+## 部署（PWA）
+
+1. GitHub 仓库 Settings → Pages → Source 选 `Deploy from a branch` → `main` / `(root)` → Save
+2. 手机 Chrome 打开 `https://<用户名>.github.io/qiqu-kids/`
+3. 菜单 → 添加到主屏幕 / 安装应用
+
+只有 HTTPS（或 localhost）下才会注册 Service Worker、才能离线。
+
+## 更新内容
+
+改完 `index.html` 后，把 `sw.js` 里的 `CACHE = 'qiqu-v7'` 版本号递增再提交；手机上打开两次即更新到新版。
+
+## 安卓 APK（可选）
+
+需要 JDK 17 + Android SDK，`cd android && gradle assembleDebug`。本仓库未包含 Gradle wrapper。
+
+## 说明
+
+- 仅供自用，不上架。
+- 故事与儿歌为原创或公版童谣，诗词为公版唐诗；不含任何第三方录音。
+- 语音依赖手机系统的中文 TTS（文字转语音）引擎。
