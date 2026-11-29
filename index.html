@@ -29,17 +29,17 @@
   --app-bg:linear-gradient(180deg,#FFFBF0 0%,#FFF3D9 100%);
   --body-bg:linear-gradient(180deg,#8FD3FF 0%,#C9ECFF 42%,#FFF3D6 100%);
 }
-html[data-theme="ocean"]{
+html[data-palette="ocean"]{
   --cream:#EAF6FF; --paper:#F7FCFF; --sand:#DCEEF8;
   --app-bg:linear-gradient(180deg,#F5FCFF 0%,#DBF0FB 100%);
   --body-bg:linear-gradient(180deg,#5FC9F0 0%,#B7E8FB 45%,#E9F7FF 100%);
 }
-html[data-theme="forest"]{
+html[data-palette="forest"]{
   --cream:#F1F8E6; --paper:#FBFFF4; --sand:#E2EFD2;
   --app-bg:linear-gradient(180deg,#FAFFF1 0%,#E6F4D6 100%);
   --body-bg:linear-gradient(180deg,#7FC96B 0%,#C7E9A8 45%,#F2F8E4 100%);
 }
-html[data-theme="grape"]{
+html[data-palette="grape"]{
   --cream:#F4EDFF; --paper:#FCF8FF; --sand:#E9DFF8;
   --app-bg:linear-gradient(180deg,#FBF6FF 0%,#E9DDF9 100%);
   --body-bg:linear-gradient(180deg,#8F7BD6 0%,#C9B8EE 45%,#F1EAFF 100%);
@@ -1009,7 +1009,7 @@ const THEMES = [
 ];
 function applyTheme(){
   const t = THEMES.find(x=>x.id===S.theme) || THEMES[0];
-  document.documentElement.dataset.theme = t.id;
+  document.documentElement.dataset.palette = t.id;
   const meta = document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content', t.sw[1]);
 }
@@ -1374,6 +1374,15 @@ Object.assign(ART, {
     '<path d="M88 58 L106 64 L88 70 Z" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
     '<circle cx="74" cy="54" r="5" fill="'+INK+'"/><circle cx="76" cy="52" r="1.7" fill="#fff"/>'+
     '<path d="M48 94 L48 106 M66 94 L66 106" fill="none" '+ST+' stroke-width="4"/>'
+  );},
+  crow(){ return svgWrap(
+    '<path d="M32 72 L10 66 M32 78 L8 84" fill="none" '+ST+' stroke-width="6" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="64" r="30" fill="#4C4C58" '+ST+'/>'+
+    '<path d="M50 54 Q38 70 50 84 Q62 76 58 56 Z" fill="#3A3A45" '+ST+' stroke-width="4"/>'+
+    '<path d="M86 56 L108 62 L86 70 Z" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<circle cx="74" cy="54" r="6" fill="#FFF8F0" stroke="none"/><circle cx="75" cy="54" r="3" fill="'+INK+'"/>'+
+    '<path d="M52 94 L52 106 M68 94 L68 106" fill="none" '+ST+' stroke-width="4"/>'+
+    '<path d="M64 36 Q60 24 70 27" fill="none" '+ST+' stroke-width="4"/>'
   );}
 });
 const PST = 'stroke="'+INK+'" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
@@ -1487,7 +1496,22 @@ const GLYPHS = {
   '鸟':'<path d="M46 26 Q66 12 80 28 Q90 44 76 58 L86 96 L58 84 L34 96 L44 58 Q30 42 46 26 Z" '+GST+'/><circle cx="68" cy="34" r="3.5" fill="#8A5A33"/>',
   '鱼':'<path d="M60 14 Q86 40 86 62 Q86 86 60 106 Q34 86 34 62 Q34 40 60 14 Z M34 62 H86 M46 38 H74 M46 86 H74 M60 106 L44 116 M60 106 L76 116" '+GST+'/>',
   '人':'<path d="M72 16 C60 42 46 66 28 100 M58 46 C70 60 80 78 88 100" '+GST+'/>',
-  '心':'<path d="M60 98 C26 72 22 44 42 33 C54 27 60 39 60 47 C60 39 66 27 78 33 C98 44 94 72 60 98 Z" '+GST+'/>'
+  '心':'<path d="M60 98 C26 72 22 44 42 33 C54 27 60 39 60 47 C60 39 66 27 78 33 C98 44 94 72 60 98 Z" '+GST+'/>',
+  '口':'<path d="M28 54 Q60 32 92 54 Q60 96 28 54 Z" '+GST+'/><path d="M28 54 H92" '+GST+' stroke-width="4"/><path d="M42 72 Q60 84 78 72" '+GST+' stroke-width="4"/>',
+  '目':'<path d="M18 60 Q60 24 102 60 Q60 96 18 60 Z" '+GST+'/><circle cx="60" cy="60" r="15" '+GST+' stroke-width="4"/><circle cx="60" cy="60" r="4" fill="#8A5A33"/>',
+  '耳':'<path d="M42 104 C30 74 30 42 50 28 C76 10 100 32 92 58 C86 78 68 78 62 92 C58 102 50 106 42 104 Z" '+GST+'/><path d="M58 44 C76 40 80 60 64 68" '+GST+' stroke-width="4"/>',
+  '手':'<path d="M40 62 V30 M54 62 V20 M68 62 V22 M82 62 V34 M32 62 H90 M60 62 V104" '+GST+'/><path d="M60 88 C48 98 38 100 30 94" '+GST+' stroke-width="4"/>',
+  '足':'<path d="M58 110 Q38 106 36 84 Q34 64 46 56 Q58 50 70 56 Q82 64 80 84 Q78 106 58 110 Z" '+GST+'/><circle cx="30" cy="46" r="8" '+GST+' stroke-width="4"/><circle cx="48" cy="34" r="7" '+GST+' stroke-width="4"/><circle cx="66" cy="34" r="7" '+GST+' stroke-width="4"/><circle cx="82" cy="44" r="6" '+GST+' stroke-width="4"/>',
+  '雨':'<path d="M22 48 Q60 12 98 48" '+GST+'/><path d="M22 48 H98" '+GST+'/><path d="M38 60 V84 M60 62 V94 M82 60 V84 M48 90 L44 104 M72 90 L76 104" '+GST+' stroke-width="4"/>',
+  '云':'<path d="M20 46 Q56 38 98 44" '+GST+'/><path d="M32 66 Q60 58 86 64" '+GST+'/><path d="M26 84 Q48 78 68 84 Q84 88 82 98 Q78 108 64 104" '+GST+'/>',
+  '田':'<path d="M26 26 H94 V94 H26 Z" '+GST+'/><path d="M60 26 V94 M26 60 H94" '+GST+'/>',
+  '门':'<path d="M36 104 V34 Q36 22 48 22 H56 M84 104 V34 Q84 22 72 22 H64 M24 104 H96" '+GST+'/><path d="M46 60 H54 M66 60 H74" '+GST+' stroke-width="4"/>',
+  '马':'<ellipse cx="50" cy="64" rx="30" ry="18" '+GST+'/><path d="M74 54 Q84 42 82 28 Q80 18 88 20 Q96 26 94 42 Q92 56 84 64" '+GST+'/><path d="M84 24 L78 12" '+GST+' stroke-width="4"/><path d="M30 82 V102 M46 82 V102 M64 80 V102 M78 74 V96" '+GST+' stroke-width="5"/><path d="M20 56 Q8 62 8 76" '+GST+' stroke-width="4"/><circle cx="86" cy="34" r="3.5" fill="#8A5A33"/>',
+  '羊':'<path d="M42 26 Q26 20 24 34 Q30 44 44 40 M78 26 Q94 20 96 34 Q90 44 76 40" '+GST+' stroke-width="4"/><path d="M60 24 V96 M40 44 H80 M36 62 H84 M32 82 H88" '+GST+'/>',
+  '牛':'<path d="M32 28 Q22 40 26 54 M88 28 Q98 40 94 54 M26 40 H94 M60 20 V104 M40 66 H80" '+GST+'/>',
+  '虫':'<circle cx="60" cy="26" r="13" '+GST+'/><path d="M50 16 L38 6 M70 16 L82 6" '+GST+' stroke-width="4"/><path d="M60 39 Q44 48 46 62 Q48 76 62 80 Q76 84 76 94 Q76 104 64 106" '+GST+'/><path d="M47 54 H34 M50 68 H38 M70 76 H84" '+GST+' stroke-width="4"/>',
+  '兔':'<path d="M46 44 Q40 22 44 12 Q52 20 52 40 M70 44 Q76 22 72 12 Q64 20 64 40" '+GST+'/><path d="M40 52 Q60 40 82 54 Q92 66 84 84 Q70 100 52 96 Q36 90 34 72 Q34 60 40 52 Z" '+GST+'/><circle cx="70" cy="62" r="3.5" fill="#8A5A33"/>',
+  '果':'<path d="M60 106 V40 M60 46 L32 26 M60 46 L88 26" '+GST+'/><circle cx="60" cy="70" r="18" '+GST+'/><path d="M40 66 Q60 58 80 66" '+GST+' stroke-width="4"/>'
 };
 Object.assign(ART, {
   mountain(){ return svgWrap(
@@ -1516,6 +1540,166 @@ Object.assign(ART, {
     '<path d="M42 22 Q60 2 78 22" fill="none" stroke="#B07B4F" stroke-width="9" stroke-linecap="round"/>'+
     '<circle cx="54" cy="28" r="2.8" fill="'+INK+'"/><circle cx="66" cy="28" r="2.8" fill="'+INK+'"/>'+
     '<path d="M55 35 Q60 39 65 35" fill="none" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
+  );},
+  mouth(){ return svgWrap(
+    '<path d="M20 56 Q60 28 100 56 Q60 102 20 56 Z" fill="#FF70A6" '+ST+'/>'+
+    '<path d="M20 56 Q60 44 100 56 L100 66 Q60 56 20 66 Z" fill="#FFF8F0" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M40 78 Q60 96 80 78 Q60 70 40 78 Z" fill="#E5396B"/>'+
+    '<path d="M20 56 Q60 28 100 56" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  eye(){ return svgWrap(
+    '<path d="M14 62 Q60 22 106 62 Q60 100 14 62 Z" fill="#FFF8F0" '+ST+'/>'+
+    '<circle cx="60" cy="62" r="21" fill="#8FD45F" '+ST+' stroke-width="4"/>'+
+    '<circle cx="60" cy="62" r="10" fill="'+INK+'"/><circle cx="67" cy="55" r="4" fill="#fff"/>'+
+    '<path d="M24 44 Q60 24 96 44" fill="none" stroke="#B07B4F" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  ear(){ return svgWrap(
+    '<path d="M36 104 C24 72 26 40 50 26 C78 10 102 32 94 60 C88 82 70 80 64 94 C60 104 48 108 36 104 Z" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M58 44 C78 40 82 62 64 70" fill="none" stroke="#D98B63" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M44 82 Q52 74 48 64" fill="none" stroke="#D98B63" stroke-width="6" stroke-linecap="round"/>'
+  );},
+  hand(){ return svgWrap(
+    '<rect x="40" y="18" width="13" height="50" rx="6.5" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<rect x="55" y="10" width="13" height="58" rx="6.5" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<rect x="70" y="18" width="13" height="50" rx="6.5" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<rect x="84" y="30" width="12" height="38" rx="6" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<path d="M38 84 L20 64" stroke="'+INK+'" stroke-width="22" stroke-linecap="round"/>'+
+    '<path d="M38 84 L20 64" stroke="#FFD9B3" stroke-width="15" stroke-linecap="round"/>'+
+    '<rect x="38" y="56" width="62" height="54" rx="22" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M52 76 Q68 84 84 76" fill="none" stroke="#D98B63" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  foot(){ return svgWrap(
+    '<path d="M64 34 C88 40 92 70 84 90 C76 110 52 114 42 100 C32 86 40 66 46 52 C50 42 54 34 64 34 Z" fill="#FFD9B3" '+ST+'/>'+
+    '<circle cx="40" cy="30" r="11" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<circle cx="62" cy="18" r="7" fill="#FFD9B3" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="80" cy="22" r="6" fill="#FFD9B3" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="94" cy="38" r="5" fill="#FFD9B3" '+ST+' stroke-width="3"/>'+
+    '<ellipse cx="60" cy="86" rx="12" ry="16" fill="#FF70A6" opacity=".4"/>'
+  );},
+  rain(){ return svgWrap(
+    '<path d="M32 62 Q16 62 16 48 Q16 34 32 34 Q36 18 54 18 Q72 18 76 34 Q94 32 96 48 Q98 62 82 62 Z" fill="#F3F7FF" '+ST+'/>'+
+    '<path d="M34 74 L28 92 M54 74 L48 96 M74 74 L68 92 M92 72 L88 86" stroke="#4CC9F0" stroke-width="9" stroke-linecap="round"/>'+
+    '<path d="M40 40 Q52 32 64 40" fill="none" stroke="#C9DDF2" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  paddy(){ return svgWrap(
+    '<path d="M8 66 Q60 46 112 66 L112 106 L8 106 Z" fill="#A8E063" '+ST+'/>'+
+    '<path d="M8 82 Q60 66 112 82 M8 96 Q60 82 112 96" fill="none" stroke="#7CB342" stroke-width="4"/>'+
+    '<path d="M28 74 V48 M28 60 Q19 52 17 42 M28 60 Q37 52 39 42" fill="none" stroke="#4E9C28" stroke-width="6" stroke-linecap="round"/>'+
+    '<path d="M58 66 V40 M58 54 Q49 46 47 36 M58 54 Q67 46 69 36" fill="none" stroke="#4E9C28" stroke-width="6" stroke-linecap="round"/>'+
+    '<path d="M88 70 V46 M88 58 Q79 50 77 40 M88 58 Q97 50 99 40" fill="none" stroke="#4E9C28" stroke-width="6" stroke-linecap="round"/>'
+  );},
+  door(){ return svgWrap(
+    '<rect x="24" y="12" width="72" height="100" rx="12" fill="#C68B4E" '+ST+'/>'+
+    '<rect x="34" y="24" width="52" height="36" rx="8" fill="#E8B877" '+ST+' stroke-width="3.5"/>'+
+    '<rect x="34" y="68" width="52" height="36" rx="8" fill="#E8B877" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="80" cy="66" r="5" fill="#FFC53D" stroke="'+INK+'" stroke-width="3"/>'+
+    '<path d="M20 112 H100" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  horse(){ return svgWrap(
+    '<path d="M34 84 L30 108 M52 88 L50 108 M74 86 L78 108 M90 78 L96 102" stroke="'+INK+'" stroke-width="14" stroke-linecap="round"/>'+
+    '<path d="M34 84 L30 108 M52 88 L50 108 M74 86 L78 108 M90 78 L96 102" stroke="#D9A566" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M26 60 Q12 66 10 86" fill="none" stroke="#8A5A33" stroke-width="9" stroke-linecap="round"/>'+
+    '<ellipse cx="60" cy="66" rx="36" ry="24" fill="#D9A566" '+ST+'/>'+
+    '<path d="M82 54 Q94 46 94 30 Q94 18 84 18 Q74 20 74 32 Q74 44 70 52 Z" fill="#D9A566" '+ST+'/>'+
+    '<path d="M80 24 L70 19 M78 33 L67 30 M76 42 L66 43" fill="none" stroke="#8A5A33" stroke-width="6" stroke-linecap="round"/>'+
+    '<path d="M84 20 Q82 7 90 11 Q94 15 92 21 Z" fill="#EFC79A" '+ST+' stroke-width="3.5"/>'+
+    '<ellipse cx="96" cy="33" rx="11" ry="9" fill="#EFC79A" '+ST+' stroke-width="4"/>'+
+    '<circle cx="100" cy="32" r="2.4" fill="'+INK+'"/><circle cx="86" cy="30" r="3.6" fill="'+INK+'"/>'
+  );},
+  sheep(){ return svgWrap(
+    '<path d="M34 92 L32 112 M50 96 L49 112 M66 96 L68 112" stroke="'+INK+'" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M34 92 L32 112 M50 96 L49 112 M66 96 L68 112" stroke="#EFC79A" stroke-width="6" stroke-linecap="round"/>'+
+    '<path d="M12 62 Q4 48 18 44 Q18 28 34 32 Q42 20 56 28 Q70 22 74 38 Q88 42 82 58 Q90 70 78 78 Q80 92 62 92 Q42 98 28 90 Q10 90 14 76 Q6 70 12 62 Z" fill="#FFF8F0" '+ST+'/>'+
+    '<path d="M28 62 Q36 56 44 62 M48 74 Q56 68 64 74" fill="none" stroke="#E7DAC6" stroke-width="4" stroke-linecap="round"/>'+
+    '<ellipse cx="88" cy="66" rx="16" ry="18" fill="#EFC79A" '+ST+' stroke-width="4"/>'+
+    '<path d="M76 52 Q64 46 66 58 Q70 64 78 60" fill="none" stroke="#C9A06A" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M100 52 Q112 46 110 58 Q106 64 98 60" fill="none" stroke="#C9A06A" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M76 46 Q82 34 90 42 Q98 34 102 46 Q94 50 88 46 Q82 50 76 46 Z" fill="#FFF8F0" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="82" cy="66" r="3.2" fill="'+INK+'"/><circle cx="94" cy="66" r="3.2" fill="'+INK+'"/>'+
+    '<path d="M83 76 Q88 80 93 76" fill="none" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
+  );},
+  apple(){ return svgWrap(
+    '<path d="M60 38 C46 24 22 32 22 58 C22 84 40 104 58 100 C62 99 66 99 70 100 C88 104 100 80 98 58 C96 32 74 24 60 38 Z" fill="#FF6B6B" '+ST+'/>'+
+    '<path d="M60 36 Q62 22 74 14" fill="none" stroke="#8A5A33" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M64 26 Q82 14 92 28 Q76 40 64 32 Z" fill="#6BCB3D" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="42" cy="58" rx="7" ry="13" fill="#fff" opacity=".45" transform="rotate(-18 42 58)"/>'
+  );},
+  pig(){ return svgWrap(
+    '<path d="M32 88 L30 106 M50 92 L50 108 M72 90 L76 106" stroke="'+INK+'" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M32 88 L30 106 M50 92 L50 108 M72 90 L76 106" stroke="#FFB6CE" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M24 62 Q10 56 12 44 Q18 38 24 46" fill="none" stroke="#E58BA8" stroke-width="6" stroke-linecap="round"/>'+
+    '<ellipse cx="56" cy="68" rx="36" ry="27" fill="#FFC7D9" '+ST+'/>'+
+    '<path d="M80 34 L74 18 L92 28 Z" fill="#FFA7C4" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="88" cy="50" r="22" fill="#FFC7D9" '+ST+'/>'+
+    '<ellipse cx="104" cy="54" rx="12" ry="10" fill="#FFA7C4" '+ST+' stroke-width="4"/>'+
+    '<circle cx="101" cy="52" r="2.4" fill="'+INK+'"/><circle cx="108" cy="57" r="2.4" fill="'+INK+'"/>'+
+    '<circle cx="84" cy="44" r="3.8" fill="'+INK+'"/>'+
+    '<ellipse cx="72" cy="46" rx="6" ry="4" fill="#FF70A6" opacity=".45"/>'
+  );},
+  monkey(){ return svgWrap(
+    '<circle cx="26" cy="58" r="13" fill="#C68B4E" '+ST+' stroke-width="4"/><circle cx="26" cy="58" r="6" fill="#EFC79A"/>'+
+    '<circle cx="94" cy="58" r="13" fill="#C68B4E" '+ST+' stroke-width="4"/><circle cx="94" cy="58" r="6" fill="#EFC79A"/>'+
+    '<circle cx="60" cy="58" r="34" fill="#C68B4E" '+ST+'/>'+
+    '<ellipse cx="60" cy="70" rx="24" ry="20" fill="#EFC79A" '+ST+' stroke-width="4"/>'+
+    '<path d="M32 40 Q60 18 88 40" fill="none" stroke="#A86B32" stroke-width="9" stroke-linecap="round"/>'+
+    '<circle cx="50" cy="54" r="4" fill="'+INK+'"/><circle cx="70" cy="54" r="4" fill="'+INK+'"/>'+
+    '<ellipse cx="55" cy="70" rx="2.6" ry="2" fill="'+INK+'"/><ellipse cx="65" cy="70" rx="2.6" ry="2" fill="'+INK+'"/>'+
+    '<path d="M52 78 Q60 85 68 78" fill="none" stroke="'+INK+'" stroke-width="3.4" stroke-linecap="round"/>'
+  );},
+  turtle(){ return svgWrap(
+    '<path d="M100 58 Q114 54 116 66 Q116 78 102 78" fill="#8FD45F" '+ST+' stroke-width="4"/>'+
+    '<circle cx="108" cy="64" r="3" fill="'+INK+'"/>'+
+    '<path d="M104 72 Q110 75 114 71" fill="none" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'+
+    '<path d="M22 74 Q14 78 14 86" fill="none" stroke="#8FD45F" stroke-width="8" stroke-linecap="round"/>'+
+    '<ellipse cx="34" cy="88" rx="13" ry="9" fill="#8FD45F" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="78" cy="88" rx="13" ry="9" fill="#8FD45F" '+ST+' stroke-width="4"/>'+
+    '<path d="M12 80 Q60 16 108 80 Z" fill="#6BCB3D" '+ST+'/>'+
+    '<path d="M12 80 H108" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M34 76 Q60 44 86 76" fill="none" stroke="#4E9C28" stroke-width="5"/>'+
+    '<path d="M60 50 V76 M40 60 L28 74 M80 60 L92 74" fill="none" stroke="#4E9C28" stroke-width="4"/>'
+  );},
+  jar(){ return svgWrap(
+    '<path d="M44 16 H76 V34 Q92 44 92 68 Q92 102 60 102 Q28 102 28 68 Q28 44 44 34 Z" fill="#EAF6FF" '+ST+'/>'+
+    '<path d="M30 74 Q60 64 90 74 Q90 100 60 100 Q30 100 30 74 Z" fill="#4CC9F0" '+ST+' stroke-width="4"/>'+
+    '<circle cx="45" cy="90" r="6.5" fill="#8A9BAE" stroke="'+INK+'" stroke-width="3"/>'+
+    '<circle cx="62" cy="94" r="6" fill="#7C8FA3" stroke="'+INK+'" stroke-width="3"/>'+
+    '<circle cx="76" cy="88" r="5.5" fill="#8A9BAE" stroke="'+INK+'" stroke-width="3"/>'+
+    '<rect x="40" y="10" width="40" height="10" rx="5" fill="#B8D4E8" '+ST+' stroke-width="4"/>'+
+    '<path d="M38 50 Q34 62 38 74" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>'
+  );},
+  house(){ return svgWrap(
+    '<rect x="26" y="58" width="68" height="52" rx="8" fill="#FFE0A3" '+ST+'/>'+
+    '<path d="M14 60 L60 20 L106 60 Z" fill="#FFC53D" '+ST+'/>'+
+    '<rect x="50" y="76" width="22" height="34" rx="5" fill="#B07B4F" '+ST+' stroke-width="4"/>'+
+    '<circle cx="38" cy="74" r="9" fill="#4CC9F0" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M22 110 H98" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  brick(){ return svgWrap(
+    '<rect x="26" y="58" width="68" height="52" rx="8" fill="#E8A87C" '+ST+'/>'+
+    '<path d="M26 72 H94 M26 86 H94 M26 100 H94 M48 58 V72 M72 72 V86 M48 86 V100 M72 100 V110" fill="none" stroke="#C1714B" stroke-width="4"/>'+
+    '<path d="M14 60 L60 20 L106 60 Z" fill="#B07B4F" '+ST+'/>'+
+    '<rect x="50" y="76" width="22" height="34" rx="5" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<path d="M22 110 H98" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  jarlow(){ return svgWrap(
+    '<path d="M44 16 H76 V34 Q92 44 92 68 Q92 102 60 102 Q28 102 28 68 Q28 44 44 34 Z" fill="#EAF6FF" '+ST+'/>'+
+    '<path d="M32 88 Q60 80 88 88 Q88 100 60 100 Q32 100 32 88 Z" fill="#4CC9F0" '+ST+' stroke-width="4"/>'+
+    '<rect x="40" y="10" width="40" height="10" rx="5" fill="#B8D4E8" '+ST+' stroke-width="4"/>'+
+    '<path d="M38 56 Q34 68 38 80" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>'
+  );},
+  stones(){ return svgWrap(
+    '<circle cx="36" cy="84" r="15" fill="#9AA5B1" '+ST+'/>'+
+    '<circle cx="70" cy="92" r="12" fill="#B4BECA" '+ST+'/>'+
+    '<circle cx="88" cy="70" r="10" fill="#8A9BAE" '+ST+'/>'+
+    '<circle cx="54" cy="58" r="9" fill="#B4BECA" '+ST+'/>'+
+    '<path d="M30 78 L40 74 M66 86 L74 84" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".6"/>'
+  );},
+  woodhouse(){ return svgWrap(
+    '<rect x="26" y="58" width="68" height="52" rx="8" fill="#D9A566" '+ST+'/>'+
+    '<path d="M26 70 H94 M26 82 H94 M26 94 H94 M26 106 H94" fill="none" stroke="#B07B4F" stroke-width="4"/>'+
+    '<path d="M14 60 L60 20 L106 60 Z" fill="#B07B4F" '+ST+'/>'+
+    '<rect x="50" y="76" width="22" height="34" rx="5" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<path d="M22 110 H98" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
   );},
   char(ch, color){
     return svgWrap('<rect x="10" y="10" width="100" height="100" rx="26" fill="'+(color||'#FFC53D')+'" '+ST+' stroke-width="4"/>'+
@@ -3267,6 +3451,158 @@ const STORIES = [
    quiz2:{prompt:'睡觉前，我对月亮说了什么？', opts:[
      {key:'goodnight', correct:true, label:'晚安，月亮', svg:ART.moon()},
      {key:'morning', correct:false, label:'早上好，月亮', svg:ART.sun()}
+   ]}},
+  {id:'crow', title:'乌鸦喝水', cover:'crow',
+   pages:[
+     {scene:sceneSVG('day',[{k:'sun',x:200,y:4,w:56},{k:'crow',x:60,y:52,w:74}]), text:'夏天太阳火辣辣地晒着，乌鸦渴得嗓子发干。它飞呀飞，到处找水喝。'},
+     {scene:sceneSVG('day',[{k:'crow',x:36,y:52,w:70},{k:'jarlow',x:170,y:44,w:88}]), text:'墙角立着一个瓶子，里面装着半瓶水。乌鸦高兴地落下去，趴在瓶口看。'},
+     {scene:sceneSVG('day',[{k:'crow',x:40,y:56,w:72},{k:'jarlow',x:172,y:42,w:92}]), text:'可是瓶口那么小，水那么浅，嘴巴伸不进去。乌鸦急得喳喳叫。'},
+     {scene:sceneSVG('day',[{k:'crow',x:36,y:50,w:66},{k:'jarlow',x:166,y:46,w:86}]), text:'它想用爪子把瓶子推倒。推呀推，瓶子太重了，一动也不动。'},
+     {scene:sceneSVG('day',[{k:'stones',x:34,y:84,w:64},{k:'crow',x:126,y:44,w:66},{k:'jarlow',x:214,y:48,w:78}]), text:'乌鸦看见地上有许多小石子，歪着脑袋想了想，忽然有了主意。'},
+     {scene:sceneSVG('day',[{k:'crow',x:36,y:46,w:68},{k:'jar',x:172,y:42,w:92}]), text:'它叼起石子，一颗一颗放进瓶子里。石子沉下去，水慢慢往上升。'},
+     {scene:sceneSVG('day',[{k:'crow',x:34,y:46,w:70},{k:'jar',x:176,y:42,w:94},{k:'heart',x:250,y:6,w:38}]), text:'水升到瓶口啦！乌鸦把嘴巴伸进去，咕嘟咕嘟喝了个痛快。'},
+     {scene:sceneSVG('day',[{k:'crow',x:52,y:40,w:74},{k:'jar',x:180,y:52,w:80},{k:'star',x:130,y:6,w:42}]), text:'乌鸦拍拍翅膀，开开心心地飞走了。遇到困难想一想，总会有办法。'}
+   ],
+   quiz:{prompt:'水太少够不着，乌鸦怎么办？', opts:[
+     {key:'stones', correct:true, label:'往瓶里丢石子', svg:ART.stones()},
+     {key:'wing', correct:false, label:'用翅膀捧水喝', svg:ART.crow()}
+   ]},
+   quiz2:{prompt:'这个故事告诉我们什么？', opts:[
+     {key:'think', correct:true, label:'动脑筋就有办法', svg:ART.star()},
+     {key:'fly', correct:false, label:'飞得高就有水喝', svg:ART.sun()}
+   ]}},
+  {id:'horse', title:'小马过河', cover:'horse',
+   pages:[
+     {scene:sceneSVG('field',[{k:'farmer',x:36,y:44,w:80},{k:'horse',x:160,y:44,w:100}]), text:'妈妈让小马把半袋麦子驮到磨坊去。小马甩甩尾巴，高高兴兴上了路。'},
+     {scene:sceneSVG('water',[{k:'horse',x:52,y:42,w:96}]), text:'走着走着，一条小河挡住了去路。河水哗哗地响，小马收住了脚步。'},
+     {scene:sceneSVG('field',[{k:'cow',x:34,y:44,w:92},{k:'horse',x:170,y:42,w:96}]), text:'牛伯伯在河边吃草。小马跑过去问：牛伯伯，这河里的水深不深呀？'},
+     {scene:sceneSVG('field',[{k:'cow',x:40,y:44,w:92},{k:'horse',x:176,y:42,w:94}]), text:'牛伯伯笑着说：浅得很，才到我的小腿，你这么高，走过去没问题。'},
+     {scene:sceneSVG('water',[{k:'horse',x:44,y:44,w:90},{k:'rabbit',x:196,y:76,w:56}]), text:'小兔子大声喊：别下去！昨天我的伙伴就掉进去，被水冲走了。'},
+     {scene:sceneSVG('field',[{k:'horse',x:52,y:44,w:92},{k:'farmer',x:184,y:40,w:80}]), text:'一个说浅，一个说深。小马分不清，只好掉头回家问妈妈。'},
+     {scene:sceneSVG('field',[{k:'farmer',x:40,y:42,w:80},{k:'horse',x:164,y:44,w:96}]), text:'妈妈说：光听别人说有什么用？自己去试一试，就知道了。'},
+     {scene:sceneSVG('water',[{k:'horse',x:60,y:40,w:96},{k:'duck',x:200,y:82,w:54}]), text:'小马小心地蹚进水里。水不深也不浅，刚打湿它的小腿。过河啦！'}
+   ],
+   quiz:{prompt:'谁说河水很浅？', opts:[
+     {key:'cow', correct:true, label:'牛伯伯', svg:ART.cow()},
+     {key:'rabbit', correct:false, label:'小兔子', svg:ART.rabbit()}
+   ]},
+   quiz2:{prompt:'小马怎么知道水到底深不深？', opts:[
+     {key:'try', correct:true, label:'自己下河试试', svg:ART.horse()},
+     {key:'ask', correct:false, label:'再问一次牛伯伯', svg:ART.cow()}
+   ]}},
+  {id:'pigs', title:'三只小猪', cover:'pig',
+   pages:[
+     {scene:sceneSVG('day',[{k:'pig',x:22,y:56,w:76},{k:'pig',x:112,y:52,w:80},{k:'pig',x:204,y:58,w:74}]), text:'猪妈妈让三只小猪出去盖自己的房子。小猪背上工具，各自走了。'},
+     {scene:sceneSVG('field',[{k:'pig',x:32,y:58,w:76},{k:'house',x:176,y:44,w:104}]), text:'老大最贪玩，抱来稻草搭了一间屋子。一会儿就盖好了，它钻进屋就睡。'},
+     {scene:sceneSVG('field',[{k:'pig',x:32,y:58,w:76},{k:'woodhouse',x:176,y:44,w:104}]), text:'老二搬来木头，钉了一间小木屋。结实是结实，就是钉子没钉牢。'},
+     {scene:sceneSVG('field',[{k:'pig',x:30,y:58,w:74},{k:'brick',x:176,y:44,w:104}]), text:'老三最认真，一块砖一块泥地砌。太阳落山了，它还在抹灰。'},
+     {scene:sceneSVG('day',[{k:'tiger',x:24,y:52,w:88},{k:'house',x:186,y:46,w:96}]), text:'大老虎来了，对着稻草房深深一吹。呼——房子散成了一地稻草。'},
+     {scene:sceneSVG('day',[{k:'tiger',x:22,y:52,w:88},{k:'woodhouse',x:186,y:46,w:96}]), text:'老虎又吹小木屋。木屋晃了几晃，哗啦也塌了。两只小猪拼命跑。'},
+     {scene:sceneSVG('day',[{k:'tiger',x:18,y:54,w:84},{k:'brick',x:182,y:44,w:100}]), text:'砖房一动不动。老虎撞呀撞，撞得头上鼓起一个大包，房子还好好的。'},
+     {scene:sceneSVG('night',[{k:'brick',x:26,y:44,w:104},{k:'pig',x:150,y:60,w:72},{k:'pig',x:222,y:62,w:66},{k:'moon',x:236,y:2,w:44}]), text:'三只小猪在砖房里睡得又香又甜。做事认真，才最靠得住。'}
+   ],
+   quiz:{prompt:'哪个房子最结实？', opts:[
+     {key:'brick', correct:true, label:'砖头房', svg:ART.brick()},
+     {key:'straw', correct:false, label:'稻草房', svg:ART.house()}
+   ]},
+   quiz2:{prompt:'老虎一吹就倒的是哪间？', opts:[
+     {key:'straw2', correct:true, label:'稻草房', svg:ART.house()},
+     {key:'wood2', correct:false, label:'小木屋', svg:ART.woodhouse()}
+   ]}},
+  {id:'race', title:'龟兔赛跑', cover:'turtle',
+   pages:[
+     {scene:sceneSVG('day',[{k:'rabbit',x:28,y:54,w:78},{k:'turtle',x:176,y:74,w:84},{k:'tree',x:244,y:30,w:60}]), text:'兔子笑乌龟爬得慢。乌龟慢慢抬起头：那咱们比比，看谁先到大树底下。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:18,y:56,w:74},{k:'turtle',x:112,y:76,w:76},{k:'tree',x:228,y:28,w:66}]), text:'一声令下，兔子像风一样冲了出去。乌龟一步一步，还在原地爬。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:56,y:52,w:78},{k:'grass',x:176,y:78,w:64},{k:'tree',x:240,y:26,w:56}]), text:'兔子回头一看，连乌龟的影子都瞧不见。它想：我先在草丛里睡一觉。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:40,y:70,w:82},{k:'turtle',x:186,y:74,w:80}]), text:'兔子呼噜呼噜睡着了。乌龟从它身边爬过去，一声也没有出。'},
+     {scene:sceneSVG('day',[{k:'turtle',x:70,y:74,w:84},{k:'sun',x:212,y:4,w:56}]), text:'太阳爬到头顶，乌龟还是不停地爬。腿酸得发抖，它也不肯停下。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:24,y:52,w:76},{k:'turtle',x:196,y:72,w:80},{k:'tree',x:250,y:26,w:52}]), text:'兔子一睁眼，乌龟离大树只有几步了！它一骨碌爬起来，撒腿就追。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:22,y:52,w:72},{k:'turtle',x:140,y:70,w:82},{k:'tree',x:214,y:24,w:70}]), text:'乌龟伸长脖子，先碰到了大树。兔子气喘吁吁地赶到，愣在那儿。'},
+     {scene:sceneSVG('day',[{k:'turtle',x:44,y:76,w:84},{k:'rabbit',x:150,y:52,w:76},{k:'heart',x:240,y:20,w:44}]), text:'大家都替乌龟鼓掌。慢慢坚持，也能赢过睡大觉的快手。'}
+   ],
+   quiz:{prompt:'谁先到大树底下？', opts:[
+     {key:'turtle', correct:true, label:'小乌龟', svg:ART.turtle()},
+     {key:'rabbit', correct:false, label:'小兔子', svg:ART.rabbit()}
+   ]},
+   quiz2:{prompt:'兔子为什么输了？', opts:[
+     {key:'sleep', correct:true, label:'半路睡大觉', svg:ART.bed()},
+     {key:'hurt', correct:false, label:'腿受伤跑不动', svg:ART.rabbit()}
+   ]}},
+  {id:'monkey', title:'猴子捞月亮', cover:'monkey',
+   pages:[
+     {scene:sceneSVG('night',[{k:'moon',x:226,y:2,w:52},{k:'monkey',x:44,y:48,w:82},{k:'water',x:160,y:96,w:64}]), text:'夜里，小猴子在井边玩。它往井里一看，大叫起来：不好啦，月亮掉进井里啦！'},
+     {scene:sceneSVG('night',[{k:'monkey',x:26,y:48,w:78},{k:'monkey',x:126,y:52,w:74},{k:'moon',x:230,y:2,w:50}]), text:'猴子妈妈跑来看，也急了：真的掉下去了，快想办法把它捞上来。'},
+     {scene:sceneSVG('night',[{k:'monkey',x:20,y:44,w:74},{k:'monkey',x:96,y:60,w:70},{k:'monkey',x:170,y:74,w:66},{k:'moon',x:240,y:4,w:48}]), text:'大猴子来了，老猴子也来了。大家一个接一个，倒挂在树枝上。'},
+     {scene:sceneSVG('night',[{k:'monkey',x:60,y:34,w:76},{k:'monkey',x:140,y:62,w:70},{k:'water',x:210,y:100,w:58}]), text:'小猴子把手伸进水里去捞。爪子一碰，月亮碎成了一片影子。'},
+     {scene:sceneSVG('night',[{k:'water',x:110,y:92,w:80},{k:'moon',x:34,y:2,w:52},{k:'monkey',x:210,y:52,w:72}]), text:'水面慢慢静下来，月亮又圆圆地躺在里面。猴子们急得直挠脑袋。'},
+     {scene:sceneSVG('night',[{k:'monkey',x:56,y:46,w:78},{k:'monkey',x:162,y:52,w:74},{k:'moon',x:244,y:2,w:48}]), text:'老猴子抬起头，忽然笑了：傻孩子，你们往天上看，月亮不是好好的吗？'},
+     {scene:sceneSVG('night',[{k:'moon',x:126,y:0,w:64},{k:'monkey',x:34,y:56,w:74},{k:'monkey',x:196,y:58,w:74}]), text:'大家抬头一看，月亮又圆又亮，正稳稳地挂在天上呢。'},
+     {scene:sceneSVG('night',[{k:'monkey',x:26,y:58,w:72},{k:'monkey',x:112,y:62,w:70},{k:'moon',x:214,y:2,w:56},{k:'heart',x:186,y:74,w:38}]), text:'猴子们挨着躺下看月亮。原来井里那个，只是月亮的一个影子呀。'}
+   ],
+   quiz:{prompt:'井里的月亮是什么？', opts:[
+     {key:'shadow', correct:true, label:'月亮的影子', svg:ART.moon()},
+     {key:'real', correct:false, label:'真的月亮掉进去了', svg:ART.water()}
+   ]},
+   quiz2:{prompt:'月亮到底挂在哪儿？', opts:[
+     {key:'sky', correct:true, label:'天上', svg:ART.moon()},
+     {key:'well', correct:false, label:'井水里', svg:ART.water()}
+   ]}},
+  {id:'catfish', title:'小猫种鱼', cover:'cat',
+   pages:[
+     {scene:sceneSVG('field',[{k:'farmer',x:44,y:40,w:84},{k:'carrot',x:180,y:70,w:64}]), text:'农民伯伯把萝卜种进地里。到了秋天，拔出一大堆，筐都装不下了。'},
+     {scene:sceneSVG('field',[{k:'cat',x:34,y:56,w:78},{k:'farmer',x:176,y:40,w:82}]), text:'小猫蹲在一旁看得清清楚楚：原来种下一个，能长出好多好多呀！'},
+     {scene:sceneSVG('field',[{k:'cat',x:40,y:54,w:80},{k:'fish',x:184,y:78,w:62}]), text:'小猫最爱吃鱼。它想：把鱼种进地里，秋天不就有一百条鱼了吗？'},
+     {scene:sceneSVG('field',[{k:'cat',x:52,y:54,w:80},{k:'grass',x:186,y:72,w:62}]), text:'它挖了个小坑，把鱼放进去，盖上土，还用爪子拍得平平的。'},
+     {scene:sceneSVG('field',[{k:'sun',x:214,y:4,w:54},{k:'cat',x:56,y:56,w:78},{k:'water',x:180,y:86,w:50}]), text:'小猫天天去看它，浇浇水，蹲在旁边等小鱼发芽。'},
+     {scene:sceneSVG('field',[{k:'cat',x:48,y:54,w:80},{k:'grass',x:176,y:74,w:66},{k:'grass',x:236,y:80,w:52}]), text:'过了好多天，地里一点动静也没有。小猫急得喵喵直叫。'},
+     {scene:sceneSVG('field',[{k:'cat',x:30,y:56,w:76},{k:'farmer',x:166,y:40,w:84}]), text:'伯伯摸摸它的头说：鱼要住在水里，种在土里是长不出来的。'},
+     {scene:sceneSVG('water',[{k:'cat',x:26,y:56,w:76},{k:'fish',x:166,y:86,w:66},{k:'fish',x:238,y:100,w:52}]), text:'小猫把鱼放回小河。看着鱼摆尾巴游走，它想：下次先问清楚再种。'}
+   ],
+   quiz:{prompt:'小猫把什么种进了土里？', opts:[
+     {key:'fish', correct:true, label:'小鱼', svg:ART.fish()},
+     {key:'carrot', correct:false, label:'萝卜', svg:ART.carrot()}
+   ]},
+   quiz2:{prompt:'鱼为什么长不出来？', opts:[
+     {key:'water', correct:true, label:'鱼要住在水里', svg:ART.water()},
+     {key:'sleep', correct:false, label:'它还在睡懒觉', svg:ART.bed()}
+   ]}},
+  {id:'hide', title:'捉迷藏', cover:'rabbit',
+   pages:[
+     {scene:sceneSVG('day',[{k:'rabbit',x:26,y:56,w:78},{k:'bird',x:120,y:24,w:50},{k:'frog',x:186,y:78,w:62},{k:'duck',x:244,y:64,w:54}]), text:'草地上，小动物在玩捉迷藏。小兔蒙住眼睛，开始数：一、二、三……'},
+     {scene:sceneSVG('day',[{k:'tree',x:80,y:20,w:110},{k:'bird',x:130,y:26,w:52}]), text:'小鸟扑棱棱飞上树枝，把脑袋埋进翅膀里，一动也不动。'},
+     {scene:sceneSVG('water',[{k:'frog',x:60,y:74,w:70},{k:'flower',x:180,y:80,w:64}]), text:'青蛙扑通跳进小水塘，躲到荷叶底下，只露出两只大眼睛。'},
+     {scene:sceneSVG('field',[{k:'duck',x:120,y:60,w:66},{k:'grass',x:36,y:76,w:70},{k:'grass',x:210,y:78,w:66}]), text:'小鸭钻进芦苇丛，摇摇摆摆走不稳，只露出一截小尾巴。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:30,y:56,w:78},{k:'carrot',x:186,y:74,w:60}]), text:'小兔数完睁开眼。它找呀找，先在地洞边发现了一根大萝卜。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:24,y:58,w:74},{k:'tree',x:112,y:16,w:112},{k:'bird',x:166,y:24,w:50}]), text:'树枝一晃，掉下来几片叶子。哈！原来小鸟把尾巴露在外面啦。'},
+     {scene:sceneSVG('water',[{k:'flower',x:60,y:76,w:62},{k:'frog',x:176,y:72,w:72}]), text:'水塘里冒出一串小泡泡。青蛙憋不住笑，一下子游出了水面。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:22,y:58,w:72},{k:'duck',x:100,y:64,w:62},{k:'frog',x:170,y:78,w:64},{k:'bird',x:236,y:20,w:48},{k:'heart',x:140,y:12,w:40}]), text:'大家笑成一团，太阳落山了还不肯回家。轮到小兔藏，谁也没找着它。'}
+   ],
+   quiz:{prompt:'小鸟藏在什么地方？', opts:[
+     {key:'tree', correct:true, label:'树枝上', svg:ART.tree()},
+     {key:'pond', correct:false, label:'水塘里', svg:ART.fish()}
+   ]},
+   quiz2:{prompt:'青蛙是怎么被找到的？', opts:[
+     {key:'bubble', correct:true, label:'水里冒了泡泡', svg:ART.frog()},
+     {key:'sing', correct:false, label:'它唱起了歌', svg:ART.note()}
+   ]}},
+  {id:'school', title:'第一天上幼儿园', cover:'person',
+   pages:[
+     {scene:sceneSVG('day',[{k:'person',x:40,y:50,w:80},{k:'house',x:176,y:40,w:108}]), text:'今天，小朋友第一次去幼儿园。他抱着小书包，脚步越走越慢。'},
+     {scene:sceneSVG('day',[{k:'person',x:36,y:52,w:76},{k:'bear',x:150,y:70,w:60},{k:'person',x:222,y:50,w:72}]), text:'门口有好多小朋友在哭，喊着要妈妈。他也想妈妈了，鼻子酸酸的。'},
+     {scene:sceneSVG('day',[{k:'person',x:26,y:44,w:82},{k:'person',x:146,y:58,w:70},{k:'gift',x:230,y:70,w:54}]), text:'老师蹲下来，轻轻拉着他的手：进来看看吧，里面有好多玩具呢。'},
+     {scene:sceneSVG('day',[{k:'bear',x:30,y:62,w:70},{k:'gift',x:120,y:66,w:62},{k:'balloon',x:210,y:26,w:64}]), text:'搭积木，推小汽车，还有一只毛绒小熊，一直陪着他坐在地垫上。'},
+     {scene:sceneSVG('day',[{k:'person',x:48,y:52,w:76},{k:'bird',x:186,y:22,w:52},{k:'flower',x:232,y:80,w:52}]), text:'老师带大家到院子里，看小鸟跳，拍着小手册唱儿歌。'},
+     {scene:sceneSVG('day',[{k:'person',x:20,y:54,w:70},{k:'person',x:106,y:54,w:70},{k:'person',x:192,y:54,w:70}]), text:'一个小朋友把小椅子让给他坐。他们并排坐着，一起笑了。'},
+     {scene:sceneSVG('day',[{k:'person',x:36,y:46,w:80},{k:'house',x:168,y:44,w:100},{k:'flower',x:126,y:86,w:48}]), text:'放学的时候，妈妈来了！他跑过去，把手上的小红花举得高高的。'},
+     {scene:sceneSVG('day',[{k:'person',x:44,y:50,w:78},{k:'bear',x:170,y:66,w:64},{k:'sun',x:232,y:4,w:52}]), text:'他说：明天还要来。幼儿园里，也有喜欢他的新朋友。'}
+   ],
+   quiz:{prompt:'第一天在幼儿园，他做了什么？', opts:[
+     {key:'play', correct:true, label:'一起玩玩具', svg:ART.gift()},
+     {key:'cry', correct:false, label:'一直哭到放学', svg:ART.bed()}
+   ]},
+   quiz2:{prompt:'放学时谁来接他了？', opts:[
+     {key:'mom', correct:true, label:'妈妈', svg:ART.person()},
+     {key:'duck', correct:false, label:'小鸭', svg:ART.duck()}
    ]}}
 ];
 const Story = {id:null, page:0};
@@ -3488,6 +3824,118 @@ const POEMS = [
    quiz:{prompt:'汪伦踏歌来送谁？', opts:[
      {key:'person', correct:true, label:'李白', svg:ART.person()},
      {key:'bear', correct:false, label:'小熊', svg:ART.bear()}
+   ]}},
+  {id:'youzi', title:'游子吟', author:'唐 · 孟郊', cover:'person',
+   lines:['慈母手中线，','游子身上衣。','临行密密缝，','意恐迟迟归。','谁言寸草心，','报得三春晖。'],
+   scene:sceneSVG('day',[{k:'person',x:40,y:46,w:82},{k:'grass',x:166,y:82,w:62},{k:'heart',x:236,y:26,w:46}]),
+   quiz:{prompt:'临行密密缝的人是谁？', opts:[
+     {key:'person', correct:true, label:'妈妈', svg:ART.person()},
+     {key:'bear', correct:false, label:'小熊', svg:ART.bear()}
+   ]}},
+  {id:'langyue', title:'古朗月行', author:'唐 · 李白', cover:'moon',
+   lines:['小时不识月，','呼作白玉盘。','又疑瑶台镜，','飞在青云端。'],
+   scene:sceneSVG('night',[{k:'moon',x:110,y:6,w:70},{k:'cloud',x:26,y:34,w:80},{k:'star',x:232,y:22,w:44}]),
+   quiz:{prompt:'小时候把月亮叫作什么？', opts:[
+     {key:'plate', correct:true, label:'白玉盘', svg:ART.moon()},
+     {key:'sun', correct:false, label:'大太阳', svg:ART.sun()}
+   ]}},
+  {id:'leyoub', title:'登乐游原', author:'唐 · 李商隐', cover:'sun',
+   lines:['向晚意不适，','驱车登古原。','夕阳无限好，','只是近黄昏。'],
+   scene:sceneSVG('day',[{k:'sun',x:126,y:38,w:62},{k:'hills',x:20,y:70,w:110},{k:'mountain',x:200,y:18,w:92}]),
+   quiz:{prompt:'夕阳无限好，说的是什么时候？', opts:[
+     {key:'evening', correct:true, label:'傍晚', svg:ART.sun()},
+     {key:'night', correct:false, label:'深夜', svg:ART.moon()}
+   ]}},
+  {id:'jingting', title:'独坐敬亭山', author:'唐 · 李白', cover:'mountain',
+   lines:['众鸟高飞尽，','孤云独去闲。','相看两不厌，','只有敬亭山。'],
+   scene:sceneSVG('day',[{k:'mountain',x:84,y:16,w:126},{k:'cloud',x:22,y:10,w:72},{k:'bird',x:226,y:16,w:50}]),
+   quiz:{prompt:'众鸟高飞尽，飞走的是谁？', opts:[
+     {key:'bird', correct:true, label:'小鸟', svg:ART.bird()},
+     {key:'fish', correct:false, label:'小鱼', svg:ART.fish()}
+   ]}},
+  {id:'niaomin', title:'鸟鸣涧', author:'唐 · 王维', cover:'bird',
+   lines:['人闲桂花落，','夜静春山空。','月出惊山鸟，','时鸣春涧中。'],
+   scene:sceneSVG('night',[{k:'mountain',x:70,y:14,w:120},{k:'moon',x:22,y:6,w:52},{k:'bird',x:214,y:40,w:56}]),
+   quiz:{prompt:'月亮出来，惊动了谁？', opts:[
+     {key:'bird', correct:true, label:'山鸟', svg:ART.bird()},
+     {key:'frog', correct:false, label:'青蛙', svg:ART.frog()}
+   ]}},
+  {id:'fengqiao', title:'枫桥夜泊', author:'唐 · 张继', cover:'boat',
+   lines:['月落乌啼霜满天，','江枫渔火对愁眠。','姑苏城外寒山寺，','夜半钟声到客船。'],
+   scene:sceneSVG('night',[{k:'boat',x:150,y:78,w:100},{k:'tree',x:34,y:34,w:92},{k:'moon',x:232,y:4,w:46}]),
+   quiz:{prompt:'夜半钟声传到了哪里？', opts:[
+     {key:'boat', correct:true, label:'客船上', svg:ART.boat()},
+     {key:'bed', correct:false, label:'小床上', svg:ART.bed()}
+   ]}},
+  {id:'tianmen', title:'望天门山', author:'唐 · 李白', cover:'boat',
+   lines:['天门中断楚江开，','碧水东流至此回。','两岸青山相对出，','孤帆一片日边来。'],
+   scene:sceneSVG('water',[{k:'mountain',x:6,y:10,w:100},{k:'mountain',x:190,y:14,w:100},{k:'boat',x:126,y:88,w:64},{k:'sun',x:250,y:2,w:40}]),
+   quiz:{prompt:'孤帆一片从哪边来？', opts:[
+     {key:'sun', correct:true, label:'太阳那边', svg:ART.sun()},
+     {key:'moon', correct:false, label:'月亮那边', svg:ART.moon()}
+   ]}},
+  {id:'yinhu', title:'饮湖上初晴后雨', author:'宋 · 苏轼', cover:'water',
+   lines:['水光潋滟晴方好，','山色空蒙雨亦奇。','欲把西湖比西子，','淡妆浓抹总相宜。'],
+   scene:sceneSVG('water',[{k:'mountain',x:16,y:6,w:110},{k:'boat',x:170,y:82,w:82},{k:'cloud',x:212,y:8,w:70}]),
+   quiz:{prompt:'诗人把西湖比作了谁？', opts:[
+     {key:'person', correct:true, label:'美人西子', svg:ART.person()},
+     {key:'fish', correct:false, label:'小鱼', svg:ART.fish()}
+   ]}},
+  {id:'huichong', title:'惠崇春江晚景', author:'宋 · 苏轼', cover:'duck',
+   lines:['竹外桃花三两枝，','春江水暖鸭先知。','蒌蒿满地芦芽短，','正是河豚欲上时。'],
+   scene:sceneSVG('water',[{k:'duck',x:60,y:66,w:76},{k:'flower',x:190,y:34,w:62},{k:'grass',x:236,y:92,w:54}]),
+   quiz:{prompt:'春江水暖谁先知道？', opts:[
+     {key:'duck', correct:true, label:'鸭子', svg:ART.duck()},
+     {key:'frog', correct:false, label:'青蛙', svg:ART.frog()}
+   ]}},
+  {id:'xilin', title:'题西林壁', author:'宋 · 苏轼', cover:'mountain',
+   lines:['横看成岭侧成峰，','远近高低各不同。','不识庐山真面目，','只缘身在此山中。'],
+   scene:sceneSVG('day',[{k:'mountain',x:6,y:10,w:104},{k:'mountain',x:104,y:22,w:96},{k:'hills',x:206,y:66,w:90}]),
+   quiz:{prompt:'为什么看不清庐山的样子？', opts:[
+     {key:'in', correct:true, label:'人在山里面', svg:ART.mountain()},
+     {key:'dark', correct:false, label:'天太黑了', svg:ART.moon()}
+   ]}},
+  {id:'bee', title:'蜂', author:'唐 · 罗隐', cover:'honey',
+   lines:['不论平地与山尖，','无限风光尽被占。','采得百花成蜜后，','为谁辛苦为谁甜？'],
+   scene:sceneSVG('day',[{k:'flower',x:30,y:62,w:64},{k:'flower',x:112,y:78,w:56},{k:'honey',x:196,y:44,w:78}]),
+   quiz:{prompt:'蜜蜂采百花，是为了酿什么？', opts:[
+     {key:'honey', correct:true, label:'蜂蜜', svg:ART.honey()},
+     {key:'bread', correct:false, label:'面包', svg:ART.bread()}
+   ]}},
+  {id:'xiaoer', title:'小儿垂钓', author:'唐 · 胡令能', cover:'fish',
+   lines:['蓬头稚子学垂纶，','侧坐莓苔草映身。','路人借问遥招手，','怕得鱼声不应人。'],
+   scene:sceneSVG('field',[{k:'person',x:52,y:48,w:82},{k:'grass',x:176,y:80,w:62},{k:'fish',x:238,y:98,w:48}]),
+   quiz:{prompt:'小孩为什么不回答路人？', opts:[
+     {key:'fish', correct:true, label:'怕吓跑小鱼', svg:ART.fish()},
+     {key:'sleep', correct:false, label:'他睡着了', svg:ART.bed()}
+   ]}},
+  {id:'yuanri', title:'元日', author:'宋 · 王安石', cover:'gift',
+   lines:['爆竹声中一岁除，','春风送暖入屠苏。','千门万户曈曈日，','总把新桃换旧符。'],
+   scene:sceneSVG('day',[{k:'sun',x:196,y:4,w:62},{k:'house',x:30,y:42,w:92},{k:'gift',x:140,y:82,w:52}]),
+   quiz:{prompt:'元日过的是什么节？', opts:[
+     {key:'new', correct:true, label:'新年', svg:ART.gift()},
+     {key:'mid', correct:false, label:'中秋节', svg:ART.moon()}
+   ]}},
+  {id:'chile', title:'敕勒歌', author:'北朝 · 民歌', cover:'cow',
+   lines:['敕勒川，','阴山下。','天似穹庐，','笼盖四野。','天苍苍，','野茫茫，','风吹草低见牛羊。'],
+   scene:sceneSVG('field',[{k:'mountain',x:16,y:0,w:110},{k:'grass',x:130,y:88,w:60},{k:'cow',x:186,y:52,w:78},{k:'sheep',x:250,y:76,w:50}]),
+   quiz:{prompt:'风吹草低，看见了什么？', opts:[
+     {key:'cow', correct:true, label:'牛羊', svg:ART.cow()},
+     {key:'fish', correct:false, label:'小鱼', svg:ART.fish()}
+   ]}},
+  {id:'jiangpan', title:'江畔独步寻花', author:'唐 · 杜甫', cover:'flower',
+   lines:['黄四娘家花满蹊，','千朵万朵压枝低。','留连戏蝶时时舞，','自在娇莺恰恰啼。'],
+   scene:sceneSVG('day',[{k:'flower',x:16,y:66,w:64},{k:'flower',x:92,y:80,w:56},{k:'bird',x:186,y:24,w:54},{k:'tree',x:240,y:26,w:56}]),
+   quiz:{prompt:'千朵万朵压低了什么？', opts:[
+     {key:'flower', correct:true, label:'花枝', svg:ART.flower()},
+     {key:'grass', correct:false, label:'小草', svg:ART.grass()}
+   ]}},
+  {id:'yesu', title:'夜宿山寺', author:'唐 · 李白', cover:'star',
+   lines:['危楼高百尺，','手可摘星辰。','不敢高声语，','恐惊天上人。'],
+   scene:sceneSVG('night',[{k:'house',x:94,y:34,w:96},{k:'star',x:24,y:10,w:44},{k:'moon',x:222,y:6,w:52}]),
+   quiz:{prompt:'楼上的人想摘什么？', opts:[
+     {key:'star', correct:true, label:'星星', svg:ART.star()},
+     {key:'moon', correct:false, label:'月亮', svg:ART.moon()}
    ]}}
 ];
 const Poem = {id:null, playing:false};
@@ -3835,7 +4283,22 @@ const HANZI = [
   {id:'niao', char:'鸟', py:'niǎo', mean:'小鸟', art:'bird',     words:['飞鸟','鸟儿']},
   {id:'yu',   char:'鱼', py:'yú',   mean:'小鱼', art:'fish',     words:['金鱼','鱼儿']},
   {id:'ren',  char:'人', py:'rén',  mean:'人们', art:'person',   words:['大人','好人']},
-  {id:'xin',  char:'心', py:'xīn',  mean:'爱心', art:'heart',    words:['开心','爱心']}
+  {id:'xin',  char:'心', py:'xīn',  mean:'爱心', art:'heart',    words:['开心','爱心']},
+  {id:'kou',  char:'口', py:'kǒu',  mean:'嘴巴', art:'mouth',    words:['人口','出口']},
+  {id:'mu2',  char:'目', py:'mù',   mean:'眼睛', art:'eye',      words:['目光','题目']},
+  {id:'er',   char:'耳', py:'ěr',   mean:'耳朵', art:'ear',      words:['耳朵','木耳']},
+  {id:'shou', char:'手', py:'shǒu', mean:'小手', art:'hand',     words:['手心','拍手']},
+  {id:'zu',   char:'足', py:'zú',   mean:'小脚', art:'foot',     words:['足球','脚步']},
+  {id:'yu2',  char:'雨', py:'yǔ',   mean:'下雨', art:'rain',     words:['下雨','雨伞']},
+  {id:'yun',  char:'云', py:'yún',  mean:'白云', art:'cloud',    words:['白云','云朵']},
+  {id:'tian', char:'田', py:'tián', mean:'田地', art:'paddy',    words:['水田','田野']},
+  {id:'men',  char:'门', py:'mén',  mean:'大门', art:'door',     words:['门口','大门']},
+  {id:'ma',   char:'马', py:'mǎ',   mean:'小马', art:'horse',    words:['小马','马上']},
+  {id:'yang', char:'羊', py:'yáng', mean:'小羊', art:'sheep',    words:['山羊','绵羊']},
+  {id:'niu',  char:'牛', py:'niú',  mean:'水牛', art:'cow',      words:['牛奶','小牛']},
+  {id:'chong',char:'虫', py:'chóng',mean:'小虫', art:'worm',     words:['虫子','小虫']},
+  {id:'tu',   char:'兔', py:'tù',   mean:'白兔', art:'rabbit',   words:['兔子','白兔']},
+  {id:'guo',  char:'果', py:'guǒ',  mean:'水果', art:'apple',    words:['水果','苹果']}
 ];
 const Hanzi = {id:null, playing:false};
 function renderHanziList(){
@@ -3960,7 +4423,7 @@ function renderShop(){
     }).join('')+
     '<div class="chart-empty">完成一个游戏赚 3 颗星星，达成每日目标赚 5 颗。星星不会过期，慢慢攒。</div>';
   wrap.onclick = e=>{
-    const use = e.target.closest('[data-theme]');
+    const use = e.target.closest('#wrap-shop [data-theme]');
     if(use){ setTheme(use.dataset.theme); return; }
     const buy = e.target.closest('[data-buy]');
     if(buy) buyTheme(buy.dataset.buy);
@@ -4255,14 +4718,14 @@ function updateParentLive(){
 }
 let wipeArmed = false;
 $('#wrap-parent').addEventListener('click', e=>{
-  const limitBtn = e.target.closest('[data-limit]');
+  const limitBtn = e.target.closest('#wrap-parent [data-limit]');
   if(limitBtn){
     S.limitMin = +limitBtn.dataset.limit; S.extraMin=0; save();
     AudioFX.click(); renderParent();
     toast(S.limitMin>0?'已设置 '+S.limitMin+' 分钟限额':'已取消时间限额');
     return;
   }
-  const oriBtn = e.target.closest('[data-orient]');
+  const oriBtn = e.target.closest('#wrap-parent [data-orient]');
   if(oriBtn){
     S.orient = oriBtn.dataset.orient; save(); applyOrient();
     AudioFX.click(); renderParent();
@@ -4399,7 +4862,7 @@ updateStars();
 FX.resize();
 /* 横屏检测：版式由 CSS 媒体查询自动切换，这里同步标记，便于排查与扩展 */
 const landMQ = matchMedia('(orientation: landscape)');
-function syncOrientation(){ document.documentElement.dataset.orient = landMQ.matches ? 'land' : 'port'; }
+function syncOrientation(){ document.documentElement.dataset.layout = landMQ.matches ? 'land' : 'port'; }
 syncOrientation();
 if(landMQ.addEventListener) landMQ.addEventListener('change', syncOrientation);
 else if(landMQ.addListener) landMQ.addListener(syncOrientation);

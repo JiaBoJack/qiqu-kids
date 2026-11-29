@@ -24,3 +24,10 @@ apk/*
 _*.html
 _*.js
 _*.png
+# 语音合成脚手架（本机临时，不入库）
+_pkgs/
+_tts_tmp/
+_*.mjs
+_*.py
+_*.json
+_*.txt
