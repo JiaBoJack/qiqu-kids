@@ -851,9 +851,9 @@ function renderStoryPage(){
     '<div class="read-scene">'+p.scene+'</div>'+
     '<div class="read-text">'+p.text+'</div>'+
     '<div class="read-dots">'+st.pages.map((_,i)=>'<i class="'+(i<=Story.page?'on':'')+'"></i>').join('')+'</div>'+
-    '<div class="read-btns st-btns">'+
-      '<button class="m-btn st-next" type="button" data-action="s-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+(last?icon('check',24)+'读完啦':icon('next',24)+'下一页')+'</button>'+
-      '<div class="st-sub">'+
+    '<div class="read-btns pri-btns">'+
+      '<button class="m-btn pri-btn" type="button" data-action="s-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+(last?icon('check',24)+'读完啦':icon('next',24)+'下一页')+'</button>'+
+      '<div class="pri-sub">'+
         '<button class="m-btn" type="button" data-action="s-replay" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('soundOn',20)+'再听一遍</button>'+
         '<button class="m-btn" type="button" data-action="s-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换故事</button>'+
       '</div>'+

@@ -78,10 +78,12 @@ function renderHanzi(){
     '</div>'+
     '<div class="hz-mean">'+h.mean+' · 点上面的方块听一听</div>'+
     '<div class="hz-word-row">'+h.words.map(w=>'<button class="hz-word" type="button" data-hzword="'+w+'">'+w+'</button>').join('')+'</div>'+
-    '<div class="read-btns">'+
-      '<button class="m-btn" type="button" data-action="h-evolve" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('refresh',20)+'变一变</button>'+
+    '<div class="read-btns pri-btns">'+
+      '<button class="m-btn pri-btn" type="button" data-action="h-evolve" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('refresh',20)+'变一变</button>'+
+      '<div class="pri-sub">'+
       '<button class="m-btn" type="button" data-action="h-quiz" style="--c:var(--grass);--cd:var(--grass-d)">'+icon('star',20)+'考考我</button>'+
       '<button class="m-btn" type="button" data-action="h-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一个字</button>'+
+      '</div>'+
     '</div>';
   wrap.onclick = e=>{
     const st = e.target.closest('[data-hzstage]');

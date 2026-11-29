@@ -750,6 +750,7 @@ function highlightPoem(i){
   document.querySelectorAll('#wrap-poem .poem-line').forEach((el,j)=>{
     el.classList.toggle('on', j===i);
     el.classList.toggle('done', j<i);
+    if(j===i) el.scrollIntoView({block:'nearest'});
   });
 }
 // 念题目和作者：诗名里的（节选）不念，词牌和题目中间断一下
@@ -769,11 +770,13 @@ function renderPoem(){
     '<div class="read-scene">'+p.scene+'</div>'+
     '<div class="read-title">'+esc(p.title)+(p.kind==='ci'?'<span class="poem-tag">词</span>':'')+'</div><div class="read-author">'+esc(p.author)+'</div>'+
     '<div class="poem-lines">'+p.lines.map((ln,i)=>'<button class="poem-line" type="button" data-pline="'+i+'">'+esc(ln)+'</button>').join('')+'</div>'+
-    '<div class="read-btns">'+
-      '<button class="m-btn" type="button" data-action="p-read" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('soundOn',20)+'听一遍</button>'+
+    '<div class="read-btns pri-btns">'+
+      '<button class="m-btn pri-btn" type="button" data-action="p-read" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('soundOn',20)+'听一遍</button>'+
+      '<div class="pri-sub">'+
       (tk?'<button class="m-btn" type="button" data-action="p-talk" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('talk',20)+'讲讲</button>':'')+
       '<button class="m-btn" type="button" data-action="p-quiz" style="--c:var(--grass);--cd:var(--grass-d)">'+icon('star',20)+'考考我</button>'+
       '<button class="m-btn" type="button" data-action="p-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
+      '</div>'+
     '</div>'+
     (tk?'<div class="poem-talk" id="poemTalk" hidden><h4>为什么写</h4><p>'+esc(tk[0])+'</p><h4>说的是啥</h4><p>'+esc(tk[1])+'</p></div>':'');
   const stopAll=()=>{ Poem.seq++; Poem.playing=false; clearTimers(); };

@@ -576,13 +576,15 @@ svg{display:block}
 .read-dots i.on{background:var(--sunny)}
 .read-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 /* 故事屋翻页：主按钮单独一行、大到拇指一按就中，还会轻轻上下招；另外两个退成副行 */
-.st-btns{flex-direction:column;align-items:center;gap:9px}
-.st-next{min-width:min(76%,290px);min-height:62px;padding:14px 24px;font-size:21px;border-radius:24px;
-  border-bottom-width:11px;gap:11px;justify-content:center;animation:nextNudge 1.9s ease-in-out infinite}
-.st-next svg{width:24px;height:24px}
-.st-next:active{animation:none;transform:translateY(7px);border-bottom-width:4px}
-.st-sub{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
-@keyframes nextNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+.pri-btns{flex-direction:column;align-items:center;gap:9px}
+.pri-btn{min-width:min(76%,290px);min-height:62px;padding:14px 24px;font-size:21px;border-radius:24px;
+  border-bottom-width:11px;gap:11px;justify-content:center;animation:priNudge 1.9s ease-in-out infinite}
+.pri-btn svg{width:24px;height:24px}
+.pri-btn:active{animation:none;transform:translateY(7px);border-bottom-width:4px}
+.pri-sub{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+@keyframes priNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+/* 竖屏：歌词/诗句这一坨可以被压小并自己滚动，这样下面那排按钮永远留在屏幕里（孩子不会翻页，按钮看不见就等于没有） */
+#wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .read-title{text-align:center;font-size:clamp(20px,6vw,26px);font-weight:900;letter-spacing:3px}
 .read-author{text-align:center;font-size:13px;font-weight:700;color:var(--ink-soft);margin-top:-6px}
 .poem-lines{display:flex;flex-direction:column;gap:8px}
@@ -832,6 +834,9 @@ svg{display:block}
   /* 阅读器：左图右文 */
   #wrap-story,#wrap-poem,#wrap-rhyme,#wrap-hanzi{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
     column-gap:16px;row-gap:8px;grid-auto-rows:min-content;align-content:start}
+  /* 横屏两栏里内容比屏幕高时整页要能滚：.game-wrap 的 flex:1 把它钉在一屏高，超出的按钮和讲解面板看不见也滚不到 */
+  #wrap-story:not(.is-list):not(.is-quiz),#wrap-poem:not(.is-list):not(.is-quiz),
+  #wrap-rhyme:not(.is-list):not(.is-quiz),#wrap-hanzi:not(.is-list):not(.is-quiz){flex:1 0 auto}
   #wrap-story .read-scene,#wrap-poem .read-scene,#wrap-rhyme .read-scene{grid-column:1;grid-row:1 / span 5;align-self:start}
   #wrap-hanzi .hz-stages{grid-column:1;grid-row:1 / span 3;align-self:start}
   #wrap-hanzi.is-list{display:block}
@@ -849,6 +854,8 @@ svg{display:block}
   #wrap-poem .poem-talk p{font-size:12.5px;line-height:1.5;margin-bottom:5px}
   #wrap-poem .poem-talk h4{font-size:10.5px}
   #wrap-poem .poem-line{letter-spacing:1px}
+  /* 横屏右栏很挤：歌词这块限高自己滚，换出 45px 让下面那排按钮留在屏幕里 */
+  #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{max-height:min(112px,30vh);overscroll-behavior:contain}
   .rhyme-lines{gap:4px}
   #wrap-rhyme .rhyme-lines{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:4px}
   .rhyme-line{padding:4px 9px;font-size:13.5px;border-radius:11px}
@@ -859,10 +866,10 @@ svg{display:block}
   .hz-word{padding:6px 13px;font-size:15px}
   .read-btns{gap:8px}
   .m-btn{padding:8px 14px;font-size:14.5px;border-radius:16px;border-bottom-width:6px}
-  .st-btns{gap:6px}
-  .st-next{min-width:min(88%,240px);min-height:50px;padding:10px 18px;font-size:17px;border-radius:18px;border-bottom-width:8px}
-  .st-next svg{width:21px;height:21px}
-  .st-sub .m-btn{padding:7px 12px;font-size:14px}
+  .pri-btns{gap:6px}
+  .pri-btn{min-width:min(88%,240px);min-height:50px;padding:10px 18px;font-size:17px;border-radius:18px;border-bottom-width:8px}
+  .pri-btn svg{width:21px;height:21px}
+  .pri-sub .m-btn{padding:7px 12px;font-size:14px}
 
   /* 列表页：三栏 / 多栏 */
   #wrap-story.is-list,#wrap-poem.is-list,#wrap-rhyme.is-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
