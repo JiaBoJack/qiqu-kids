@@ -12,6 +12,10 @@ android/app/src/main/assets/
 .DS_Store
 Thumbs.db
 
+# 签名文件（云端生成，只放 GitHub Secret）
+*.keystore
+*.keystore.base64
+
 # 临时测试产物
 _*.html
 _*.js

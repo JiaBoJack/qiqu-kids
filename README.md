@@ -31,9 +31,16 @@
 
 改完 `index.html` 后，把 `sw.js` 里的 `CACHE = 'qiqu-v7'` 版本号递增再提交；手机上打开两次即更新到新版。
 
-## 安卓 APK（可选）
+## 安卓 APK
 
-需要 JDK 17 + Android SDK，`cd android && gradle assembleDebug`。本仓库未包含 Gradle wrapper。
+不需要本机装工具链：推送到 GitHub 后，Actions 会自动跑 `.github/workflows/android.yml`，
+在云端用 JDK 17 + Android SDK + Gradle 8.9 构建 debug APK，在 Actions 运行页的 Artifacts 里下载 `app-debug.apk`。
+
+首次运行会生成一个固定签名文件（Artifact `keystore-save-once` 里的 base64），
+把它存成仓库 Secret `QIKI_KEYSTORE_BASE64`，之后每次构建签名一致，新 APK 可以直接覆盖安装、存档不丢。
+签名口令是写死的 `qiqu1234`，仅自用调试用。
+
+本机若要用 Android Studio 构建：`cd android && gradle assembleDebug`（仓库未含 wrapper jar）。
 
 ## 说明
 

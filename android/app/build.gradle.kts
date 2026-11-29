@@ -21,6 +21,22 @@ android {
         }
     }
 
+    // CI 里用固定签名（见 .github/workflows/android.yml），否则每次构建签名都变、新 APK 只能卸载重装并丢掉存档
+    val stableKeystore = System.getenv("QIKI_KEYSTORE")
+    if (!stableKeystore.isNullOrEmpty() && file(stableKeystore).exists()) {
+        signingConfigs {
+            create("stable") {
+                storeFile = file(stableKeystore)
+                storePassword = "qiqu1234"
+                keyAlias = "qiqu"
+                keyPassword = "qiqu1234"
+            }
+        }
+        buildTypes.named("debug") {
+            signingConfig = signingConfigs.getByName("stable")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
