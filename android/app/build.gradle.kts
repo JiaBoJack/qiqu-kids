@@ -11,8 +11,8 @@ android {
         applicationId = "com.qiqu.kids"
         minSdk = 26
         targetSdk = 34
-        versionCode = 2
-        versionName = "1.0.1"
+        versionCode = 3
+        versionName = "1.0.2"
     }
 
     buildTypes {
@@ -54,6 +54,11 @@ val syncWebApp by tasks.registering(Copy::class) {
     from(web.resolve("manifest.webmanifest"))
     from(web.resolve("sw.js"))
     from(web.resolve("icons")) { into("icons") }
+    // 真人录音放 audio/，命名见 audio/README.md；没有文件时网页自动退回系统语音
+    from(web.resolve("audio")) {
+        into("audio")
+        exclude("**/*.md")
+    }
     into(project.file("src/main/assets"))
     duplicatesStrategy = DuplicatesStrategy.INCLUDE
 }
