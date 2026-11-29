@@ -1,4 +1,4 @@
-const CACHE = 'qiqu-v16';
+const CACHE = 'qiqu-v17';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {

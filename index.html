@@ -527,6 +527,10 @@ svg{display:block}
 
 /* ---------- 记忆翻牌 ---------- */
 .mem-grid{display:grid;gap:10px}
+.mem-peek{display:flex;align-items:center;justify-content:center;gap:14px;min-height:0}
+.mem-peek:empty{display:none}
+.mem-peek .big-btn{padding:11px 24px;font-size:19px;border-bottom-width:7px}
+.peek-cd{min-width:34px;font-size:26px;font-weight:900;color:var(--ink-soft);font-variant-numeric:tabular-nums}
 .mem-grid.c3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .mem-grid.c4{grid-template-columns:repeat(4,minmax(0,1fr))}
 .mcard{position:relative;aspect-ratio:3/3.4;perspective:600px}
@@ -747,9 +751,12 @@ svg{display:block}
   .music-banner{padding:6px 10px;border-radius:16px}
   .keys{min-height:120px;max-height:none}
   .mem-grid{justify-content:center}
-  .mem-grid.c4{grid-template-columns:repeat(6,minmax(0,max(56px,calc((100vh - 150px)/2 - 6px))))}
-  .mem-grid.c3{grid-template-columns:repeat(4,minmax(0,max(56px,calc((100vh - 150px)/2 - 6px))))}
+  .mem-grid.c4{grid-template-columns:repeat(6,minmax(0,max(56px,calc((100vh - 176px)/2 - 6px))))}
+  .mem-grid.c3{grid-template-columns:repeat(4,minmax(0,max(56px,calc((100vh - 176px)/2 - 6px))))}
   .mcard{aspect-ratio:1}
+  .mem-peek{gap:10px}
+  .mem-peek .big-btn{padding:7px 16px;font-size:16px;border-radius:18px;border-bottom-width:5px}
+  .peek-cd{font-size:20px;min-width:26px}
   .mface{border-radius:14px}
   .shadow-target{width:min(84px,24vh);height:min(84px,24vh);border-radius:20px}
   .shadow-opt{min-height:74px;padding:4px 6px}
@@ -2851,25 +2858,42 @@ function unlockSticker(){
 
 /* ================= 记忆翻牌 ================= */
 const MEM_POOL = ['cat','dog','duck','frog','lion','cow','fish','star','bear','rabbit','goose','tiger'];
-const Memory = {cards:[], open:[], matched:0, lock:false, pairs:0};
+const Memory = {cards:[], open:[], matched:0, lock:false, pairs:0, peeking:false, left:0};
 function enterMemory(){
   go('memory');
   Memory.pairs = adapt('memory').pairs;
   const keys = shuffle(MEM_POOL).slice(0, Memory.pairs);
   Memory.cards = shuffle([...keys,...keys]).map((k,i)=>({k,i,up:false,done:false}));
   Memory.open=[]; Memory.matched=0; Memory.lock=true;
+  // 原来不管几对都只给 1.1 秒，大人在旁边都来不及看完。改成按对数给时间，还能自己点着提前开始
+  Memory.left = (S.age==='small'?8:6) + Memory.pairs;
+  Memory.peeking = true;
   renderMemory();
   requestAnimationFrame(()=>{
     Memory.cards.forEach(c=>c.up=true);
     document.querySelectorAll('#wrap-memory .mcard').forEach(el=>el.classList.add('up'));
   });
-  speak('先看一遍。');
+  speak('先记住它们的位置，看完点开始翻牌。');
+}
+function memPeekTick(){
+  if(!Memory.peeking) return;
+  const bar = $('#wrap-memory .mem-peek');
+  if(bar) bar.innerHTML = '<button class="big-btn" type="button" data-action="peek-go">开始翻牌</button>'+
+    '<span class="peek-cd">'+Memory.left+'</span>';
   later(()=>{
-    Memory.cards.forEach(c=>c.up=false);
-    document.querySelectorAll('#wrap-memory .mcard').forEach(el=>el.classList.remove('up'));
-    Memory.lock=false;
-    speak('找一样的。');
-  }, S.age==='small'?1600:1100);
+    if(!Memory.peeking) return;
+    Memory.left--;
+    if(Memory.left<=0) memPeekEnd(); else memPeekTick();
+  }, 1000);
+}
+function memPeekEnd(){
+  if(!Memory.peeking) return;
+  Memory.peeking=false; Memory.left=0;
+  Memory.cards.forEach(c=>c.up=false);
+  document.querySelectorAll('#wrap-memory .mcard').forEach(el=>el.classList.remove('up'));
+  const bar = $('#wrap-memory .mem-peek'); if(bar) bar.innerHTML='';
+  Memory.lock=false;
+  speak('找一样的。');
 }
 function renderMemory(){
   const cols = Memory.pairs===3?3:4;
@@ -2877,7 +2901,8 @@ function renderMemory(){
     '<div class="game-body"><div class="mem-grid c'+cols+'">'+Memory.cards.map(c=>
       '<button class="mcard '+(c.up||c.done?'up':'')+' '+(c.done?'done':'')+'" type="button" data-midx="'+c.i+'" aria-label="卡片'+(c.i+1)+'">'+
       '<span class="m-inner"><span class="mface back">?</span><span class="mface front">'+ART[c.k]()+'</span></span></button>'
-    ).join('')+'</div></div>';
+    ).join('')+'</div><div class="mem-peek"></div></div>';
+  if(Memory.peeking) memPeekTick();
 }
 function memClick(idx){
   const c = Memory.cards[idx];
@@ -2917,6 +2942,7 @@ function memClick(idx){
 }
 $('#wrap-memory').addEventListener('click', e=>{
   if(e.target.closest('[data-action="replay"]')){ AudioFX.click(); speak('找一样的。'); return; }
+  if(e.target.closest('[data-action="peek-go"]')){ AudioFX.click(); memPeekEnd(); return; }
   const b = e.target.closest('[data-midx]');
   if(b) memClick(+b.dataset.midx);
 });
