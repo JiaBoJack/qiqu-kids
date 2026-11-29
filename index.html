@@ -3365,7 +3365,7 @@ function showQuiz(wrap, quiz, cb){
 /* ================= 故事屋 ================= */
 // 内容分层：2-3 岁只列简单的，4-5 岁全列（HARD 里登记的都是进阶内容）
 const HARD = {
-  story:['bridge','brave','water','crow','horse','pigs','race','monkey','catfish','school','gudong','mousewed','p3','p4','p5'],
+  story:['bridge','brave','water','crow','horse','pigs','race','monkey','catfish','gudong','mousewed','p3','p4','p5'],
   poem:['luzhai','xiangsi','xunyin','jueju','waterfall','baidi','willow','shanxing','wanglun','youzi','leyoub','jingting','niaomin','fengqiao','tianmen','yinhu','huichong','xilin','yuanri','chile','jiangpan','huixiang','qingming','mujiang','dongting','zhulig','farming'],
   rhyme:['tigers','ducks','hama','laju','dashu','mouse','carrot','lullaby'],
   hanzi:['xing','he','zhu','shi','li','zhong','zhou','xin','mu2','er','shou','zu','yu2','yun','men','niao','yu','yang','niu','chong']
@@ -3851,25 +3851,6 @@ const STORIES = [
    quiz2:{prompt:'青蛙是怎么被找到的？', opts:[
      {key:'bubble', correct:true, label:'水里冒了泡泡', svg:ART.frog()},
      {key:'sing', correct:false, label:'它唱起了歌', svg:ART.note()}
-   ]}},
-  {id:'school', title:'第一天上幼儿园', cover:'person',
-   pages:[
-     {scene:sceneSVG('day',[{k:'person',x:40,y:50,w:80},{k:'house',x:176,y:40,w:108}]), text:'今天，小朋友第一次去幼儿园。他抱着小书包，脚步越走越慢。'},
-     {scene:sceneSVG('day',[{k:'person',x:36,y:52,w:76},{k:'bear',x:150,y:70,w:60},{k:'person',x:222,y:50,w:72}]), text:'门口有好多小朋友在哭，喊着要妈妈。他也想妈妈了，鼻子酸酸的。'},
-     {scene:sceneSVG('day',[{k:'person',x:26,y:44,w:82},{k:'person',x:146,y:58,w:70},{k:'gift',x:230,y:70,w:54}]), text:'老师蹲下来，轻轻拉着他的手：进来看看吧，里面有好多玩具呢。'},
-     {scene:sceneSVG('day',[{k:'bear',x:30,y:62,w:70},{k:'gift',x:120,y:66,w:62},{k:'balloon',x:210,y:26,w:64}]), text:'搭积木，推小汽车，还有一只毛绒小熊，一直陪着他坐在地垫上。'},
-     {scene:sceneSVG('day',[{k:'person',x:48,y:52,w:76},{k:'bird',x:186,y:22,w:52},{k:'flower',x:232,y:80,w:52}]), text:'老师带大家到院子里，看小鸟跳，拍着小手册唱儿歌。'},
-     {scene:sceneSVG('day',[{k:'person',x:20,y:54,w:70},{k:'person',x:106,y:54,w:70},{k:'person',x:192,y:54,w:70}]), text:'一个小朋友把小椅子让给他坐。他们并排坐着，一起笑了。'},
-     {scene:sceneSVG('day',[{k:'person',x:36,y:46,w:80},{k:'house',x:168,y:44,w:100},{k:'flower',x:126,y:86,w:48}]), text:'放学的时候，妈妈来了！他跑过去，把手上的小红花举得高高的。'},
-     {scene:sceneSVG('day',[{k:'person',x:44,y:50,w:78},{k:'bear',x:170,y:66,w:64},{k:'sun',x:232,y:4,w:52}]), text:'他说：明天还要来。幼儿园里，也有喜欢他的新朋友。'}
-   ],
-   quiz:{prompt:'第一天在幼儿园，他做了什么？', opts:[
-     {key:'play', correct:true, label:'一起玩玩具', svg:ART.gift()},
-     {key:'cry', correct:false, label:'一直哭到放学', svg:ART.bed()}
-   ]},
-   quiz2:{prompt:'放学时谁来接他了？', opts:[
-     {key:'mom', correct:true, label:'妈妈', svg:ART.person()},
-     {key:'duck', correct:false, label:'小鸭', svg:ART.duck()}
    ]}},
   {id:'gudong', title:'咕咚来了', cover:'rabbit',
    pages:[
