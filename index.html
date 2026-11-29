@@ -2156,6 +2156,9 @@ const COLORS = [
   {key:'purple',name:'紫色', hex:'#9B5DE5'},
   {key:'pink',  name:'粉色', hex:'#FF70A6'}
 ];
+// 幼儿分不清的相近色：其中一个当答案时，另一个不能同时出现在选项里，否则等于出了两个都对的答案
+const COLOR_NEAR = {red:'orange pink', orange:'red yellow', yellow:'orange', pink:'red'};
+function nearColor(a,b){ return (COLOR_NEAR[a]||'').split(' ').indexOf(b) >= 0; }
 const SHAPES = [
   {key:'circle',  name:'圆形',   hex:'#FF6B6B'},
   {key:'square',  name:'方形',   hex:'#4CC9F0'},
@@ -2244,7 +2247,7 @@ const GAME_CFG = {
       const pool = S.age==='small' ? COLORS.filter(c=>['red','yellow','blue','green'].includes(c.key)) : COLORS;
       const n = adapt('colors').opts;
       const target = bagPick('colors', pool);
-      const others = shuffle(pool.filter(c=>c.key!==target.key)).slice(0,n-1);
+      const others = shuffle(pool.filter(c=>c.key!==target.key && !nearColor(target.key,c.key))).slice(0,n-1);
       const opts = shuffle([target,...others]).map(c=>({key:c.key, correct:c.key===target.key, label:c.name, svg:ART.balloon(c.hex)}));
       return {prompt:'找一找，'+target.name+'的气球！', speak:target.name+'的气球呢？', target, opts};
     },
@@ -2469,18 +2472,17 @@ const GAME_CFG = {
       const shapes = small ? SHAPES.slice(0,3) : SHAPES.slice(0,4);
       const tC = bagPick('mixC', colors), tS = bagPick('mixS', shapes);
       const n = small ? (lv===2?3:2) : (lv===0?3 : lv===2?5:4);
-      const sameShape = shuffle(colors.filter(c=>c.key!==tC.key)).map(c=>({c, s:tS}));
+      // 和答案颜色太接近的（黄/橙、红/粉…）一律不进选项，孩子只会看着两个都对
+      const far = colors.filter(c=>c.key!==tC.key && !nearColor(tC.key,c.key));
+      const sameShape = shuffle(far).map(c=>({c, s:tS}));
       const sameColor = shuffle(shapes.filter(s=>s.key!==tS.key)).map(s=>({c:tC, s}));
       const rest = [];
-      colors.forEach(c=>shapes.forEach(s=>{ if(c.key!==tC.key && s.key!==tS.key) rest.push({c,s}); }));
+      far.forEach(c=>shapes.forEach(s=>{ if(s.key!==tS.key) rest.push({c,s}); }));
       const cands = shuffle(sameShape.slice(0,1).concat(sameColor.slice(0,1))).concat(shuffle(rest));
       const picked = [], seen = new Set();
-      for(const x of cands){
-        const k = x.c.key+'|'+x.s.key;
-        if(seen.has(k)) continue;
-        seen.add(k); picked.push(x);
-        if(picked.length >= n-1) break;
-      }
+      const add = x => { const k = x.c.key+'|'+x.s.key; if(seen.has(k)) return; seen.add(k); picked.push(x); };
+      cands.forEach(x=>{ if(picked.length < n-1 && !picked.some(y=>nearColor(x.c.key, y.c.key))) add(x); });
+      cands.forEach(x=>{ if(picked.length < n-1) add(x); });   // 颜色实在不够时宁可放宽，也不能出成空题
       const opts = shuffle([{c:tC, s:tS, correct:true}].concat(picked.map(x=>({...x, correct:false})))).map(x=>({
         key:x.c.key+'-'+x.s.key, correct:x.correct, label:x.c.name+'的'+x.s.name,
         svg:ART.shape(x.s.key, x.c.hex)
