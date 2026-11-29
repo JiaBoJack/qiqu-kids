@@ -4,12 +4,15 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import android.widget.Toast
 import java.util.Locale
 
 class MainActivity : Activity() {
@@ -72,37 +75,61 @@ class MainActivity : Activity() {
 // WebView 没有 speechSynthesis，语音引导走原生 TTS 桥
 class TtsBridge(context: Context) : TextToSpeech.OnInitListener {
 
-    private val engine = TextToSpeech(context.applicationContext, this)
-    private var ready = false
-    private var rate = 0.95f
+    private val appContext = context.applicationContext
+    private val main = Handler(Looper.getMainLooper())
+    private var engine: TextToSpeech? = null
+    @Volatile private var ready = false
+    @Volatile private var rate = 0.95f
+    @Volatile private var pending: String? = null
+    private var retries = 0
+
+    init { main.post { engine = TextToSpeech(appContext, this) } }
 
     override fun onInit(status: Int) {
-        if (status == TextToSpeech.SUCCESS) {
-            engine.setLanguage(Locale.CHINA)
-            engine.setPitch(1.2f)
-            engine.setSpeechRate(rate)
-            ready = true
+        val e = engine ?: return
+        if (status != TextToSpeech.SUCCESS) {
+            // 引擎刚被启用/重启时可能暂时不可用，重试两次
+            if (retries < 2) {
+                retries++
+                e.shutdown()
+                engine = null
+                main.postDelayed({ engine = TextToSpeech(appContext, this) }, 600)
+            } else {
+                Toast.makeText(appContext, "系统语音引擎不可用，请在设置里启用中文语音", Toast.LENGTH_LONG).show()
+            }
+            return
         }
+        if (e.setLanguage(Locale.CHINA) == TextToSpeech.LANG_MISSING_DATA) {
+            e.setLanguage(Locale.CHINESE)
+        }
+        e.setPitch(1.2f)
+        e.setSpeechRate(rate)
+        ready = true
+        pending?.let { say(it); pending = null }
+    }
+
+    private fun say(text: String) {
+        main.post { engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "qiqu") }
     }
 
     @JavascriptInterface
     fun speak(text: String) {
-        if (ready) engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, "qiqu")
+        if (ready) say(text) else pending = text
     }
 
     @JavascriptInterface
     fun cancel() {
-        engine.stop()
+        pending = null
+        main.post { engine?.stop() }
     }
 
     @JavascriptInterface
     fun setRate(r: Float) {
         rate = r.coerceIn(0.6f, 1.2f)
-        if (ready) engine.setSpeechRate(rate)
+        main.post { if (ready) engine?.setSpeechRate(rate) }
     }
 
     fun shutdown() {
-        engine.stop()
-        engine.shutdown()
+        main.post { engine?.stop(); engine?.shutdown(); engine = null }
     }
 }
