@@ -75,6 +75,11 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 - 儿歌：**故意不放合成演唱**。TTS 只会"念"歌词，孩子跟着学会把调子念歪，所以 `audio/r_*.mp3` 留空。要有人唱，只能放真人演唱的 `r_<儿歌id>.mp3`——文件一进 `audio/`，「听演唱」按钮就自动出现，代码不用改
 - 内置跟唱是现场编曲不是"叮一声"（`js/sound.js` 的 `AudioFX.arrange`）：木琴（基频 + 2/3/5 倍泛音的正弦叠成）弹旋律，下面按 C/F/G 三和弦垫一层三角波（过 780Hz 低通），第 2、4 拍上叠轻拍手；和弦跟着旋律音的音级自动选。摇篮曲那几首（`CALM_RHYME`）只留旋律 + 和弦不拍手。全程 WebAudio 合成，`audio/` 零增加
 - 想换成家人自己的声音：按 `audio/README.md` 的文件名录同名 mp3 覆盖掉即可，代码不用改；删掉某个文件那一句就退回系统语音
+- **所有朗读都做过响度对齐**（EBU R128，不是简单的音量拉齐）：`tools/normalize-audio.py` 先用 `loudnorm` 量出每条的真实响度，
+  再统一拉到 **−17.5 LUFS**、真峰值上限 **−1.5 dBTP**，跑完用 `ebur128` 独立复核一遍。
+  原来故事比诗词轻 2.8dB、诗词内部自己就差 6.7dB（整体跨 7.4dB），孩子听着就是"一会儿大一会儿小"；现在三类中位 −17.8/−17.9/−18.0，跨度 3.4dB。
+  剩下这 3.4dB 是峰值顶住的：约三成语音波形本身峰值余量小，响度再加就要削峰，所以宁可轻一点也不做压缩限幅——人声被"泵"来"泵"去更难听。
+  新加或替换了任何 mp3，跑一次它就整体拉齐：`PYTHONPATH=_pkgs python tools/normalize-audio.py`（`--dry` 看计划，`--check` 只看现状不改文件）
 - 批量补音频（加内容或改文本后）：`node tools/audio-manifest.mjs` 生成 `_manifest.json`（只列 `audio/` 里还缺的），
   临时装一次依赖 `python -m pip install --target=_pkgs edge-tts imageio-ffmpeg`，跑 `python tools/gen-audio.py`，
   完事把 `_pkgs`、`_tts_tmp`、`_manifest.json` 删掉——本机不留环境

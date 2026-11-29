@@ -7,7 +7,7 @@ const AudioFX = (() => {
     if(!ctx){
       const AC = window.AudioContext || window.webkitAudioContext;
       if(!AC) return null;
-      ctx = new AC(); master = ctx.createGain(); master.gain.value=.85; master.connect(ctx.destination);
+      ctx = new AC(); master = ctx.createGain(); master.gain.value=1; master.connect(ctx.destination);
     }
     if(ctx.state==='suspended') ctx.resume();
     return ctx;
@@ -57,7 +57,7 @@ const AudioFX = (() => {
   function beginSong(){
     const c = ensure(); if(!c) return null;
     endSong();
-    const out = c.createGain(); out.gain.value = .9;
+    const out = c.createGain(); out.gain.value = 1;
     let head = out;
     if(c.createDynamicsCompressor){
       const k = c.createDynamicsCompressor();
@@ -138,7 +138,7 @@ const AudioFX = (() => {
       for(const nt of ln.notes){
         const dur = (nt[1]||1)*beat;
         hits.push({f:nt[0], at:t, b0:b, b1:(nt[1]||1)});
-        if(tr) bell(tr,nt[0],t,dur,.28);
+        if(tr) bell(tr,nt[0],t,dur,.34);
         t += dur; b += (nt[1]||1);
       }
       t += gap;
@@ -154,7 +154,7 @@ const AudioFX = (() => {
       for(let k = 0; k*4 < b; k++){
         const ref = refOf(k*4), at = timeOf(k*4);
         if(!ref) break;
-        pad(tr, CHORD[chordName(ref.f)], at, Math.min(4*beat,total-at)*.95, .05);
+        pad(tr, CHORD[chordName(ref.f)], at, Math.min(4*beat,total-at)*.95, .06);
         if(!o.calm){
           clap(tr,timeOf(k*4+1),.065);
           const at4 = timeOf(k*4+3);
