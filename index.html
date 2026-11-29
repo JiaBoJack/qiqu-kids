@@ -2935,19 +2935,20 @@ const FOODS = {
   pumpkin:{name:'南瓜', art:()=>ART.pumpkin()},
   balloon:{name:'气球', art:()=>ART.balloon('#FF70A6'), notFood:true}
 };
+// eats = 这个动物"确实也会吃"的其它食物：它们绝不能当干扰项，否则一题里会出现两个都说得通的答案
 const FEED_PAIRS = [
-  {animal:'cat',    name:'小猫', food:'fish',    sound:'cat'},
-  {animal:'dog',    name:'小狗', food:'bone',    sound:'dog'},
-  {animal:'bear',   name:'小熊', food:'honey',   sound:'bear'},
-  {animal:'rabbit', name:'小兔', food:'carrot',  sound:'rabbit'},
-  {animal:'duck',   name:'小鸭', food:'bread',   sound:'duck'},
-  {animal:'cow',    name:'奶牛', food:'grass',   sound:'cow'},
-  {animal:'bird',   name:'小鸟', food:'worm',    sound:'bird'},
-  {animal:'monkey', name:'小猴', food:'peach',   sound:'monkey'},
-  {animal:'horse',  name:'小马', food:'grass',   sound:'horse'},
-  {animal:'pig',    name:'小猪', food:'pumpkin', sound:'pig'},
-  {animal:'goose',  name:'大鹅', food:'corn',    sound:'goose'},
-  {animal:'frog',   name:'青蛙', food:'worm',    sound:'frog'}
+  {animal:'cat',    name:'小猫', food:'fish',    sound:'cat',    eats:['fish']},
+  {animal:'dog',    name:'小狗', food:'bone',    sound:'dog',    eats:['bone','fish']},
+  {animal:'bear',   name:'小熊', food:'honey',   sound:'bear',   eats:['honey','fish','grass','peach','corn']},
+  {animal:'rabbit', name:'小兔', food:'carrot',  sound:'rabbit', eats:['carrot','grass','peach','pumpkin','corn']},
+  {animal:'duck',   name:'小鸭', food:'fish',    sound:'duck',   eats:['fish','worm','grass','corn','bread','pumpkin']},
+  {animal:'cow',    name:'奶牛', food:'grass',   sound:'cow',    eats:['grass','corn','carrot','pumpkin']},
+  {animal:'bird',   name:'小鸟', food:'worm',    sound:'bird',   eats:['worm','fish','corn','peach','bread']},
+  {animal:'monkey', name:'小猴', food:'peach',   sound:'monkey', eats:['peach','corn','carrot','pumpkin']},
+  {animal:'horse',  name:'小马', food:'grass',   sound:'horse',  eats:['grass','carrot','pumpkin']},
+  {animal:'pig',    name:'小猪', food:'pumpkin', sound:'pig',    eats:['pumpkin','corn','carrot','grass','bread']},
+  {animal:'goose',  name:'大鹅', food:'corn',    sound:'goose',  eats:['corn','grass','carrot','pumpkin']},
+  {animal:'frog',   name:'青蛙', food:'worm',    sound:'frog',   eats:['worm']}
 ];
 const Feed = {round:0, total:4, pair:null, foods:[], locked:true, sel:null};
 function enterFeed(){
@@ -2960,7 +2961,7 @@ function feedRound(){
   const lv = levelOf('feed'), small = S.age==='small';
   const n = small ? (lv===2?3:2) : (lv===0?3:4);
   const pair = bagPick('feed', FEED_PAIRS);
-  const distract = shuffle(FEED_PAIRS.filter(p=>p.food!==pair.food)).slice(0,n-1).map(p=>p.food);
+  const distract = shuffle(Object.keys(FOODS).filter(f => pair.food!==f && !pair.eats.includes(f) && !FOODS[f].notFood)).slice(0,n-1);
   if(lv===2 && n>=3) distract[0] = 'balloon';
   Feed.pair = pair;
   Feed.foods = shuffle([pair.food].concat(distract));
