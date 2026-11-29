@@ -380,6 +380,11 @@ svg{display:block}
 .sticker-head{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--paper);
   border:3px solid var(--ink);border-radius:999px;padding:9px 16px;font-size:16px;font-weight:900;flex:none}
 .sticker-head svg{width:22px;height:22px}
+.head-rand{flex:none;display:inline-flex;align-items:center;gap:4px;margin-left:2px;padding:3px 11px;
+  border:2.5px solid var(--ink);border-radius:999px;background:var(--sunny);box-shadow:0 3px 0 var(--sunny-d);
+  font-size:13.5px;font-weight:900;color:var(--ink)}
+.head-rand svg{width:16px;height:16px}
+.head-rand:active{transform:translateY(3px);box-shadow:0 0 0 var(--sunny-d)}
 .sticker-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
 .sticker-cell{aspect-ratio:1;border-radius:24px;border:3.5px solid var(--ink);background:var(--paper);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
@@ -584,6 +589,8 @@ svg{display:block}
 .hanzi-cell.done{border-color:var(--success);box-shadow:0 5px 0 rgba(56,176,0,.3)}
 .hanzi-cell.done::after{content:'✓';position:absolute;top:-9px;right:-6px;width:24px;height:24px;border-radius:50%;
   background:var(--success);color:#fff;border:2.5px solid var(--ink);font-size:13px;font-weight:900;display:grid;place-items:center}
+.hanzi-cell.hard::before{content:'';position:absolute;top:6px;left:6px;width:8px;height:8px;border-radius:50%;
+  background:var(--grape);border:2px solid var(--ink)}
 .hz-stages{display:flex;align-items:stretch;justify-content:center;gap:5px}
 .hz-stage{flex:1;min-width:0;max-width:116px;border-radius:20px;border:3.5px solid var(--ink);background:var(--paper);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 4px 7px;
@@ -1555,12 +1562,16 @@ const GLYPHS = {
   '火': gp('M60 18 C52 46 42 74 28 100')+gp('M60 18 C68 46 78 74 92 100')+gp('M36 44 L24 62',4)+gp('M84 44 L96 62',4),
   '木': gp('M60 16 V104')+gp('M22 44 H98',5)+gp('M60 62 Q42 86 24 98',5)+gp('M60 62 Q78 86 96 98',5),
   '米': gp('M60 18 V102')+gp('M20 60 H100')+gd(36,36,5)+gd(84,36,5)+gd(36,84,5)+gd(84,84,5),
+  '禾': gp('M60 34 V104')+gp('M60 34 Q56 18 40 12',4)+gp('M24 56 H96',4)+gp('M60 72 Q44 92 26 102',5)+gp('M60 72 Q76 92 94 102',5),
   '井': gp('M42 18 V102 M78 18 V102 M18 42 H102 M18 78 H102'),
+  '竹': gp('M22 46 Q34 28 48 42',5)+gp('M34 36 V98',5)+gp('M20 64 H50',4)+gp('M62 46 Q74 28 88 42',5)+gp('M74 36 V98',5)+gp('M60 64 H90',4),
   '中': gr(32,36,56,44,12)+gp('M60 14 V106',5),
+  '石': gp('M20 28 H94',5)+gp('M44 28 Q32 60 26 88',5)+gr(48,60,40,38,10),
   '舟': gp('M44 20 Q30 58 26 98',5)+gp('M40 40 H84',4)+gp('M84 40 V90 Q84 100 74 102',5)+gp('M48 62 H80',4)+gp('M62 20 V82',4),
   '大': gp('M18 44 H102')+gp('M60 16 V52')+gp('M60 46 C54 74 42 92 26 104')+gp('M60 46 C66 74 78 92 94 104'),
   '人': gp('M72 16 C62 44 46 68 26 102')+gp('M58 44 C70 62 80 80 90 102'),
   '小': gp('M60 20 V92 Q60 102 50 102')+gp('M40 40 Q30 56 24 70',4)+gp('M80 40 Q90 56 96 70',4),
+  '立': gp('M60 14 V30',5)+gp('M28 44 H92',5)+gp('M60 44 V66')+gp('M46 60 L34 86',5)+gp('M74 60 L86 86',5)+gp('M24 98 H96',5),
   '心': gp('M24 48 Q28 84 60 92 Q90 96 96 62',5)+gd(34,38,5)+gd(60,30,5)+gd(84,38,5),
   '口': gr(28,34,64,54,16),
   '目': gr(40,16,40,88,14)+gp('M46 45 H74',4)+gp('M46 74 H74',4),
@@ -1804,6 +1815,54 @@ Object.assign(ART, {
     '<circle cx="42" cy="58" r="6" fill="#FFC53D" '+ST+' stroke-width="3"/>'+
     '<circle cx="78" cy="58" r="6" fill="#4CC9F0" '+ST+' stroke-width="3"/>'
   );},
+  mouse(){ return svgWrap(   // 小老鼠：圆耳朵加一条长尾巴
+    '<ellipse cx="66" cy="74" rx="28" ry="20" fill="#C9CED8" '+ST+'/>'+
+    '<circle cx="38" cy="66" r="17" fill="#D5DAE3" '+ST+' stroke-width="4"/>'+
+    '<circle cx="30" cy="50" r="9" fill="#E9AEC2" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="48" cy="48" r="9" fill="#E9AEC2" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="32" cy="64" r="3" fill="'+INK+'"/>'+
+    '<path d="M92 78 Q110 84 104 102" fill="none" stroke="#E9AEC2" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M46 78 H58" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
+  );},
+  wind(){ return svgWrap(   // 风：三道打卷的气流
+    '<path d="M14 38 H62 Q76 38 72 26" fill="none" stroke="#9AD3FF" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M10 62 H80 Q96 62 92 78" fill="none" stroke="'+INK+'" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M22 88 H56 Q70 88 66 100" fill="none" stroke="#7FC8F8" stroke-width="7" stroke-linecap="round"/>'
+  );},
+  ant(){ return svgWrap(   // 小蚂蚁：三节身子加六条腿
+    '<circle cx="32" cy="70" r="13" fill="#6B4A2F" '+ST+' stroke-width="4"/>'+
+    '<circle cx="54" cy="66" r="10" fill="#7C5638" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="80" cy="62" rx="19" ry="15" fill="#6B4A2F" '+ST+' stroke-width="4"/>'+
+    '<path d="M38 42 L28 26 M38 42 L50 28" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M48 76 L34 98 M56 76 L56 100 M68 74 L82 96" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'+
+    '<circle cx="27" cy="66" r="2.5" fill="#fff"/>'
+  );},
+  bamboo(){ return svgWrap(   // 两竿竹子，正是「竹」的两个半边
+    '<path d="M40 108 V26" stroke="'+INK+'" stroke-width="13" stroke-linecap="round"/>'+
+    '<path d="M40 106 V28" stroke="#6BCB3D" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M32 48 H48 M32 74 H48 M32 98 H48" stroke="'+INK+'" stroke-width="3"/>'+
+    '<path d="M78 108 V34" stroke="'+INK+'" stroke-width="13" stroke-linecap="round"/>'+
+    '<path d="M78 106 V36" stroke="#8FD45F" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M70 56 H86 M70 82 H86" stroke="'+INK+'" stroke-width="3"/>'+
+    '<path d="M44 34 Q66 20 82 30" fill="none" stroke="#6BCB3D" stroke-width="7" stroke-linecap="round"/>'
+  );},
+  stand(){ return svgWrap(   // 站得直直的小人，脚下一条地，就是「立」
+    '<circle cx="60" cy="26" r="14" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 40 V74" stroke="'+INK+'" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M60 42 V74" stroke="#4CC9F0" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M48 52 L38 68 M72 52 L82 68" stroke="'+INK+'" stroke-width="9" stroke-linecap="round"/>'+
+    '<path d="M60 74 L50 100 M60 74 L70 100" stroke="'+INK+'" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M26 104 H94" stroke="#B07B4F" stroke-width="8" stroke-linecap="round"/>'
+  );},
+  butterfly(){ return svgWrap(   // 蝴蝶：四片翅膀左右对称
+    '<ellipse cx="40" cy="46" rx="24" ry="20" fill="#FF70A6" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="80" cy="46" rx="24" ry="20" fill="#FF70A6" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="44" cy="80" rx="18" ry="15" fill="#C77DFF" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="76" cy="80" rx="18" ry="15" fill="#C77DFF" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 30 V96" stroke="'+INK+'" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M60 30 Q52 16 44 12 M60 30 Q68 16 76 12" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+
+    '<circle cx="40" cy="44" r="5" fill="#fff" opacity=".85"/><circle cx="80" cy="44" r="5" fill="#fff" opacity=".85"/>'
+  );},
   char(ch, color){
     return svgWrap('<rect x="10" y="10" width="100" height="100" rx="26" fill="'+(color||'#FFC53D')+'" '+ST+' stroke-width="4"/>'+
       '<text x="60" y="84" text-anchor="middle" font-size="64" font-weight="900" fill="'+INK+'">'+ch+'</text>');
@@ -1854,6 +1913,7 @@ const ICONS = {
   book:'<path d="M4 5 Q8 3.5 12 5 Q16 3.5 20 5 V19 Q16 17.5 12 19 Q8 17.5 4 19 Z M12 5 V19" fill="none" stroke="'+INK+'" stroke-width="2.3" stroke-linejoin="round"/>',
   gear:'<circle cx="12" cy="12" r="3.2" fill="none" stroke="'+INK+'" stroke-width="2.3"/><path d="M12 3.5 V6 M12 18 V20.5 M3.5 12 H6 M18 12 H20.5 M6 6 L7.8 7.8 M16.2 16.2 L18 18 M18 6 L16.2 7.8 M7.8 16.2 L6 18" stroke="'+INK+'" stroke-width="2.3" stroke-linecap="round"/>',
   refresh:'<path d="M4.5 12 A7.5 7.5 0 1 1 7 17.5" fill="none" stroke="'+INK+'" stroke-width="2.6" stroke-linecap="round"/><path d="M4.5 12 L2.5 8.5 M4.5 12 L8.5 10.5" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>',
+  dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="'+INK+'" stroke-width="2.4"/><circle cx="8.4" cy="8.4" r="1.7" fill="'+INK+'"/><circle cx="15.6" cy="8.4" r="1.7" fill="'+INK+'"/><circle cx="12" cy="12" r="1.7" fill="'+INK+'"/><circle cx="8.4" cy="15.6" r="1.7" fill="'+INK+'"/><circle cx="15.6" cy="15.6" r="1.7" fill="'+INK+'"/>',
   moonI:'<path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.5 6.5 0 0 0 19 14.5 Z" fill="none" stroke="'+INK+'" stroke-width="2.3" stroke-linejoin="round"/>'
 };
 const iconCache = new Map();
@@ -3291,6 +3351,31 @@ function showQuiz(wrap, quiz, cb){
 }
 
 /* ================= 故事屋 ================= */
+// 内容分层：2-3 岁只列简单的，4-5 岁全列（HARD 里登记的都是进阶内容）
+const HARD = {
+  story:['bridge','brave','water','crow','horse','pigs','race','monkey','catfish','school','gudong','mousewed','p3','p4','p5'],
+  poem:['luzhai','xiangsi','xunyin','jueju','waterfall','baidi','willow','shanxing','wanglun','youzi','leyoub','jingting','niaomin','fengqiao','tianmen','yinhu','huichong','xilin','yuanri','chile','jiangpan','huixiang','qingming','mujiang','dongting','zhulig','farming'],
+  rhyme:['tigers','ducks','hama','laju','dashu','mouse','carrot','lullaby'],
+  hanzi:['xing','he','zhu','shi','li','zhong','zhou','xin','mu2','er','shou','zu','yu2','yun','men','niao','yu','yang','niu','chong']
+};
+function isHard(kind, id){ return HARD[kind].indexOf(id)>=0; }
+function ageList(arr, kind){ return S.age==='small' ? arr.filter(x=>!isHard(kind,x.id)) : arr; }
+function randOf(arr, not){
+  if(arr.length<2) return arr[0];
+  let x; do{ x = arr[Math.floor(Math.random()*arr.length)]; }while(x.id===not);
+  return x;
+}
+function randBtn(kind){ return '<button class="head-rand" type="button" data-rand="'+kind+'">'+icon('dice',16)+'随机</button>'; }
+function ageNote(n){
+  return S.age==='small' ? '2-3 岁 · 先给简单的 '+n+' 个，进阶的等大了再学'
+    : '4-5 岁 · 一共 '+n+' 个，标了「进阶」的更难一点';
+}
+function openRandom(kind){
+  if(kind==='story'){ const x = randOf(ageList(STORIES,'story'), Story.id); openStory(x.id); }
+  if(kind==='poem'){ const x = randOf(ageList(POEMS,'poem'), Poem.id); openPoem(x.id); }
+  if(kind==='rhyme'){ const x = randOf(ageList(RHYMES,'rhyme'), Rhyme.id); openRhyme(x.id); }
+  if(kind==='hanzi'){ const x = randOf(ageList(HANZI,'hanzi'), Hanzi.id); openHanzi(x.id); }
+}
 const STORIES = [
   {id:'rabbit', title:'小兔找萝卜', cover:'rabbit',
    pages:[
@@ -3773,6 +3858,83 @@ const STORIES = [
    quiz2:{prompt:'放学时谁来接他了？', opts:[
      {key:'mom', correct:true, label:'妈妈', svg:ART.person()},
      {key:'duck', correct:false, label:'小鸭', svg:ART.duck()}
+   ]}},
+  {id:'gudong', title:'咕咚来了', cover:'rabbit',
+   pages:[
+     {scene:sceneSVG('water',[{k:'tree',x:36,y:20,w:104},{k:'peach',x:96,y:52,w:40},{k:'rabbit',x:196,y:80,w:74}]), text:'湖边有一棵大木瓜树，果子熟透了。风一吹，叶子晃呀晃。'},
+     {scene:sceneSVG('water',[{k:'peach',x:150,y:96,w:48},{k:'rabbit',x:44,y:78,w:78},{k:'water',x:200,y:110,w:60}]), text:'咕咚！一个大木瓜掉进湖里，水花溅起老高。小兔吓了一跳，耳朵竖得直直的。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:30,y:60,w:76},{k:'monkey',x:150,y:40,w:70},{k:'tree',x:222,y:26,w:76}]), text:'小兔转身就跑，一边跑一边喊：咕咚来了，快跑呀！树上的小猴看见了，跟着一起跑。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:16,y:62,w:66},{k:'monkey',x:82,y:60,w:62},{k:'pig',x:146,y:64,w:64},{k:'bear',x:210,y:56,w:76}]), text:'小猪、小猫、大黑熊，一个跟一个，全都跑起来。林子里噼里啪啦，尘土飞了一片。'},
+     {scene:sceneSVG('day',[{k:'cow',x:112,y:44,w:96},{k:'rabbit',x:24,y:64,w:66},{k:'bear',x:206,y:56,w:74}]), text:'老野牛站在路中间，拦住大家：咕咚长什么样，谁见过？大家你看看我，我看看你。'},
+     {scene:sceneSVG('day',[{k:'cow',x:36,y:46,w:92},{k:'rabbit',x:220,y:66,w:64},{k:'monkey',x:150,y:62,w:60}]), text:'谁也没见过。老野牛说：走，回湖边去看一看。小兔躲到最后面，腿还有点软。'},
+     {scene:sceneSVG('water',[{k:'peach',x:140,y:98,w:46},{k:'cow',x:40,y:52,w:88},{k:'rabbit',x:212,y:70,w:64}]), text:'湖边安安静静的。忽然，又一个熟透的木瓜掉下去——咕咚！水面荡起一圈圈波纹。'},
+     {scene:sceneSVG('water',[{k:'cow',x:26,y:52,w:84},{k:'rabbit',x:112,y:66,w:66},{k:'monkey',x:180,y:64,w:62},{k:'peach',x:236,y:96,w:44}]), text:'大家哈哈大笑。原来咕咚只是木瓜落水的声音，一点儿也不吓人。'}
+   ],
+   quiz:{prompt:'咕咚到底是什么声音？', opts:[
+     {key:'peach', correct:true, label:'木瓜掉进水里', svg:ART.peach()},
+     {key:'lion', correct:false, label:'大怪兽在叫', svg:ART.lion()}
+   ]},
+   quiz2:{prompt:'谁让大家回去看清楚？', opts:[
+     {key:'cow', correct:true, label:'老野牛', svg:ART.cow()},
+     {key:'rabbit', correct:false, label:'小灰兔', svg:ART.rabbit()}
+   ]}},
+  {id:'mousewed', title:'老鼠嫁女', cover:'mouse',
+   pages:[
+     {scene:sceneSVG('day',[{k:'house',x:36,y:60,w:96},{k:'mouse',x:150,y:82,w:70},{k:'mouse',x:216,y:86,w:56}]), text:'鼠妈妈要把女儿嫁出去。她说：得嫁给最厉害的人，女儿才有福气。'},
+     {scene:sceneSVG('day',[{k:'sun',x:40,y:12,w:64},{k:'cloud',x:140,y:26,w:88},{k:'mouse',x:210,y:80,w:64}]), text:'太阳最厉害，照得满山发亮。鼠爸爸去提亲，云说：不行不行，我一遮就把你遮住啦。'},
+     {scene:sceneSVG('day',[{k:'cloud',x:60,y:20,w:96},{k:'wind',x:170,y:56,w:86},{k:'mouse',x:24,y:84,w:60}]), text:'云最厉害，飘过来天就黑了。风说：不行不行，我一吹就把你吹散啦。'},
+     {scene:sceneSVG('day',[{k:'wind',x:44,y:44,w:96},{k:'tree',x:160,y:30,w:80},{k:'brick',x:228,y:84,w:56}]), text:'风最厉害，呼呼呼吹得树弯腰。墙说：不行不行，我一站就把你挡住啦。'},
+     {scene:sceneSVG('day',[{k:'brick',x:120,y:40,w:96},{k:'mouse',x:36,y:86,w:66},{k:'mouse',x:224,y:92,w:54}]), text:'墙最厉害，又高又厚。老鼠笑嘻嘻：不行不行，我一口一口，在你脚下打了个洞。'},
+     {scene:sceneSVG('day',[{k:'mouse',x:52,y:70,w:74},{k:'mouse',x:140,y:70,w:74},{k:'heart',x:220,y:26,w:48}]), text:'鼠爸爸看傻了眼：原来老鼠这么厉害！他说，那就嫁给我们家的小老鼠吧。'},
+     {scene:sceneSVG('day',[{k:'house',x:24,y:56,w:88},{k:'mouse',x:126,y:74,w:66},{k:'mouse',x:196,y:74,w:66},{k:'star',x:96,y:16,w:38}]), text:'婚礼那天，老鼠们抬着花轿走街串巷，敲锣打鼓，热闹极了。'},
+     {scene:sceneSVG('day',[{k:'mouse',x:60,y:66,w:76},{k:'mouse',x:160,y:66,w:76},{k:'flower',x:236,y:96,w:48}]), text:'新娘子就是那只小老鼠。她低着头笑：最厉害的人，原来就在自己家里呀。'}
+   ],
+   quiz:{prompt:'风最厉害，谁能挡住风？', opts:[
+     {key:'brick', correct:true, label:'墙', svg:ART.brick()},
+     {key:'cloud', correct:false, label:'云', svg:ART.cloud()}
+   ]},
+   quiz2:{prompt:'最后女儿嫁给了谁？', opts:[
+     {key:'mouse', correct:true, label:'小老鼠', svg:ART.mouse()},
+     {key:'sun', correct:false, label:'太阳', svg:ART.sun()}
+   ]}},
+  {id:'antbread', title:'小蚂蚁搬面包', cover:'ant',
+   pages:[
+     {scene:sceneSVG('day',[{k:'ant',x:44,y:82,w:72},{k:'bread',x:170,y:70,w:92}]), text:'小蚂蚁出门找吃的。草地上有半块面包，香得它转了两圈。'},
+     {scene:sceneSVG('day',[{k:'ant',x:96,y:84,w:70},{k:'bread',x:168,y:70,w:96}]), text:'它上前一抬，面包纹丝不动。它推呀推，面包还是躺在那里。'},
+     {scene:sceneSVG('day',[{k:'ant',x:36,y:86,w:62},{k:'ant',x:104,y:86,w:62},{k:'bread',x:190,y:72,w:88}]), text:'小蚂蚁回家叫伙伴。两只蚂蚁一起来，还是抬不动。'},
+     {scene:sceneSVG('day',[{k:'ant',x:24,y:90,w:52},{k:'ant',x:76,y:90,w:52},{k:'ant',x:128,y:90,w:52},{k:'bread',x:196,y:70,w:84}]), text:'四只、八只、十几只，排成一条长长的线，都来看这个大家伙。'},
+     {scene:sceneSVG('day',[{k:'ant',x:52,y:88,w:56},{k:'ant',x:112,y:88,w:56},{k:'bread',x:150,y:44,w:96}]), text:'一、二、三，起！面包晃晃悠悠抬起来了，像一顶黄色的小帐篷。'},
+     {scene:sceneSVG('day',[{k:'house',x:36,y:64,w:88},{k:'ant',x:130,y:84,w:56},{k:'ant',x:178,y:84,w:56},{k:'bread',x:226,y:88,w:56}]), text:'面包搬进洞里，大家一起吃。小蚂蚁说：一个人搬不动，大家一起就行啦。'}
+   ],
+   quiz:{prompt:'面包最后是怎么搬回洞里的？', opts:[
+     {key:'ant', correct:true, label:'许多蚂蚁一起抬', svg:ART.ant()},
+     {key:'bread', correct:false, label:'小蚂蚁一个人抬', svg:ART.bread()}
+   ]}},
+  {id:'knock', title:'谁在敲门', cover:'door',
+   pages:[
+     {scene:sceneSVG('day',[{k:'house',x:44,y:40,w:108},{k:'rain',x:180,y:20,w:72},{k:'rabbit',x:222,y:70,w:60}]), text:'外面下大雨，小兔在家里画画。咚咚咚，有人敲门。'},
+     {scene:sceneSVG('day',[{k:'door',x:52,y:36,w:88},{k:'rabbit',x:150,y:64,w:66},{k:'cat',x:216,y:66,w:62}]), text:'小兔搬来小凳子，踩着开门。门外站着小猫，浑身都湿透了。'},
+     {scene:sceneSVG('day',[{k:'cat',x:44,y:64,w:70},{k:'rabbit',x:126,y:64,w:70},{k:'gift',x:206,y:52,w:64}]), text:'小猫递过来一把伞：我看见你家窗户亮着，猜你没带伞。跑过来，就淋成这样了。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:52,y:62,w:72},{k:'cat',x:136,y:62,w:72},{k:'bread',x:216,y:88,w:56}]), text:'小兔请小猫进屋，先给它擦擦头，又端来热热的汤。'},
+     {scene:sceneSVG('day',[{k:'house',x:36,y:44,w:96},{k:'rabbit',x:150,y:70,w:64},{k:'cat',x:212,y:70,w:60}]), text:'两个好朋友一起喝汤，听着外面的雨声。小伞挂在门后，慢慢就干了。'},
+     {scene:sceneSVG('day',[{k:'cat',x:60,y:64,w:70},{k:'rabbit',x:146,y:64,w:70},{k:'sun',x:228,y:14,w:52}]), text:'雨停了，小猫回家。小兔说：下次你敲门，我也给你开门。'}
+   ],
+   quiz:{prompt:'小猫为什么来敲门？', opts:[
+     {key:'rain', correct:true, label:'给小兔送伞', svg:ART.rain()},
+     {key:'toy', correct:false, label:'来借玩具玩', svg:ART.gift()}
+   ]}},
+  {id:'bigtree', title:'大树伞', cover:'tree',
+   pages:[
+     {scene:sceneSVG('day',[{k:'tree',x:104,y:24,w:112},{k:'rabbit',x:40,y:70,w:70},{k:'rain',x:222,y:20,w:64}]), text:'天阴了，哗啦啦下起大雨。小兔抱着脑袋，跑到一棵大树下。'},
+     {scene:sceneSVG('day',[{k:'tree',x:96,y:22,w:116},{k:'bird',x:36,y:44,w:52},{k:'monkey',x:196,y:76,w:60}]), text:'小鸟飞来了，小猴也钻来了。树叶密密的，一个雨点也落不下来。'},
+     {scene:sceneSVG('day',[{k:'tree',x:90,y:20,w:120},{k:'rabbit',x:34,y:74,w:62},{k:'bear',x:196,y:60,w:76}]), text:'大家都往树中间挤。小熊个子大，站在最外面，替大家挡着风。'},
+     {scene:sceneSVG('day',[{k:'tree',x:96,y:22,w:112},{k:'rabbit',x:40,y:76,w:58},{k:'monkey',x:104,y:78,w:54},{k:'bird',x:180,y:40,w:48}]), text:'雨点打在树叶上，滴滴答答，像有人在敲小鼓。大家在树下笑出了声。'},
+     {scene:sceneSVG('day',[{k:'sun',x:224,y:12,w:56},{k:'tree',x:80,y:24,w:112},{k:'bear',x:200,y:70,w:66}]), text:'雨停了，太阳出来了。树叶上的水珠亮晶晶的，一颗一颗往下掉。'},
+     {scene:sceneSVG('day',[{k:'tree',x:96,y:20,w:116},{k:'rabbit',x:36,y:76,w:62},{k:'rainbow',x:200,y:26,w:80}]), text:'小兔抱抱大树说：谢谢你，一把会撑的大伞。明年下雨，我们还来。'}
+   ],
+   quiz:{prompt:'谁站在最外面，替大家挡风？', opts:[
+     {key:'bear', correct:true, label:'大黑熊', svg:ART.bear()},
+     {key:'bird', correct:false, label:'小鸟', svg:ART.bird()}
    ]}}
 ];
 const Story = {id:null, page:0};
@@ -3780,12 +3942,16 @@ function renderStoryList(){
   go('story');
   $('#wrap-story').classList.remove('is-quiz');
   $('#wrap-story').classList.add('is-list');
-  $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，跟着画面听</div>'+
-    STORIES.map(st=>'<button class="learn-card" type="button" data-story="'+st.id+'" style="--c:var(--grass);--cd:var(--grass-d)">'+
+  const list = ageList(STORIES,'story');
+  $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，跟着画面听'+randBtn('story')+'</div>'+
+    '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
+    list.map(st=>'<button class="learn-card" type="button" data-story="'+st.id+'" style="--c:var(--grass);--cd:var(--grass-d)">'+
       (S.learned.story.includes(st.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+st.title+'</b><i>'+st.pages.length+' 页 · '+(st.quiz2?'听完答两题':'听完答一题')+'</i></span>'+
+      '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+st.title+'</b><i>'+st.pages.length+' 页 · '+(st.quiz2?'听完答两题':'听完答一题')+(isHard('story',st.id)?' · 进阶':'')+'</i></span>'+
       '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
   $('#wrap-story').onclick = e=>{
+    const rb = e.target.closest('[data-rand]');
+    if(rb){ AudioFX.click(); openRandom('story'); return; }
     const b = e.target.closest('[data-story]');
     if(b){ AudioFX.click(); openStory(b.dataset.story); }
   };
@@ -4106,6 +4272,76 @@ const POEMS = [
    quiz:{prompt:'楼上的人想摘什么？', opts:[
      {key:'star', correct:true, label:'星星', svg:ART.star()},
      {key:'moon', correct:false, label:'月亮', svg:ART.moon()}
+   ]}},
+  {id:'suojian', title:'所见', author:'清 · 袁枚', cover:'cow',
+   lines:['牧童骑黄牛，','歌声振林樾。','意欲捕鸣蝉，','忽然闭口立。'],
+   scene:sceneSVG('field',[{k:'cow',x:66,y:52,w:110},{k:'tree',x:200,y:34,w:88},{k:'bird',x:36,y:22,w:44}]),
+   quiz:{prompt:'牧童骑着什么走？', opts:[
+     {key:'cow', correct:true, label:'黄牛', svg:ART.cow()},
+     {key:'duck', correct:false, label:'鸭子', svg:ART.duck()}
+   ]}},
+  {id:'cao', title:'草（节选）', author:'唐 · 白居易', cover:'grass',
+   lines:['离离原上草，','一岁一枯荣。','野火烧不尽，','春风吹又生。'],
+   scene:sceneSVG('field',[{k:'grass',x:34,y:96,w:76},{k:'grass',x:112,y:100,w:64},{k:'grass',x:190,y:94,w:80},{k:'sun',x:236,y:12,w:48}]),
+   quiz:{prompt:'春风一吹，草怎么样了？', opts:[
+     {key:'grass', correct:true, label:'又长出来了', svg:ART.grass()},
+     {key:'stones', correct:false, label:'再也不长', svg:ART.stones()}
+   ]}},
+  {id:'huixiang', title:'回乡偶书', author:'唐 · 贺知章', cover:'house',
+   lines:['少小离家老大回，','乡音无改鬓毛衰。','儿童相见不相识，','笑问客从何处来。'],
+   scene:sceneSVG('day',[{k:'house',x:150,y:44,w:118},{k:'person',x:52,y:56,w:78},{k:'tree',x:24,y:40,w:64}]),
+   quiz:{prompt:'村里的小孩把诗人当成谁？', opts:[
+     {key:'person', correct:true, label:'外来的客人', svg:ART.person()},
+     {key:'house', correct:false, label:'家里的叔叔', svg:ART.house()}
+   ]}},
+  {id:'qingming', title:'清明', author:'唐 · 杜牧', cover:'rain',
+   lines:['清明时节雨纷纷，','路上行人欲断魂。','借问酒家何处有，','牧童遥指杏花村。'],
+   scene:sceneSVG('day',[{k:'rain',x:60,y:14,w:88},{k:'person',x:150,y:60,w:76},{k:'tree',x:222,y:44,w:70}]),
+   quiz:{prompt:'这天天上落下什么？', opts:[
+     {key:'rain', correct:true, label:'细细的雨', svg:ART.rain()},
+     {key:'sun', correct:false, label:'大太阳', svg:ART.sun()}
+   ]}},
+  {id:'mujiang', title:'暮江吟', author:'唐 · 白居易', cover:'sun',
+   lines:['一道残阳铺水中，','半江瑟瑟半江红。','可怜九月初三夜，','露似真珠月似弓。'],
+   scene:sceneSVG('water',[{k:'sun',x:214,y:14,w:56},{k:'duck',x:60,y:96,w:62},{k:'duck',x:140,y:104,w:54}]),
+   quiz:{prompt:'「残阳铺水中」写的是什么时候？', opts:[
+     {key:'sun', correct:true, label:'太阳快落山', svg:ART.sun()},
+     {key:'moon', correct:false, label:'半夜三更', svg:ART.moon()}
+   ]}},
+  {id:'dongting', title:'望洞庭', author:'唐 · 刘禹锡', cover:'moon',
+   lines:['湖光秋月两相和，','潭面无风镜未磨。','遥望洞庭山水翠，','白银盘里一青螺。'],
+   scene:sceneSVG('night',[{k:'moon',x:206,y:12,w:58},{k:'mountain',x:44,y:60,w:104},{k:'boat',x:160,y:92,w:76}]),
+   quiz:{prompt:'秋天的湖面上，天上挂着什么？', opts:[
+     {key:'moon', correct:true, label:'月亮', svg:ART.moon()},
+     {key:'sun', correct:false, label:'太阳', svg:ART.sun()}
+   ]}},
+  {id:'zhouye', title:'舟夜书所见', author:'清 · 查慎行', cover:'boat',
+   lines:['月黑见渔灯，','孤光一点萤。','微微风簇浪，','散作满河星。'],
+   scene:sceneSVG('night',[{k:'boat',x:96,y:88,w:112},{k:'star',x:36,y:20,w:40},{k:'star',x:214,y:34,w:44},{k:'star',x:140,y:12,w:32}]),
+   quiz:{prompt:'一点渔灯散开，像河里布满了什么？', opts:[
+     {key:'star', correct:true, label:'星星', svg:ART.star()},
+     {key:'fish', correct:false, label:'小鱼', svg:ART.fish()}
+   ]}},
+  {id:'zhulig', title:'竹里馆', author:'唐 · 王维', cover:'tree',
+   lines:['独坐幽篁里，','弹琴复长啸。','深林人不知，','明月来相照。'],
+   scene:sceneSVG('night',[{k:'tree',x:28,y:34,w:82},{k:'tree',x:196,y:38,w:78},{k:'person',x:112,y:62,w:70},{k:'moon',x:232,y:10,w:46}]),
+   quiz:{prompt:'林子里没有人，只有谁来照着诗人？', opts:[
+     {key:'moon', correct:true, label:'明月', svg:ART.moon()},
+     {key:'note', correct:false, label:'琴声', svg:ART.note()}
+   ]}},
+  {id:'chiri', title:'迟日江山丽', author:'唐 · 杜甫', cover:'flower',
+   lines:['迟日江山丽，','春风花草香。','泥融飞燕子，','沙暖睡鸳鸯。'],
+   scene:sceneSVG('day',[{k:'flower',x:34,y:96,w:72},{k:'bird',x:120,y:26,w:56},{k:'water',x:196,y:88,w:76}]),
+   quiz:{prompt:'春风里飘来什么香味？', opts:[
+     {key:'flower', correct:true, label:'花草香', svg:ART.flower()},
+     {key:'apple', correct:false, label:'苹果香', svg:ART.apple()}
+   ]}},
+  {id:'farming', title:'悯农（其二）', author:'唐 · 李绅', cover:'paddy',
+   lines:['春种一粒粟，','秋收万颗子。','四海无闲田，','农夫犹饿死。'],
+   scene:sceneSVG('field',[{k:'farmer',x:52,y:44,w:96},{k:'paddy',x:160,y:80,w:96},{k:'sun',x:232,y:12,w:46}]),
+   quiz:{prompt:'春天种下一粒种子，秋天会怎样？', opts:[
+     {key:'corn', correct:true, label:'收很多粮食', svg:ART.corn()},
+     {key:'bone', correct:false, label:'还是那一粒', svg:ART.bone()}
    ]}}
 ];
 const Poem = {id:null, playing:false};
@@ -4113,12 +4349,16 @@ function renderPoemList(){
   go('poem');
   $('#wrap-poem').classList.remove('is-quiz');
   $('#wrap-poem').classList.add('is-list');
-  $('#wrap-poem').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一首古诗，听一句、读一句</div>'+
-    POEMS.map(p=>'<button class="learn-card" type="button" data-poem="'+p.id+'" style="--c:var(--sky);--cd:var(--sky-d)">'+
+  const list = ageList(POEMS,'poem');
+  $('#wrap-poem').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一首古诗，听一句、读一句'+randBtn('poem')+'</div>'+
+    '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
+    list.map(p=>'<button class="learn-card" type="button" data-poem="'+p.id+'" style="--c:var(--sky);--cd:var(--sky-d)">'+
       (S.learned.poem.includes(p.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[p.cover]()+'</span><span class="lc-txt"><b>'+p.title+'</b><i>'+p.author+' · 跟读 + 考考我</i></span>'+
+      '<span class="lc-art">'+ART[p.cover]()+'</span><span class="lc-txt"><b>'+p.title+'</b><i>'+p.author+' · 跟读 + 考考我'+(isHard('poem',p.id)?' · 进阶':'')+'</i></span>'+
       '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
   $('#wrap-poem').onclick = e=>{
+    const rb = e.target.closest('[data-rand]');
+    if(rb){ AudioFX.click(); openRandom('poem'); return; }
     const b = e.target.closest('[data-poem]');
     if(b){ AudioFX.click(); openPoem(b.dataset.poem); }
   };
@@ -4340,6 +4580,53 @@ const RHYMES = [
      {text:'骑白马', notes:[[N.G,1],[N.E,1],[N.C,2]]},
      {text:'挎大刀', notes:[[N.D,1],[N.E,1],[N.G,2]]},
      {text:'走进城门瞧一瞧', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
+   ]},
+  {id:'pai', title:'排排坐', cover:'peach',
+   scene:sceneSVG('day',[{k:'peach',x:126,y:26,w:60},{k:'cat',x:40,y:62,w:76},{k:'rabbit',x:180,y:64,w:74}]),
+   lines:[
+     {text:'排排坐', notes:[[N.C,1],[N.C,1],[N.G,2]]},
+     {text:'吃果果', notes:[[N.G,1],[N.G,1],[N.E,2]]},
+     {text:'你一个', notes:[[N.E,1],[N.D,1],[N.D,2]]},
+     {text:'我一个', notes:[[N.D,1],[N.C,1],[N.C,2]]},
+     {text:'宝宝留一个', notes:[[N.A,1],[N.A,1],[N.G,1],[N.E,1],[N.C,2]]}
+   ]},
+  {id:'dashu', title:'一二三四五', cover:'tiger',
+   scene:sceneSVG('field',[{k:'tiger',x:52,y:52,w:96},{k:'tree',x:196,y:34,w:84},{k:'goose',x:140,y:78,w:52}]),
+   lines:[
+     {text:'一二三四五', notes:[[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.G,1]]},
+     {text:'上山打老虎', notes:[[N.G,1],[N.E,1],[N.D,1],[N.D,1],[N.C,1]]},
+     {text:'老虎没打着', notes:[[N.C,1],[N.D,1],[N.E,1],[N.E,1],[N.D,1]]},
+     {text:'打着小松鼠', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1]]},
+     {text:'松鼠有几只', notes:[[N.A,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1]]},
+     {text:'让我数一数', notes:[[N.D,1],[N.E,1],[N.G,1],[N.A,1],[N.G,1]]},
+     {text:'数来又数去', notes:[[N.G,1],[N.E,1],[N.D,1],[N.D,1],[N.C,1]]},
+     {text:'一二三四五', notes:[[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.C,2]]}
+   ]},
+  {id:'lagou', title:'拉钩钩', cover:'hand',
+   scene:sceneSVG('day',[{k:'person',x:44,y:54,w:74},{k:'person',x:176,y:54,w:74},{k:'heart',x:126,y:16,w:48}]),
+   lines:[
+     {text:'拉钩钩', notes:[[N.C,1],[N.E,1],[N.G,2]]},
+     {text:'勾勾手', notes:[[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'一百年', notes:[[N.D,1],[N.E,1],[N.G,2]]},
+     {text:'不许变', notes:[[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'好朋友到永久', notes:[[N.A,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
+   ]},
+  {id:'shuxing', title:'数星星', cover:'star',
+   scene:sceneSVG('night',[{k:'star',x:40,y:16,w:44},{k:'star',x:112,y:36,w:34},{k:'star',x:184,y:14,w:40},{k:'moon',x:236,y:44,w:48}]),
+   lines:[
+     {text:'一颗星，两颗星', notes:[[N.C,1],[N.C,1],[N.E,1],[N.E,1],[N.G,1],[N.G,2]]},
+     {text:'三颗四颗亮晶晶', notes:[[N.C5,1],[N.A,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,2]]},
+     {text:'数来数去数不清', notes:[[N.E,1],[N.E,1],[N.D,1],[N.D,1],[N.C,1],[N.D,1],[N.E,2]]},
+     {text:'挂在天上当灯笼', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
+   ]},
+  {id:'hudie', title:'小蝴蝶', cover:'butterfly',
+   scene:sceneSVG('day',[{k:'butterfly',x:70,y:34,w:72},{k:'flower',x:150,y:88,w:66},{k:'flower',x:222,y:96,w:54}]),
+   lines:[
+     {text:'小蝴蝶', notes:[[N.C,1],[N.E,1],[N.G,2]]},
+     {text:'穿花衣', notes:[[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'飞到东来飞到西', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.D,2]]},
+     {text:'落在花心歇一歇', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
+     {text:'飞呀飞呀真欢喜', notes:[[N.C5,1],[N.C5,1],[N.A,1],[N.A,1],[N.G,1],[N.E,1],[N.C,2]]}
    ]}
 ];
 const Rhyme = {id:null, playing:false};
@@ -4347,12 +4634,16 @@ function renderRhymeList(){
   go('rhyme');
   $('#wrap-rhyme').classList.remove('is-quiz');
   $('#wrap-rhyme').classList.add('is-list');
-  $('#wrap-rhyme').innerHTML = '<div class="sticker-head">'+icon('music',22)+'选一首儿歌，跟着亮词唱</div>'+
-    RHYMES.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--pink);--cd:var(--pink-d)">'+
+  const list = ageList(RHYMES,'rhyme');
+  $('#wrap-rhyme').innerHTML = '<div class="sticker-head">'+icon('music',22)+'选一首儿歌，跟着亮词唱'+randBtn('rhyme')+'</div>'+
+    '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
+    list.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--pink);--cd:var(--pink-d)">'+
       (S.learned.rhyme.includes(r.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[r.cover]()+'</span><span class="lc-txt"><b>'+r.title+'</b><i>'+r.lines.length+' 句 · 卡拉OK跟唱</i></span>'+
+      '<span class="lc-art">'+ART[r.cover]()+'</span><span class="lc-txt"><b>'+r.title+'</b><i>'+r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':'')+'</i></span>'+
       '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
   $('#wrap-rhyme').onclick = e=>{
+    const rb = e.target.closest('[data-rand]');
+    if(rb){ AudioFX.click(); openRandom('rhyme'); return; }
     const b = e.target.closest('[data-rhyme]');
     if(b){ AudioFX.click(); openRhyme(b.dataset.rhyme); }
   };
@@ -4450,6 +4741,10 @@ const HANZI = [
   {id:'huo',  char:'火', py:'huǒ',  mean:'火苗', art:'fire',     words:['火车','火红']},
   {id:'mu',   char:'木', py:'mù',   mean:'树木', art:'tree',     words:['木头','树木']},
   {id:'mi',   char:'米', py:'mǐ',   mean:'大米', art:'grains',   words:['米饭','大米']},
+  {id:'he',   char:'禾', py:'hé',   mean:'禾苗', art:'corn',     words:['禾苗','锄禾']},
+  {id:'zhu',  char:'竹', py:'zhú',  mean:'竹子', art:'bamboo',   words:['竹子','竹篮']},
+  {id:'shi',  char:'石', py:'shí',  mean:'石头', art:'stones',   words:['石头','山石']},
+  {id:'li',   char:'立', py:'lì',   mean:'站直', art:'stand',    words:['立正','站立']},
   {id:'jing', char:'井', py:'jǐng', mean:'水井', art:'well',     words:['水井','井口']},
   {id:'zhong',char:'中', py:'zhōng',mean:'中间', art:'flag',     words:['中间','水中']},
   {id:'zhou', char:'舟', py:'zhōu', mean:'小船', art:'boat',     words:['小舟','龙舟']},
@@ -4480,12 +4775,15 @@ function renderHanziList(){
   const wrap = $('#wrap-hanzi');
   wrap.classList.remove('is-quiz');
   wrap.classList.add('is-list');
-  wrap.innerHTML = '<div class="sticker-head">'+icon('book',22)+'认一认，图画变汉字</div>'+
-    '<div class="hanzi-grid">'+HANZI.map(h=>
-      '<button class="hanzi-cell'+(S.learned.hanzi.includes(h.id)?' done':'')+'" type="button" data-hanzi="'+h.id+'" aria-label="'+h.char+'，'+h.mean+'">'+
+  const list = ageList(HANZI,'hanzi');
+  wrap.innerHTML = '<div class="sticker-head">'+icon('book',22)+'认一认，图画变汉字'+randBtn('hanzi')+'</div>'+
+    '<div class="hanzi-grid">'+list.map(h=>
+      '<button class="hanzi-cell'+(S.learned.hanzi.includes(h.id)?' done':'')+(isHard('hanzi',h.id)?' hard':'')+'" type="button" data-hanzi="'+h.id+'" aria-label="'+h.char+'，'+h.mean+'">'+
       '<span class="hz">'+h.char+'</span><span class="py">'+h.py+'</span><span class="thumb">'+ART[h.art]()+'</span></button>').join('')+'</div>'+
-    '<div class="chart-empty">已认识 '+S.learned.hanzi.length+' / '+HANZI.length+' 个字 · 点一个字，看它怎么从图画变过来</div>';
+    '<div class="chart-empty">已认识 '+S.learned.hanzi.length+' / '+list.length+' 个字 · '+(S.age==='small'?'先给简单的，进阶字大了再学':'标了点的字是进阶')+'</div>';
   wrap.onclick = e=>{
+    const rb = e.target.closest('[data-rand]');
+    if(rb){ AudioFX.click(); openRandom('hanzi'); return; }
     const b = e.target.closest('[data-hanzi]');
     if(b){ AudioFX.click(); openHanzi(b.dataset.hanzi); }
   };
@@ -4554,7 +4852,7 @@ function renderHanzi(){
 }
 function hanziQuiz(h){
   const n = adapt('hanzi').opts;
-  const others = shuffle(HANZI.filter(x=>x.id!==h.id)).slice(0,n-1);
+  const others = shuffle(ageList(HANZI,'hanzi').filter(x=>x.id!==h.id)).slice(0,n-1);
   const cols = ['#FFC53D','#4CC9F0','#FF70A6','#6BCB3D'];
   const opts = shuffle([h,...others]).map((x,i)=>({key:x.id, correct:x.id===h.id, label:x.py, svg:ART.char(x.char, cols[i%cols.length])}));
   showQuiz($('#wrap-hanzi'), {
