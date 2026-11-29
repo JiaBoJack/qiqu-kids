@@ -414,13 +414,17 @@ svg{display:block}
 .chart-row .bar{display:block;height:100%;border-radius:999px;background:var(--c);min-width:0}
 .chart-row .cv{width:52px;flex:none;font-size:12.5px;font-weight:900;color:var(--ink-soft)}
 .chart-empty{font-size:13.5px;font-weight:700;color:var(--ink-soft);text-align:center;padding:6px 0}
-.limit-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}
-.limit-chips button{border-radius:999px;border:3px solid var(--ink);background:var(--sand);
+.limit-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}.limit-chips button{border-radius:999px;border:3px solid var(--ink);background:var(--sand);
   padding:8px 14px;font-size:14px;font-weight:900;transition:all .15s}
 .limit-chips button.on{background:var(--sunny);box-shadow:0 3px 0 var(--sunny-d)}
 .usage-track{height:22px;background:var(--sand);border:3px solid var(--ink);border-radius:999px;overflow:hidden;margin:6px 0 8px}
 .usage-bar{height:100%;background:linear-gradient(90deg,var(--grass),var(--sunny),var(--coral));border-radius:999px}
 .usage-note{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.6}
+/* 家长中心改名字 */
+.name-row{display:flex;gap:9px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
+.name-input{flex:1 1 150px;min-width:120px;max-width:220px;padding:9px 14px;border:3px solid var(--ink);border-radius:16px;
+  background:#fff;font-size:17px;font-weight:900;color:var(--ink);font-family:inherit;text-align:center}
+.name-input:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,159,28,.3)}
 .parent-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:11px}
 .p-btn{border-radius:18px;border:3px solid var(--ink);border-bottom-width:7px;padding:11px 16px;
   font-size:15px;font-weight:900;background:var(--c);border-bottom-color:var(--cd);
@@ -1061,6 +1065,7 @@ const GAME_IDS = ['animals','colors','counting','shapes','pattern','compare','sh
 function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,items:[],per}; }
 let S = {
   stars:0, earned:0, stickers:[], age:'small', sound:true, limitMin:15, extraMin:0, orient:'auto-landscape',
+  name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
   today:freshToday()
@@ -1101,6 +1106,7 @@ try{
     if(!S.themes.includes('cream')) S.themes.unshift('cream');
     if(!S.themes.includes(S.theme)) S.theme = 'cream';
     if(!S.ach || typeof S.ach!=='object') S.ach = {};
+    if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
     GAME_IDS.forEach(id => { if(!S.today.per[id]) S.today.per[id]={sec:0,correct:0,done:0}; });
   }
 }catch(e){}
@@ -1113,8 +1119,13 @@ function save(){
   saveTimer = setTimeout(()=>{ saveTimer=0; writeSave(); }, 200);
 }
 function saveNow(){ clearTimeout(saveTimer); saveTimer=0; writeSave(); }
-const PRAISE = ['真棒！','对啦！','厉害！','找到了！'];
-const ENCOURAGE = ['再试试。','再找找。','再看看。'];
+// 孩子的名字：语音和文案里都会叫她名字，家长中心可改（默认「柠檬」）
+function nick(){ const n = (S.name||'柠檬').trim().slice(0,6); return n || '柠檬'; }
+function nm(t){ return String(t).replace(/\{n\}/g, nick()); }
+// 名字是家长手输的，进 HTML 前必须转义
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+const PRAISE = ['{n}真棒！','对啦！','{n}厉害！','找到了！'];
+const ENCOURAGE = ['再试试。','再找找。','{n}再看看。'];
 function skillOf(id){ return S.skill[id]==null ? .6 : S.skill[id]; }
 function recordSkill(id, ok){ S.skill[id] = Math.round((skillOf(id)*.7 + (ok?1:0)*.3)*1000)/1000; }
 function levelOf(id){ const v = skillOf(id); return v>=.8 ? 2 : (v<=.45 ? 0 : 1); }
@@ -1914,7 +1925,8 @@ const ICONS = {
   gear:'<circle cx="12" cy="12" r="3.2" fill="none" stroke="'+INK+'" stroke-width="2.3"/><path d="M12 3.5 V6 M12 18 V20.5 M3.5 12 H6 M18 12 H20.5 M6 6 L7.8 7.8 M16.2 16.2 L18 18 M18 6 L16.2 7.8 M7.8 16.2 L6 18" stroke="'+INK+'" stroke-width="2.3" stroke-linecap="round"/>',
   refresh:'<path d="M4.5 12 A7.5 7.5 0 1 1 7 17.5" fill="none" stroke="'+INK+'" stroke-width="2.6" stroke-linecap="round"/><path d="M4.5 12 L2.5 8.5 M4.5 12 L8.5 10.5" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>',
   dice:'<rect x="3.5" y="3.5" width="17" height="17" rx="5" fill="none" stroke="'+INK+'" stroke-width="2.4"/><circle cx="8.4" cy="8.4" r="1.7" fill="'+INK+'"/><circle cx="15.6" cy="8.4" r="1.7" fill="'+INK+'"/><circle cx="12" cy="12" r="1.7" fill="'+INK+'"/><circle cx="8.4" cy="15.6" r="1.7" fill="'+INK+'"/><circle cx="15.6" cy="15.6" r="1.7" fill="'+INK+'"/>',
-  moonI:'<path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.5 6.5 0 0 0 19 14.5 Z" fill="none" stroke="'+INK+'" stroke-width="2.3" stroke-linejoin="round"/>'
+  moonI:'<path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.5 6.5 0 0 0 19 14.5 Z" fill="none" stroke="'+INK+'" stroke-width="2.3" stroke-linejoin="round"/>',
+  check:'<path d="M4.5 12.5 L9.5 17.5 L19.5 6.5" fill="none" stroke="'+INK+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 const iconCache = new Map();
 function icon(name,size){
@@ -2219,7 +2231,7 @@ function renderHome(){
   const squares = GAMES.filter(g=>g.type==='game');
   const learns = GAMES.filter(g=>g.type==='learn');
   const rec = dailyPick();
-  $('#heroBubble').textContent = '今天推荐：'+rec.name+'！';
+  $('#heroBubble').textContent = nm('{n}，今天推荐：')+rec.name+'！';
   renderHomeChips();
   $('#gameGrid').innerHTML =
     '<div class="sec-label">'+icon('gear',19)+'认知 · 益智小游戏</div>'+
@@ -2236,10 +2248,10 @@ function renderHome(){
       '<span class="lc-go">'+icon('replay',20)+'</span></button>'
     ).join('')+
     '<button class="learn-card" type="button" data-game="stickers" style="--c:var(--sunny);--cd:var(--sunny-d)">'+
-    '<span class="lc-art">'+ART.gift()+'</span><span class="lc-txt"><b>我的收集册</b><i>贴纸 '+S.stickers.length+'/'+STICKERS.length+' 张 · 成就 '+achCount()+'/'+ACH.length+' 枚</i></span>'+
+    '<span class="lc-art">'+ART.gift()+'</span><span class="lc-txt"><b>'+esc(nick())+'的收集册</b><i>贴纸 '+S.stickers.length+'/'+STICKERS.length+' 张 · 成就 '+achCount()+'/'+ACH.length+' 枚</i></span>'+
     '<span class="lc-go">'+icon('star',20)+'</span></button>'+
     '<button class="learn-card" type="button" data-game="shop" style="--c:var(--teal);--cd:var(--teal-d)">'+
-    '<span class="lc-art">'+ART.rainbow()+'</span><span class="lc-txt"><b>星星小铺</b><i>有 '+S.stars+' 颗星星，换个新乐园配色</i></span>'+
+    '<span class="lc-art">'+ART.rainbow()+'</span><span class="lc-txt"><b>星星小铺</b><i>'+esc(nick())+'有 '+S.stars+' 颗星星，换个新乐园配色</i></span>'+
     '<span class="lc-go">'+icon('gear',20)+'</span></button>';
   renderAgePill();
 }
@@ -2732,7 +2744,7 @@ function handleAnswer(btn){
     award(1, btn);
     const cfg = GAME_CFG[Round.game];
     if(cfg.onCorrect) cfg.onCorrect(btn, Round.data, nextRound);
-    else{ AudioFX.success(); FX.burstAt(btn,26,1); later(nextRound, 950); }
+    else{ AudioFX.success(); FX.burstAt(btn,26,1); const w = nm(pick(PRAISE)); speak(w); sayNext(nextRound, w, 950); }
     save();
   }else{
     Round.attempts++;
@@ -2741,7 +2753,7 @@ function handleAnswer(btn){
     AudioFX.gentle();
     const cfg = GAME_CFG[Round.game];
     if(cfg && cfg.onWrong) cfg.onWrong(btn, Round.data);
-    else speak(pick(ENCOURAGE));
+    else speak(nm(pick(ENCOURAGE)));
     if(Round.attempts>=2){
       const wrap = $('#wrap-'+Round.game);
       const right = wrap.querySelector('[data-correct="1"]');
@@ -2863,7 +2875,7 @@ function renderMusic(){
       '<button class="key" type="button" data-key-idx="'+i+'" style="--c:'+k.c+';--cd:'+k.cd+'" aria-label="琴键 '+k.n+'">'+
       ART[k.art]()+'<span class="sol">'+k.n+'</span></button>'
     ).join('')+'</div>';
-  speak('点一点琴键。');
+  speak(nm('{n}，点一点琴键。'));
 }
 function updateSongUI(){
   const keys = document.querySelectorAll('#wrap-music .key');
@@ -3344,7 +3356,7 @@ function showQuiz(wrap, quiz, cb){
     }else{
       attempts++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
       recordSkill(skillId, false); save();
-      AudioFX.gentle(); speak(pick(ENCOURAGE));
+      AudioFX.gentle(); speak(nm(pick(ENCOURAGE)));
       if(attempts>=2){ const r=wrap.querySelector('[data-correct="1"]'); if(r) r.classList.add('hint'); }
     }
   };
@@ -3955,7 +3967,7 @@ function renderStoryList(){
     const b = e.target.closest('[data-story]');
     if(b){ AudioFX.click(); openStory(b.dataset.story); }
   };
-  speak('点一个故事。');
+  speak(nm('{n}，点一个故事。'));
 }
 function openStory(id){ Story.id=id; Story.page=0; $('#wrap-story').classList.remove('is-list','is-quiz'); renderStoryPage(); }
 function renderStoryPage(){
@@ -4362,7 +4374,7 @@ function renderPoemList(){
     const b = e.target.closest('[data-poem]');
     if(b){ AudioFX.click(); openPoem(b.dataset.poem); }
   };
-  speak('点一首诗。');
+  speak(nm('{n}，点一首诗。'));
 }
 function openPoem(id){ Poem.id=id; Poem.playing=false; $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
 function highlightPoem(i){
@@ -4647,7 +4659,7 @@ function renderRhymeList(){
     const b = e.target.closest('[data-rhyme]');
     if(b){ AudioFX.click(); openRhyme(b.dataset.rhyme); }
   };
-  speak('点一首歌。');
+  speak(nm('{n}，点一首歌。'));
 }
 function openRhyme(id){ Rhyme.id=id; Rhyme.playing=false; $('#wrap-rhyme').classList.remove('is-list','is-quiz'); renderRhyme(); }
 function highlightRhyme(i){
@@ -4787,7 +4799,7 @@ function renderHanziList(){
     const b = e.target.closest('[data-hanzi]');
     if(b){ AudioFX.click(); openHanzi(b.dataset.hanzi); }
   };
-  speak('点一个字。');
+  speak(nm('{n}，点一个字。'));
 }
 function openHanzi(id){ Hanzi.id=id; Hanzi.playing=false; $('#wrap-hanzi').classList.remove('is-list','is-quiz'); renderHanzi(); }
 function hzStage(i){
@@ -4935,7 +4947,7 @@ function buyTheme(id){
   const got = checkAch();
   renderShop();
   toast('解锁「'+t.name+'」！');
-  speak('换到'+t.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
+  speak(nm('{n}换到')+t.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
 }
 
 /* ================= 完成庆祝 ================= */
@@ -4956,14 +4968,14 @@ function completeGame(id, item){
   award(gain, null);
   AudioFX.fanfare();
   $('#celebrateMascot').innerHTML = ART.bear('cheer');
-  $('#celebrateSub').textContent = repeat ? '又复习了一遍「'+TITLES[id]+'」，换个新的试试吧' : '你完成了「'+TITLES[id]+'」的全部挑战';
+  $('#celebrateSub').textContent = nm(repeat ? '{n}又复习了一遍「'+TITLES[id]+'」，换个新的试试吧' : '{n}完成了「'+TITLES[id]+'」的全部挑战');
   $('#earnRow').innerHTML = icon('star',28)+'+'+gain+' 颗星星'+(bonus?' · 今日目标达成！':'');
   const reveal = $('#stickerReveal');
   if(repeat){
     reveal.style.display='none';
   }else if(st){
     reveal.style.display='flex';
-    reveal.innerHTML = stickerArt(st.key)+'<div class="rt"><b>新贴纸：'+st.name+'</b><span>已放进你的贴纸册</span></div>';
+    reveal.innerHTML = stickerArt(st.key)+'<div class="rt"><b>新贴纸：'+st.name+'</b><span>已放进'+esc(nick())+'的贴纸册</span></div>';
   }else{
     reveal.style.display='flex';
     reveal.innerHTML = ART.rainbow()+'<div class="rt"><b>贴纸全收集！</b><span>你是超级小玩家</span></div>';
@@ -4975,7 +4987,7 @@ function completeGame(id, item){
   FX.burst(app.clientWidth/2, app.clientHeight*.3, 60, 1.6);
   later(()=>FX.burst(app.clientWidth*.25, app.clientHeight*.45, 30, 1.2), 350);
   later(()=>FX.burst(app.clientWidth*.75, app.clientHeight*.45, 30, 1.2), 600);
-  let say = repeat ? '又一遍，一颗星。' : (bonus?'太棒了！五颗星！':'太棒了！三颗星！');
+  let say = nm(repeat ? '{n}又一遍，一颗星。' : (bonus?'{n}太棒了！五颗星！':'{n}太棒了！三颗星！'));
   if(st) say += '新贴纸，'+st.name+'。';
   if(newAch.length) say += newAch[0].name+'。';
   speak(say);
@@ -5054,7 +5066,7 @@ function showRest(){
   stopVoice();
   $('#celebrate').classList.remove('show');
   $('#rest').classList.add('show');
-  speak('该休息啦。');
+  speak(nm('{n}，该休息啦。'));
 }
 function hideRest(){ restActive=false; $('#rest').classList.remove('show'); }
 $('#restUnlock').addEventListener('click', ()=>{
@@ -5093,6 +5105,15 @@ function fmtTime(sec){
   const m = Math.floor(sec/60), s = sec%60;
   return m>0 ? m+'分'+s+'秒' : s+'秒';
 }
+// 家长中心改称呼：只留汉字/字母/数字，空着退回默认名
+function applyName(){
+  const el = $('#nameInput');
+  if(!el) return S.name;
+  const v = el.value.replace(/[^一-龥A-Za-z0-9·]/g,'').slice(0,6);
+  S.name = v || '柠檬';
+  saveNow();
+  return S.name;
+}
 function renderParent(){
   const t = S.today;
   const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
@@ -5110,6 +5131,13 @@ function renderParent(){
   const maxR = Math.max(1, ...recent.map(d=>d.sec));
   const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+d.date.slice(5).replace('-','/')+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
   $('#wrap-parent').innerHTML =
+    '<div class="parent-sec"><h3>'+icon('heart',22)+'宝宝的名字</h3>'+
+      '<div class="name-row">'+
+        '<input class="name-input" id="nameInput" type="text" maxlength="6" autocomplete="off" inputmode="text" value="'+esc(S.name)+'" aria-label="宝宝的名字">'+
+        '<button class="p-btn" type="button" data-action="save-name" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('check',18)+'改好了</button>'+
+      '</div>'+
+      '<div class="usage-note">语音里会直接叫她：「'+esc(nick())+'，今天推荐玩什么」。最多 6 个字（汉字、字母都行），只存在本机；空着或写歪了符号就退回「柠檬」。改完小熊立刻用新名字打招呼。</div>'+
+    '</div>'+
     '<div class="parent-sec"><h3>'+icon('chart',22)+'今日陪伴报告</h3>'+
       '<div class="stat-grid">'+
         '<div class="stat-card" style="--c:#FFE9B8"><div class="v" id="pTime">'+fmtTime(t.seconds)+'</div><div class="k">游戏时长</div></div>'+
@@ -5218,10 +5246,21 @@ $('#wrap-parent').addEventListener('click', e=>{
   if(!act) return;
   const a = act.dataset.action;
   if(a==='rest-now'){ AudioFX.click(); showRest(); }
+  if(a==='save-name'){
+    const n = applyName();
+    AudioFX.click(); renderParent(); toast('以后叫她：'+n); speak(nm('{n}，我记住啦！'));
+  }
   if(a==='back-home'){ AudioFX.click(); go('home'); }
   if(a==='wipe'){
     if(!wipeArmed){ wipeArmed=true; act.textContent='再点一次确认清空'; setTimeout(()=>{wipeArmed=false; const b=$('#wipeBtn'); if(b)b.textContent='清空演示数据';},2500); }
     else{ saveBlocked=true; clearTimeout(saveTimer); saveTimer=0; try{localStorage.removeItem('qiqu-v1');}catch(err){} location.reload(); }
+  }
+});
+$('#wrap-parent').addEventListener('keydown', e=>{
+  // 名字框里按回车＝确认改名
+  if(e.target && e.target.id==='nameInput' && e.key==='Enter'){
+    e.preventDefault(); e.target.blur();
+    const n = applyName(); renderParent(); toast('以后叫她：'+n); speak(nm('{n}，我记住啦！'));
   }
 });
 
@@ -5237,7 +5276,7 @@ $('#restLockIcon').innerHTML = icon('lock',20);
 $('#gateLock').innerHTML = icon('lock',56);
 $('#startMascot').innerHTML = ART.bear('wave');
 $('#homeMascot').innerHTML = ART.bear('happy');
-const CHEER = ['你好呀！','一起玩吧！','点一点试试。','去认个字吧。','去比一比吧。','好多星星呀！'];
+const CHEER = ['你好呀！','一起玩吧！','点一点试试。','去认个字吧。','去比一比吧。','好多星星呀！','{n}，你来啦！','{n}今天想玩什么？'];
 let mascotT = 0;
 (function(){
   const el = $('#homeMascot');
@@ -5246,7 +5285,7 @@ let mascotT = 0;
   el.addEventListener('click', ()=>{
     el.innerHTML = ART.bear(pick(['cheer','wave']));
     AudioFX.pop(); FX.burstAt(el, 16, .85);
-    speak(pick(CHEER));
+    speak(nm(pick(CHEER)));
     clearTimeout(mascotT);
     mascotT = setTimeout(()=>{ el.innerHTML = ART.bear('happy'); }, 1600);
   });
@@ -5281,8 +5320,8 @@ $('#gameGrid').addEventListener('click', e=>{
   if(!card) return;
   AudioFX.click();
   const id = card.dataset.game;
-  if(id==='stickers'){ go('stickers'); speak('你的收藏册。'); }
-  else if(id==='shop'){ go('shop'); speak('星星小铺。'); }
+  if(id==='stickers'){ go('stickers'); speak(nm('{n}的收藏册。')); }
+  else if(id==='shop'){ go('shop'); speak(nm('{n}的星星小铺。')); }
   else if(id==='music'){ go('music'); renderMusic(); }
   else if(id==='memory'){ enterMemory(); }
   else if(id==='feed'){ enterFeed(); }
