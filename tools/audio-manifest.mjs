@@ -37,5 +37,12 @@ items(poemSrc, 'POEMS').forEach(pm => {
     if(!have.has(key + '.mp3')) todo.push({key, text: t, voice: 'zh-CN-XiaoxiaoNeural', rate: '-15%'});
   });
 });
-fs.writeFileSync(path.join(ROOT, '_manifest.json'), JSON.stringify(todo, null, 1), 'utf8');
-console.log('写到 _manifest.json；缺失条数:', todo.length);
+// 这个脚本和 poem-audio.mjs 会先后各跑一次，所以是往 _manifest.json 里追加，不是覆盖
+let out = todo;
+try{
+  const prev = JSON.parse(fs.readFileSync(path.join(ROOT, '_manifest.json'), 'utf8'));
+  const seen = new Set(todo.map(x => x.key));
+  out = todo.concat(prev.filter(x => !seen.has(x.key) && !fs.existsSync(path.join(ROOT, 'audio', x.key + '.mp3'))));
+}catch(e){}
+fs.writeFileSync(path.join(ROOT, '_manifest.json'), JSON.stringify(out, null, 1), 'utf8');
+console.log('写到 _manifest.json；本次缺失', todo.length, '条，累计待合成', out.length, '条');

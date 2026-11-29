@@ -535,6 +535,18 @@ svg{display:block}
   border-radius:999px;font-size:11px;font-weight:900;padding:2px 10px;letter-spacing:1px}
 .rec-badge{position:absolute;top:-11px;left:12px;background:var(--orange);color:#fff;border:2.5px solid var(--ink);
   border-radius:999px;font-size:11px;font-weight:900;padding:2px 10px;letter-spacing:1px;z-index:2}
+.today-box{grid-column:auto}
+.today-label{display:flex;align-items:center;gap:6px;margin:0 2px 8px;font-size:13px;font-weight:900;letter-spacing:1px;color:var(--ink-soft)}
+.today-label svg{width:16px;height:16px;flex:none}
+.today-strip{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.today-chip{background:var(--paper);border:4px solid var(--ink);border-bottom-width:7px;border-bottom-color:var(--cd);
+  border-radius:20px;padding:8px 5px 7px;display:grid;justify-items:center;gap:4px;box-shadow:var(--shadow);
+  transition:transform .08s,border-bottom-width .08s;animation:popIn .5s cubic-bezier(.34,1.56,.64,1) backwards}
+.today-chip:active{transform:translateY(3px);border-bottom-width:4px}
+.today-chip .tc-art{width:46px;height:46px;border-radius:15px;background:var(--c);border:3px solid var(--ink);display:grid;place-items:center}
+.today-chip .tc-art svg{width:34px;height:34px}
+.today-chip .tc-name{font-size:12.5px;font-weight:900;letter-spacing:.5px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.today-chip .tc-seen{font-size:10px;font-weight:800;color:var(--ink-soft);letter-spacing:.5px}
 
 /* ---------- 记忆翻牌 ---------- */
 .mem-grid{display:grid;gap:10px}
@@ -846,6 +858,12 @@ svg{display:block}
   /* 列表页：三栏 / 多栏 */
   #wrap-story.is-list,#wrap-poem.is-list,#wrap-rhyme.is-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
   #wrap-story.is-list > .sticker-head,#wrap-poem.is-list > .sticker-head,#wrap-rhyme.is-list > .sticker-head{grid-column:1 / -1}
+  #wrap-story.is-list > .today-box,#wrap-poem.is-list > .today-box,#wrap-rhyme.is-list > .today-box{grid-column:1 / -1;margin-bottom:2px}
+  #wrap-story.is-list .today-strip,#wrap-poem.is-list .today-strip,#wrap-rhyme.is-list .today-strip{gap:8px;margin-bottom:8px}
+  #wrap-story.is-list .today-chip,#wrap-poem.is-list .today-chip,#wrap-rhyme.is-list .today-chip{padding:6px 4px 5px;border-radius:16px}
+  #wrap-story.is-list .today-chip .tc-art,#wrap-poem.is-list .today-chip .tc-art,#wrap-rhyme.is-list .today-chip .tc-art{width:38px;height:38px}
+  #wrap-story.is-list .today-chip .tc-art svg,#wrap-poem.is-list .today-chip .tc-art svg,#wrap-rhyme.is-list .today-chip .tc-art svg{width:28px;height:28px}
+  #wrap-story.is-list .today-chip .tc-name,#wrap-poem.is-list .today-chip .tc-name,#wrap-rhyme.is-list .today-chip .tc-name{font-size:11.5px}
   #wrap-story.is-list > .learn-card,#wrap-poem.is-list > .learn-card,#wrap-rhyme.is-list > .learn-card{margin-bottom:0}
   .hanzi-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
   .hanzi-cell{padding:5px 2px 4px;border-radius:14px}
@@ -2267,6 +2285,28 @@ function dailyPick(){
   const min = Math.min(...scored.map(x=>x.w));
   const pool = scored.filter(x=>x.w<=min+.001);
   return pool[h%pool.length].g;
+}
+// 池子大了不能天天只听那几个：按日期固定挑三个，优先没听过的，第二天自己换一批
+function todayPicks(pool, kind){
+  const day = S.today.date || '';
+  let h = 13;
+  for(let i=0;i<day.length;i++) h = (h*131 + day.charCodeAt(i))>>>0;
+  for(let i=0;i<kind.length;i++) h = (h*37 + kind.charCodeAt(i))>>>0;
+  const seen = S.learned[kind] || [];
+  const fresh = pool.filter(x=>!seen.includes(x.id));
+  const base = fresh.length >= 3 ? fresh : pool;
+  if(base.length < 2) return [];
+  const from = h % base.length;
+  return base.slice(from).concat(base.slice(0, from)).slice(0, 3);
+}
+function todayBox(kind, list, cvar, verb){
+  const tp = todayPicks(list, kind);
+  if(tp.length < 2) return '';
+  const seen = S.learned[kind] || [];
+  return '<div class="today-box"><div class="today-label">'+icon('star',16)+'今天'+verb+'这 '+tp.length+' 个，明天换一批</div><div class="today-strip">'+
+    tp.map(x=>'<button class="today-chip" type="button" data-'+kind+'="'+x.id+'" style="--c:var('+cvar+');--cd:var('+cvar+'-d)">'+
+      '<span class="tc-art">'+ART[x.cover]()+'</span><span class="tc-name">'+esc(x.title)+'</span>'+
+      '<span class="tc-seen">'+(seen.includes(x.id)?'听过':'没听过')+'</span></button>').join('')+'</div></div>';
 }
 function renderHome(){
   const squares = GAMES.filter(g=>g.type==='game');
@@ -3979,6 +4019,7 @@ function renderStoryList(){
   const list = ageList(STORIES,'story');
   $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，跟着画面听'+randBtn('story')+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
+    todayBox('story', list, '--grass', '听')+
     list.map(st=>'<button class="learn-card" type="button" data-story="'+st.id+'" style="--c:var(--grass);--cd:var(--grass-d)">'+
       (S.learned.story.includes(st.id)?'<span class="learn-badge">已学</span>':'')+
       '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+st.title+'</b><i>'+st.pages.length+' 页 · '+(st.quiz2?'听完答两题':'听完答一题')+(isHard('story',st.id)?' · 进阶':'')+'</i></span>'+
@@ -4556,6 +4597,7 @@ function renderPoemList(){
       chip('shi','诗',ageList(POEMS.filter(p=>p.kind!=='ci'),'poem').length)+
       chip('ci','词',ageList(POEMS.filter(p=>p.kind==='ci'),'poem').length)+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
+    todayBox('poem', list, '--sky', '听')+
     list.map(p=>'<button class="learn-card" type="button" data-poem="'+p.id+'" style="--c:var(--sky);--cd:var(--sky-d)">'+
       (S.learned.poem.includes(p.id)?'<span class="learn-badge">已学</span>':'')+
       '<span class="lc-art">'+ART[p.cover]()+'</span><span class="lc-txt"><b>'+esc(p.title)+(p.kind==='ci'?'<span class="poem-tag">词</span>':'')+'</b><i>'+esc(p.author)+' · 听一遍 + 讲背景'+(isHard('poem',p.id)?' · 进阶':'')+'</i></span>'+
@@ -4871,6 +4913,7 @@ function renderRhymeList(){
   const list = ageList(RHYMES,'rhyme');
   $('#wrap-rhyme').innerHTML = '<div class="sticker-head">'+icon('music',22)+'选一首儿歌，跟着亮词唱'+randBtn('rhyme')+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
+    todayBox('rhyme', list, '--pink', '唱')+
     list.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--pink);--cd:var(--pink-d)">'+
       (S.learned.rhyme.includes(r.id)?'<span class="learn-badge">已学</span>':'')+
       '<span class="lc-art">'+ART[r.cover]()+'</span><span class="lc-txt"><b>'+r.title+'</b><i>'+r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':'')+'</i></span>'+

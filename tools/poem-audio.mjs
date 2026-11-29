@@ -41,6 +41,13 @@ for(const m of talk.matchAll(/([a-zA-Z0-9_]+):\['([^']*)','([^']*)'\]/g)){
   add(`x_${m[1]}`, m[2] + m[3], '-12%');
 }
 
-fs.writeFileSync(path.join(ROOT, '_manifest.json'), JSON.stringify(todo, null, 1), 'utf8');
-console.log('待合成:', todo.length, '（0-报题目:', todo.filter(x => /_0$/.test(x.key)).length,
+// 和 audio-manifest.mjs 串着跑，所以往 _manifest.json 里追加而不是覆盖
+let out = todo;
+try{
+  const prev = JSON.parse(fs.readFileSync(path.join(ROOT, '_manifest.json'), 'utf8'));
+  const seen = new Set(todo.map(x => x.key));
+  out = todo.concat(prev.filter(x => !seen.has(x.key) && !fs.existsSync(path.join(ROOT, 'audio', x.key + '.mp3'))));
+}catch(e){}
+fs.writeFileSync(path.join(ROOT, '_manifest.json'), JSON.stringify(out, null, 1), 'utf8');
+console.log('待合成:', out.length, '（本次新增', todo.length, '| 0-报题目:', todo.filter(x => /_0$/.test(x.key)).length,
   '讲解:', todo.filter(x => x.key.startsWith('x_')).length, '词正文:', todo.filter(x => /^p_ci_/.test(x.key) && !/_0$/.test(x.key)).length, '）');
