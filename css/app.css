@@ -245,9 +245,9 @@ svg{display:block}
   align-items:center;justify-content:center;gap:5px;transition:transform .08s,border-bottom-width .08s}
 .num-btn:active{transform:translateY(5px);border-bottom-width:4px}
 .num-btn b{font-size:28px;font-weight:900;line-height:1}
-.num-btn .dots{display:flex;justify-content:center;align-items:center;gap:4px}
-.num-btn .dot-g{display:grid;grid-template-columns:repeat(3,8px);grid-template-rows:repeat(3,8px);gap:2px}
-.num-btn .dot-g i{width:8px;height:8px;border-radius:50%;background:var(--ink)}
+.num-btn .dots{display:flex;justify-content:center;align-items:center;gap:11px}
+.num-btn .dot-g{display:grid;grid-template-columns:repeat(3,7px);grid-template-rows:repeat(3,7px);gap:2px}
+.num-btn .dot-g i{width:7px;height:7px;border-radius:50%;background:var(--ink)}
 .num-btn .dot-g i.o{visibility:hidden}
 .num-btn.correct{background:var(--success);border-bottom-color:#2A8500;animation:happyBounce .65s}
 .num-btn.wrong{animation:wiggle .45s}
@@ -772,7 +772,7 @@ svg{display:block}
   .num-row{grid-template-columns:repeat(10,1fr);gap:6px}
   .num-btn{min-height:52px;border-radius:14px;border-width:3px;border-bottom-width:6px}
   .num-btn b{font-size:19px}
-  .num-btn .dots{gap:3px}
+  .num-btn .dots{gap:10px}
   .num-btn .dot-g{grid-template-columns:repeat(3,5px);grid-template-rows:repeat(3,5px);gap:1px}
   .num-btn .dot-g i{width:5px;height:5px}
   .shape-board{height:min(132px,36vh);min-height:96px;border-radius:20px}
