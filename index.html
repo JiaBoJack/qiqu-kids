@@ -587,15 +587,24 @@ svg{display:block}
 .hz-stages{display:flex;align-items:stretch;justify-content:center;gap:5px}
 .hz-stage{flex:1;min-width:0;max-width:116px;border-radius:20px;border:3.5px solid var(--ink);background:var(--paper);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 4px 7px;
-  transition:transform .25s,background .25s,box-shadow .25s}
+  transition:transform .5s cubic-bezier(.34,1.4,.64,1),background .5s,box-shadow .5s,border-color .5s,opacity .5s}
 .hz-stage svg{width:60px;height:60px}
 .hz-stage .cap{font-size:11.5px;font-weight:900;color:var(--ink-soft)}
 .hz-stage.old{background:#F6EBD6;border-color:#C9A87C}
-.hz-stage.now{background:var(--sunny);transform:scale(1.05);box-shadow:0 5px 0 var(--sunny-d)}
+.hz-stage.now{background:var(--sunny);transform:scale(1.06);box-shadow:0 5px 0 var(--sunny-d)}
 .hz-stage.now .cap{color:var(--ink)}
+.hz-stage:not(.now){opacity:.66}
 .hz-stage .big{font-size:46px;font-weight:900;line-height:1.2}
+/* 变一变：古文字先落到最后一格，再慢慢化成现在的字，不是三格来回跳 */
+.hz-morph{position:relative;display:flex;align-items:center;justify-content:center;width:100%}
+.hz-morph .g-anc{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);opacity:0;pointer-events:none;
+  transition:opacity .9s ease,transform .9s ease}
+.hz-morph .big{transition:opacity .9s ease,transform .9s cubic-bezier(.3,1.45,.5,1)}
+.hz-stage.morph-a .g-anc{opacity:1;transform:translate(-50%,-50%) scale(1.1)}
+.hz-stage.morph-a .big{opacity:0;transform:scale(.28)}
 .hz-stage:active{transform:scale(.96)}
-.hz-arrow{flex:none;align-self:center;font-size:19px;font-weight:900;color:var(--ink-soft)}
+.hz-arrow{flex:none;align-self:center;font-size:19px;font-weight:900;color:var(--ink-soft);transition:transform .5s,color .5s}
+.hz-arrow.lit{transform:translateX(3px);color:var(--ink)}
 .hz-mean{text-align:center;font-size:15.5px;font-weight:900;color:var(--ink-soft);line-height:1.5}
 .hz-word-row{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
 .hz-word{border-radius:999px;border:3px solid var(--ink);border-bottom-width:6px;border-bottom-color:var(--sand);
@@ -1532,34 +1541,43 @@ function puzzlePieceArt(kind, part, n){
   return svgWrap(pic.art, (c*s)+' '+(r*s)+' '+s+' '+s);
 }
 const GST = 'fill="none" stroke="#8A5A33" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"';
+// 古文字一律按"和现在的字同一副骨架"来画：笔画用 gp/gc/gr，点是实心小圆 gd
+const gp=(d,w)=>'<path d="'+d+'" '+GST+(w?' stroke-width="'+w+'"':'')+'/>';
+const gc=(x,y,r,w)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" '+GST+(w?' stroke-width="'+w+'"':'')+'/>';
+const gr=(x,y,w,h,r)=>'<rect x="'+x+'" y="'+y+'" width="'+w+'" height="'+h+'" rx="'+r+'" '+GST+'/>';
+const gd=(x,y,r)=>'<circle cx="'+x+'" cy="'+y+'" r="'+(r||4.5)+'" fill="#8A5A33"/>';
 const GLYPHS = {
-  '日':'<circle cx="60" cy="60" r="34" '+GST+'/><path d="M44 60 H76" '+GST+'/>',
-  '月':'<path d="M76 16 A46 46 0 1 0 76 104 A36 36 0 1 1 76 16 Z" '+GST+'/><path d="M50 54 H68" '+GST+'/>',
-  '星':'<circle cx="60" cy="28" r="13" '+GST+'/><circle cx="34" cy="78" r="13" '+GST+'/><circle cx="86" cy="78" r="13" '+GST+'/><path d="M54 40 L40 66 M66 40 L80 66 M47 78 H73" '+GST+' stroke-width="4"/>',
-  '山':'<path d="M24 88 V52 M60 88 V22 M96 88 V52 M14 88 H106" '+GST+'/>',
-  '水':'<path d="M60 14 C50 40 72 60 60 106 M32 34 C26 52 40 62 30 84 M88 34 C94 52 80 62 90 84" '+GST+'/>',
-  '火':'<path d="M60 104 C40 84 44 58 60 18 C76 58 80 84 60 104 M34 60 L24 90 M86 60 L96 90" '+GST+'/>',
-  '木':'<path d="M60 16 V104 M60 48 L26 24 M60 48 L94 24 M60 72 L28 98 M60 72 L92 98" '+GST+'/>',
-  '花':'<path d="M60 62 V106 M60 86 L36 72 M60 86 L84 72" '+GST+'/><circle cx="60" cy="36" r="15" '+GST+'/><circle cx="36" cy="52" r="12" '+GST+'/><circle cx="84" cy="52" r="12" '+GST+'/>',
-  '鸟':'<path d="M46 26 Q66 12 80 28 Q90 44 76 58 L86 96 L58 84 L34 96 L44 58 Q30 42 46 26 Z" '+GST+'/><circle cx="68" cy="34" r="3.5" fill="#8A5A33"/>',
-  '鱼':'<path d="M60 14 Q86 40 86 62 Q86 86 60 106 Q34 86 34 62 Q34 40 60 14 Z M34 62 H86 M46 38 H74 M46 86 H74 M60 106 L44 116 M60 106 L76 116" '+GST+'/>',
-  '人':'<path d="M72 16 C60 42 46 66 28 100 M58 46 C70 60 80 78 88 100" '+GST+'/>',
-  '心':'<path d="M60 98 C26 72 22 44 42 33 C54 27 60 39 60 47 C60 39 66 27 78 33 C98 44 94 72 60 98 Z" '+GST+'/>',
-  '口':'<path d="M28 54 Q60 32 92 54 Q60 96 28 54 Z" '+GST+'/><path d="M28 54 H92" '+GST+' stroke-width="4"/><path d="M42 72 Q60 84 78 72" '+GST+' stroke-width="4"/>',
-  '目':'<path d="M18 60 Q60 24 102 60 Q60 96 18 60 Z" '+GST+'/><circle cx="60" cy="60" r="15" '+GST+' stroke-width="4"/><circle cx="60" cy="60" r="4" fill="#8A5A33"/>',
-  '耳':'<path d="M42 104 C30 74 30 42 50 28 C76 10 100 32 92 58 C86 78 68 78 62 92 C58 102 50 106 42 104 Z" '+GST+'/><path d="M58 44 C76 40 80 60 64 68" '+GST+' stroke-width="4"/>',
-  '手':'<path d="M40 62 V30 M54 62 V20 M68 62 V22 M82 62 V34 M32 62 H90 M60 62 V104" '+GST+'/><path d="M60 88 C48 98 38 100 30 94" '+GST+' stroke-width="4"/>',
-  '足':'<path d="M58 110 Q38 106 36 84 Q34 64 46 56 Q58 50 70 56 Q82 64 80 84 Q78 106 58 110 Z" '+GST+'/><circle cx="30" cy="46" r="8" '+GST+' stroke-width="4"/><circle cx="48" cy="34" r="7" '+GST+' stroke-width="4"/><circle cx="66" cy="34" r="7" '+GST+' stroke-width="4"/><circle cx="82" cy="44" r="6" '+GST+' stroke-width="4"/>',
-  '雨':'<path d="M22 48 Q60 12 98 48" '+GST+'/><path d="M22 48 H98" '+GST+'/><path d="M38 60 V84 M60 62 V94 M82 60 V84 M48 90 L44 104 M72 90 L76 104" '+GST+' stroke-width="4"/>',
-  '云':'<path d="M20 46 Q56 38 98 44" '+GST+'/><path d="M32 66 Q60 58 86 64" '+GST+'/><path d="M26 84 Q48 78 68 84 Q84 88 82 98 Q78 108 64 104" '+GST+'/>',
-  '田':'<path d="M26 26 H94 V94 H26 Z" '+GST+'/><path d="M60 26 V94 M26 60 H94" '+GST+'/>',
-  '门':'<path d="M36 104 V34 Q36 22 48 22 H56 M84 104 V34 Q84 22 72 22 H64 M24 104 H96" '+GST+'/><path d="M46 60 H54 M66 60 H74" '+GST+' stroke-width="4"/>',
-  '马':'<ellipse cx="50" cy="64" rx="30" ry="18" '+GST+'/><path d="M74 54 Q84 42 82 28 Q80 18 88 20 Q96 26 94 42 Q92 56 84 64" '+GST+'/><path d="M84 24 L78 12" '+GST+' stroke-width="4"/><path d="M30 82 V102 M46 82 V102 M64 80 V102 M78 74 V96" '+GST+' stroke-width="5"/><path d="M20 56 Q8 62 8 76" '+GST+' stroke-width="4"/><circle cx="86" cy="34" r="3.5" fill="#8A5A33"/>',
-  '羊':'<path d="M42 26 Q26 20 24 34 Q30 44 44 40 M78 26 Q94 20 96 34 Q90 44 76 40" '+GST+' stroke-width="4"/><path d="M60 24 V96 M40 44 H80 M36 62 H84 M32 82 H88" '+GST+'/>',
-  '牛':'<path d="M32 28 Q22 40 26 54 M88 28 Q98 40 94 54 M26 40 H94 M60 20 V104 M40 66 H80" '+GST+'/>',
-  '虫':'<circle cx="60" cy="26" r="13" '+GST+'/><path d="M50 16 L38 6 M70 16 L82 6" '+GST+' stroke-width="4"/><path d="M60 39 Q44 48 46 62 Q48 76 62 80 Q76 84 76 94 Q76 104 64 106" '+GST+'/><path d="M47 54 H34 M50 68 H38 M70 76 H84" '+GST+' stroke-width="4"/>',
-  '兔':'<path d="M46 44 Q40 22 44 12 Q52 20 52 40 M70 44 Q76 22 72 12 Q64 20 64 40" '+GST+'/><path d="M40 52 Q60 40 82 54 Q92 66 84 84 Q70 100 52 96 Q36 90 34 72 Q34 60 40 52 Z" '+GST+'/><circle cx="70" cy="62" r="3.5" fill="#8A5A33"/>',
-  '果':'<path d="M60 106 V40 M60 46 L32 26 M60 46 L88 26" '+GST+'/><circle cx="60" cy="70" r="18" '+GST+'/><path d="M40 66 Q60 58 80 66" '+GST+' stroke-width="4"/>'
+  '日': gr(36,22,48,76,16)+gp('M42 60 H78',4),
+  '月': gp('M56 20 Q50 54 44 78 Q40 96 28 104')+gp('M56 20 H84 V88 Q84 100 72 102',5)+gp('M54 50 H80',4)+gp('M52 74 H80',4),
+  '星': gr(40,14,40,32,12)+gp('M46 30 H74',4)+gp('M42 58 H78',4)+gp('M60 50 V92')+gp('M46 74 H74',4)+gp('M32 92 H88',4),
+  '山': gp('M60 20 V92 M26 44 V92 M94 44 V92 M14 92 H106'),
+  '水': gp('M60 18 V84 Q60 98 46 100')+gp('M36 30 Q50 44 42 58 Q34 72 24 82',5)+gp('M84 30 Q70 44 78 58 Q86 72 96 82',5),
+  '火': gp('M60 18 C52 46 42 74 28 100')+gp('M60 18 C68 46 78 74 92 100')+gp('M36 44 L24 62',4)+gp('M84 44 L96 62',4),
+  '木': gp('M60 16 V104')+gp('M22 44 H98',5)+gp('M60 62 Q42 86 24 98',5)+gp('M60 62 Q78 86 96 98',5),
+  '米': gp('M60 18 V102')+gp('M20 60 H100')+gd(36,36,5)+gd(84,36,5)+gd(36,84,5)+gd(84,84,5),
+  '井': gp('M42 18 V102 M78 18 V102 M18 42 H102 M18 78 H102'),
+  '中': gr(32,36,56,44,12)+gp('M60 14 V106',5),
+  '舟': gp('M44 20 Q30 58 26 98',5)+gp('M40 40 H84',4)+gp('M84 40 V90 Q84 100 74 102',5)+gp('M48 62 H80',4)+gp('M62 20 V82',4),
+  '大': gp('M18 44 H102')+gp('M60 16 V52')+gp('M60 46 C54 74 42 92 26 104')+gp('M60 46 C66 74 78 92 94 104'),
+  '人': gp('M72 16 C62 44 46 68 26 102')+gp('M58 44 C70 62 80 80 90 102'),
+  '小': gp('M60 20 V92 Q60 102 50 102')+gp('M40 40 Q30 56 24 70',4)+gp('M80 40 Q90 56 96 70',4),
+  '心': gp('M24 48 Q28 84 60 92 Q90 96 96 62',5)+gd(34,38,5)+gd(60,30,5)+gd(84,38,5),
+  '口': gr(28,34,64,54,16),
+  '目': gr(40,16,40,88,14)+gp('M46 45 H74',4)+gp('M46 74 H74',4),
+  '耳': gp('M26 26 H86',4)+gp('M40 30 V96')+gp('M40 48 H80',4)+gp('M40 68 H80',4)+gp('M80 30 V88',5)+gp('M30 96 H92',4),
+  '手': gp('M32 32 Q56 22 78 30',4)+gp('M40 52 H84',4)+gp('M32 72 H92',4)+gp('M60 24 V94 Q60 104 48 104'),
+  '足': gr(42,12,36,32,10)+gp('M46 28 H74',4)+gp('M60 44 V100')+gp('M38 60 H84',4)+gp('M84 60 V92',4)+gp('M34 100 H88',4),
+  '雨': gp('M20 24 H100',4)+gr(28,32,64,70,10)+gp('M60 32 V102',4)+gd(44,54)+gd(76,54)+gd(44,82)+gd(76,82),
+  '云': gp('M26 28 H94',4)+gp('M36 48 H84',4)+gp('M62 58 Q80 72 68 84 Q56 94 42 86',5)+gp('M38 96 L78 100',4),
+  '田': gr(24,24,72,72,12)+gp('M60 24 V96 M24 60 H96',5),
+  '门': gp('M34 102 V38 Q34 22 48 22 H58')+gp('M86 102 V38 Q86 22 72 22 H62')+gp('M44 62 H54',4)+gp('M66 62 H76',4),
+  '鸟': gp('M34 16 L24 30',4)+gr(34,28,52,34,10)+gd(56,44,4)+gp('M26 74 H94',4)+gp('M60 62 V94',4)+gd(82,94,5),
+  '鱼': gp('M44 16 L32 30',4)+gr(30,28,60,44,12)+gp('M60 28 V72',4)+gp('M30 50 H90',4)+gp('M34 84 H86',4)+gd(44,98,4)+gd(60,100,4)+gd(76,98,4),
+  '羊': gp('M36 26 Q26 34 30 48',4)+gp('M84 26 Q94 34 90 48',4)+gp('M28 58 H92',4)+gp('M36 78 H84',4)+gp('M60 20 V104'),
+  '牛': gp('M30 32 Q24 48 32 62',4)+gp('M90 32 Q96 48 88 62',4)+gp('M22 54 H98',4)+gp('M40 82 H80',4)+gp('M60 18 V104'),
+  '虫': gc(60,24,12,5)+gp('M52 14 L42 4',4)+gp('M68 14 L78 4',4)+gr(42,38,36,46,10)+gp('M60 32 V96',4)+gp('M36 104 L58 94',4),
+  '兔': gp('M44 30 Q38 12 46 6',4)+gp('M72 30 Q80 12 72 6',4)+gp('M40 32 L30 44',4)+gr(40,42,38,28,9)+gp('M52 70 C46 90 36 100 26 104')+gp('M70 70 C78 88 86 98 96 100')+gd(84,66,4.5),
+  '果': gr(38,14,44,40,10)+gp('M60 14 V54',4)+gp('M38 34 H82',4)+gp('M60 54 V106')+gp('M60 70 Q44 90 26 100',5)+gp('M60 70 Q76 90 94 100',5)
 };
 Object.assign(ART, {
   mountain(){ return svgWrap(
@@ -1748,6 +1766,43 @@ Object.assign(ART, {
     '<path d="M14 60 L60 20 L106 60 Z" fill="#B07B4F" '+ST+'/>'+
     '<rect x="50" y="76" width="22" height="34" rx="5" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
     '<path d="M22 110 H98" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  spread(){ return svgWrap(   // 大人张开手臂叉开腿，正好是「大」的骨架
+    '<circle cx="60" cy="26" r="14" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 40 V62" stroke="'+INK+'" stroke-width="13" stroke-linecap="round"/>'+
+    '<path d="M60 40 V62" stroke="#4361EE" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M16 50 H104" stroke="'+INK+'" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M20 50 H100" stroke="#FFD9B3" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M60 62 L30 106 M60 62 L90 106" stroke="'+INK+'" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M60 64 L32 104 M60 64 L88 104" stroke="#FF9F1C" stroke-width="7" stroke-linecap="round"/>'
+  );},
+  specks(){ return svgWrap(   // 一颗大一颗小，比出「小」
+    '<circle cx="38" cy="68" r="27" fill="#FFC53D" '+ST+'/>'+
+    '<circle cx="84" cy="52" r="13" fill="#FF9F1C" '+ST+' stroke-width="4"/>'+
+    '<circle cx="92" cy="86" r="7" fill="#FF70A6" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="32" cy="62" r="7" fill="#fff" opacity=".55"/>'
+  );},
+  grains(){ return svgWrap(   // 碗里冒出的米粒，十粒排成「米」的点和叉
+    '<path d="M20 68 Q60 86 100 68 L92 102 Q60 112 28 102 Z" fill="#FFF3D6" '+ST+'/>'+
+    '<circle cx="42" cy="46" r="7" fill="#FFC53D" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="60" cy="30" r="7" fill="#FFC53D" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="78" cy="46" r="7" fill="#FFC53D" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="50" cy="60" r="6" fill="#FF9F1C" '+ST+' stroke-width="3"/>'+
+    '<circle cx="72" cy="60" r="6" fill="#FF9F1C" '+ST+' stroke-width="3"/>'
+  );},
+  well(){ return svgWrap(   // 井栏两横两竖交叉，中间打上「井」
+    '<rect x="26" y="54" width="68" height="52" rx="10" fill="#BFD9E8" '+ST+'/>'+
+    '<path d="M30 70 Q60 78 90 70 M30 86 Q60 94 90 86" fill="none" stroke="#6FA8C9" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M36 54 V24 H84 V54" fill="none" stroke="#B07B4F" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M60 24 V42" fill="none" stroke="'+INK+'" stroke-width="4"/>'+
+    '<rect x="50" y="42" width="20" height="16" rx="4" fill="#8FD45F" '+ST+' stroke-width="3.5"/>'
+  );},
+  flag(){ return svgWrap(   // 旗杆中间一面旗，竖穿过方框，正是「中」
+    '<path d="M60 12 V108" stroke="'+INK+'" stroke-width="10" stroke-linecap="round"/>'+
+    '<rect x="26" y="36" width="68" height="44" rx="12" fill="#FF70A6" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 14 V106" stroke="#FFF3D6" stroke-width="5" stroke-linecap="round"/>'+
+    '<circle cx="42" cy="58" r="6" fill="#FFC53D" '+ST+' stroke-width="3"/>'+
+    '<circle cx="78" cy="58" r="6" fill="#4CC9F0" '+ST+' stroke-width="3"/>'
   );},
   char(ch, color){
     return svgWrap('<rect x="10" y="10" width="100" height="100" rx="26" fill="'+(color||'#FFC53D')+'" '+ST+' stroke-width="4"/>'+
@@ -4394,9 +4449,12 @@ const HANZI = [
   {id:'shui', char:'水', py:'shuǐ', mean:'河水', art:'water',    words:['喝水','水果']},
   {id:'huo',  char:'火', py:'huǒ',  mean:'火苗', art:'fire',     words:['火车','火红']},
   {id:'mu',   char:'木', py:'mù',   mean:'树木', art:'tree',     words:['木头','树木']},
-  {id:'hua',  char:'花', py:'huā',  mean:'花朵', art:'flower',   words:['开花','花园']},
-  {id:'niao', char:'鸟', py:'niǎo', mean:'小鸟', art:'bird',     words:['飞鸟','鸟儿']},
-  {id:'yu',   char:'鱼', py:'yú',   mean:'小鱼', art:'fish',     words:['金鱼','鱼儿']},
+  {id:'mi',   char:'米', py:'mǐ',   mean:'大米', art:'grains',   words:['米饭','大米']},
+  {id:'jing', char:'井', py:'jǐng', mean:'水井', art:'well',     words:['水井','井口']},
+  {id:'zhong',char:'中', py:'zhōng',mean:'中间', art:'flag',     words:['中间','水中']},
+  {id:'zhou', char:'舟', py:'zhōu', mean:'小船', art:'boat',     words:['小舟','龙舟']},
+  {id:'da',   char:'大', py:'dà',   mean:'大人', art:'spread',   words:['大人','大小']},
+  {id:'xiao', char:'小', py:'xiǎo', mean:'小小的', art:'specks', words:['小心','小宝宝']},
   {id:'ren',  char:'人', py:'rén',  mean:'人们', art:'person',   words:['大人','好人']},
   {id:'xin',  char:'心', py:'xīn',  mean:'爱心', art:'heart',    words:['开心','爱心']},
   {id:'kou',  char:'口', py:'kǒu',  mean:'嘴巴', art:'mouth',    words:['人口','出口']},
@@ -4408,7 +4466,8 @@ const HANZI = [
   {id:'yun',  char:'云', py:'yún',  mean:'白云', art:'cloud',    words:['白云','云朵']},
   {id:'tian', char:'田', py:'tián', mean:'田地', art:'paddy',    words:['水田','田野']},
   {id:'men',  char:'门', py:'mén',  mean:'大门', art:'door',     words:['门口','大门']},
-  {id:'ma',   char:'马', py:'mǎ',   mean:'小马', art:'horse',    words:['小马','马上']},
+  {id:'niao', char:'鸟', py:'niǎo', mean:'小鸟', art:'bird',     words:['飞鸟','鸟儿']},
+  {id:'yu',   char:'鱼', py:'yú',   mean:'小鱼', art:'fish',     words:['金鱼','鱼儿']},
   {id:'yang', char:'羊', py:'yáng', mean:'小羊', art:'sheep',    words:['山羊','绵羊']},
   {id:'niu',  char:'牛', py:'niú',  mean:'水牛', art:'cow',      words:['牛奶','小牛']},
   {id:'chong',char:'虫', py:'chóng',mean:'小虫', art:'worm',     words:['虫子','小虫']},
@@ -4434,7 +4493,11 @@ function renderHanziList(){
 }
 function openHanzi(id){ Hanzi.id=id; Hanzi.playing=false; $('#wrap-hanzi').classList.remove('is-list','is-quiz'); renderHanzi(); }
 function hzStage(i){
-  document.querySelectorAll('#wrap-hanzi .hz-stage').forEach((el,j)=>el.classList.toggle('now', j===i));
+  document.querySelectorAll('#wrap-hanzi .hz-stage').forEach((el,j)=>{
+    el.classList.toggle('now', j===i);
+    if(j!==i) el.classList.remove('morph-a');
+  });
+  document.querySelectorAll('#wrap-hanzi .hz-arrow').forEach((el,j)=>el.classList.toggle('lit', j<i));
 }
 function renderHanzi(){
   const h = HANZI.find(x=>x.id===Hanzi.id);
@@ -4445,7 +4508,7 @@ function renderHanzi(){
       '<span class="hz-arrow">→</span>'+
       '<button class="hz-stage old" type="button" data-hzstage="1" aria-label="古文字">'+ART.glyph(h.char)+'<span class="cap">古文字</span></button>'+
       '<span class="hz-arrow">→</span>'+
-      '<button class="hz-stage" type="button" data-hzstage="2" aria-label="现在的字"><span class="big">'+h.char+'</span><span class="cap">'+h.py+'</span></button>'+
+      '<button class="hz-stage" type="button" data-hzstage="2" aria-label="现在的字"><span class="hz-morph"><span class="g-anc">'+ART.glyph(h.char)+'</span><span class="big">'+h.char+'</span></span><span class="cap">'+h.py+'</span></button>'+
     '</div>'+
     '<div class="hz-mean">'+h.mean+' · 点上面的方块听一听</div>'+
     '<div class="hz-word-row">'+h.words.map(w=>'<button class="hz-word" type="button" data-hzword="'+w+'">'+w+'</button>').join('')+'</div>'+
@@ -4458,7 +4521,9 @@ function renderHanzi(){
     const st = e.target.closest('[data-hzstage]');
     if(st){
       AudioFX.click(); clearTimers(); Hanzi.playing=false;
-      const i = +st.dataset.hzstage; hzStage(i);
+      const i = +st.dataset.hzstage;
+      wrap.querySelectorAll('.hz-stage').forEach(el=>el.classList.remove('morph-a'));
+      hzStage(i);
       speak(i===0 ? h.mean+'的图画。'
         : i===1 ? '古人照着'+h.mean+'画的。'
         : h.char+'，'+h.mean+'。');
@@ -4474,10 +4539,14 @@ function renderHanzi(){
     if(a.dataset.action==='h-evolve'){
       if(Hanzi.playing) return;
       Hanzi.playing=true;
+      const st3 = wrap.querySelector('[data-hzstage="2"]');
       hzStage(0); speak('这是'+h.mean+'。');
-      later(()=>{ hzStage(1); speak('古人这样画。'); }, 2800);
-      later(()=>{ hzStage(2); AudioFX.success(); FX.burstAt(document.querySelector('#wrap-hanzi .hz-stage.now'),20,.9); speak('变成'+h.char+'了！'); }, 5800);
-      later(()=>{ Hanzi.playing=false; }, 8600);
+      later(()=>{ hzStage(1); speak('古人这样画。'); }, 1900);
+      // 古文字先飘到最后一格，再化开变成现在的字，中间不断
+      later(()=>{ st3.classList.add('morph-a'); }, 3600);
+      later(()=>{ st3.classList.remove('morph-a'); }, 4900);
+      later(()=>{ hzStage(2); AudioFX.success(); FX.burstAt(st3,20,.9); speak(h.char+'，'+h.words[0]+'！'); }, 5900);
+      later(()=>{ Hanzi.playing=false; }, 7600);
     }
   };
   hzStage(2);
