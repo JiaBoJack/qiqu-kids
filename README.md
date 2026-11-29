@@ -72,7 +72,8 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 比手机自带的合成音自然得多，且不涉及版权问题——它是公开服务的输出，不是别人的录音。
 
 - 故事每句、诗词每句：优先播 `audio/<key>.mp3`，文件不存在就自动退回系统 TTS，不会报错、也不会静默
-- 儿歌：**故意不放合成音**。TTS 只会"念"歌词，孩子跟着学会把调子念歪，所以 `audio/r_*.mp3` 留空，页面只有原来的钢琴跟唱（旋律是对的）。要有人唱，只能放真人演唱的 `r_<儿歌id>.mp3`——放进来才会出现「听演唱」按钮
+- 儿歌：**故意不放合成演唱**。TTS 只会"念"歌词，孩子跟着学会把调子念歪，所以 `audio/r_*.mp3` 留空。要有人唱，只能放真人演唱的 `r_<儿歌id>.mp3`——文件一进 `audio/`，「听演唱」按钮就自动出现，代码不用改
+- 内置跟唱是现场编曲不是"叮一声"（`js/sound.js` 的 `AudioFX.arrange`）：木琴（基频 + 2/3/5 倍泛音的正弦叠成）弹旋律，下面按 C/F/G 三和弦垫一层三角波（过 780Hz 低通），第 2、4 拍上叠轻拍手；和弦跟着旋律音的音级自动选。摇篮曲那几首（`CALM_RHYME`）只留旋律 + 和弦不拍手。全程 WebAudio 合成，`audio/` 零增加
 - 想换成家人自己的声音：按 `audio/README.md` 的文件名录同名 mp3 覆盖掉即可，代码不用改；删掉某个文件那一句就退回系统语音
 - 批量补音频（加内容或改文本后）：`node tools/audio-manifest.mjs` 生成 `_manifest.json`（只列 `audio/` 里还缺的），
   临时装一次依赖 `python -m pip install --target=_pkgs edge-tts imageio-ffmpeg`，跑 `python tools/gen-audio.py`，

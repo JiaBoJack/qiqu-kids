@@ -308,6 +308,8 @@ const RHYMES = [
    ]}
 ];
 const Rhyme = {id:null, playing:false};
+// 哄睡和慢歌不加拍手，一拍手就不是摇篮曲了
+const CALM_RHYME = ['lullaby','yueliangzou','shuijiao','stars','shuxing','songbie'];
 function renderRhymeList(){
   go('rhyme');
   $('#wrap-rhyme').classList.remove('is-quiz');
@@ -346,6 +348,7 @@ function probeSong(id){
 }
 function stopRhyme(){
   clearTimers(); Rhyme.playing=false;
+  AudioFX.endSong();
   if(songEl){ try{ songEl.pause(); }catch(e){} }
   document.querySelectorAll('#wrap-rhyme .rhyme-line').forEach(el=>el.classList.remove('on','done'));
   const b = $('#wrap-rhyme [data-action="r-play"]');
@@ -394,17 +397,13 @@ function renderRhyme(){
       if(Rhyme.playing){ stopRhyme(); return; }
       Rhyme.playing=true;
       a.innerHTML = icon('soundOff',20)+'停止';
-      const beat=480; let t=140;
-      r.lines.forEach((ln,li)=>{
-        later(()=>highlightRhyme(li), t);
-        ln.notes.forEach(nt=>{ later(()=>AudioFX.piano(nt[0]), t); t += nt[1]*beat; });
-        t += 280;
-      });
+      const plan = AudioFX.arrange(r.lines, {calm: CALM_RHYME.includes(r.id)});
+      plan.starts.forEach((s,i)=>later(()=>highlightRhyme(i), Math.round(s*1000)+140));
       later(()=>{
         stopRhyme();
         markLearned('rhyme',Rhyme.id);
         completeGame('rhyme', Rhyme.id);
-      }, t+300);
+      }, Math.round(plan.total*1000)+440);
     }
   };
   speak(r.title+'。点播放。');
