@@ -219,6 +219,92 @@ const RHYMES = [
      {text:'飞到东来飞到西', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.D,2]]},
      {text:'落在花心歇一歇', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
      {text:'飞呀飞呀真欢喜', notes:[[N.C5,1],[N.C5,1],[N.A,1],[N.A,1],[N.G,1],[N.E,1],[N.C,2]]}
+   ]},
+  {id:'jingle', title:'铃儿响叮当', cover:'gift',
+   scene:sceneSVG('night',[{k:'star',x:40,y:12,w:44},{k:'star',x:180,y:8,w:50},{k:'moon',x:15,y:40,w:45},{k:'house',x:110,y:55,w:100}]),
+   lines:[
+     {text:'叮叮叮', notes:[[N.C,1],[N.C,1],[N.C,2]]},
+     {text:'叮叮叮', notes:[[N.C,1],[N.C,1],[N.C,2]]},
+     {text:'铃儿响叮当', notes:[[N.C,1],[N.E,1],[N.A,1],[N.B,1],[N.C5,2]]},
+     {text:'叮叮叮', notes:[[N.C,1],[N.C,1],[N.C,2]]},
+     {text:'叮叮叮', notes:[[N.C,1],[N.C,1],[N.C,2]]},
+     {text:'铃儿响叮当', notes:[[N.C,1],[N.E,1],[N.A,1],[N.B,1],[N.C5,2]]}
+   ]},
+  {id:'bridge', title:'伦敦桥塌了', cover:'bridge',
+   scene:sceneSVG('water',[{k:'sun',x:20,y:8,w:46},{k:'bridge',x:105,y:35,w:120},{k:'boat',x:25,y:65,w:100}]),
+   lines:[
+     {text:'伦敦桥呀要塌了', notes:[[N.G,1],[N.A,1],[N.G,1],[N.F,1],[N.E,0.5],[N.F,0.5],[N.G,2]]},
+     {text:'要塌了', notes:[[N.D,1],[N.E,1],[N.F,1]]},
+     {text:'要塌了', notes:[[N.E,1],[N.F,1],[N.G,2]]},
+     {text:'伦敦桥呀要塌了', notes:[[N.G,1],[N.A,1],[N.G,1],[N.F,1],[N.E,0.5],[N.F,0.5],[N.G,2]]},
+     {text:'大家来修补', notes:[[N.D,1],[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'拉起小手呀', notes:[[N.D,1],[N.G,1],[N.E,1],[N.C,2]]}
+   ]},
+  {id:'lamb', title:'玛丽有只小羔羊', cover:'sheep',
+   scene:sceneSVG('day',[{k:'sun',x:180,y:10,w:44},{k:'sheep',x:45,y:58,w:100},{k:'sheep',x:160,y:68,w:80},{k:'grass',x:15,y:85,w:60}]),
+   lines:[
+     {text:'玛丽有只', notes:[[N.E,1],[N.D,1],[N.C,1],[N.D,1]]},
+     {text:'小羊羔', notes:[[N.E,1],[N.E,1],[N.E,2]]},
+     {text:'小羊羔呀', notes:[[N.D,1],[N.D,1],[N.D,1],[N.E,1]]},
+     {text:'咩咩咩', notes:[[N.G,1],[N.G,2]]},
+     {text:'玛丽有只', notes:[[N.E,1],[N.D,1],[N.C,1],[N.D,1]]},
+     {text:'小羊羔', notes:[[N.E,1],[N.E,1],[N.E,2]]},
+     {text:'它的毛儿雪白', notes:[[N.E,1],[N.D,1],[N.D,1],[N.E,1],[N.D,1],[N.C,2]]}
+   ]},
+  {id:'boat', title:'划小船', cover:'boat',
+   scene:sceneSVG('water',[{k:'sun',x:190,y:8,w:48},{k:'boat',x:70,y:58,w:115},{k:'duck',x:25,y:80,w:55}]),
+   lines:[
+     {text:'划呀划小船', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,2]]},
+     {text:'河水慢慢流', notes:[[N.E,1],[N.D,1],[N.E,1],[N.F,1],[N.G,2]]},
+     {text:'笑哈哈', notes:[[N.C5,0.5],[N.C5,0.5],[N.C5,0.5]]},
+     {text:'笑哈哈', notes:[[N.G,0.5],[N.G,0.5],[N.G,0.5]]},
+     {text:'笑哈哈', notes:[[N.E,0.5],[N.E,0.5],[N.E,0.5]]},
+     {text:'笑哈哈', notes:[[N.C,0.5],[N.C,0.5],[N.C,0.5]]},
+     {text:'水上真好玩', notes:[[N.G,1],[N.F,1],[N.E,1],[N.D,1],[N.C,3]]}
+   ]},
+  {id:'newyear', title:'新年好', cover:'flag',
+   scene:sceneSVG('day',[{k:'flag',x:25,y:25,w:50},{k:'gift',x:150,y:62,w:60},{k:'star',x:105,y:10,w:40}]),
+   lines:[
+     {text:'新年好呀', notes:[[N.C,1],[N.C,1],[N.G,1],[N.G,1]]},
+     {text:'新年好', notes:[[N.A,1],[N.A,1],[N.G,3]]},
+     {text:'祝贺大家', notes:[[N.F,1],[N.F,1],[N.E,1],[N.E,1]]},
+     {text:'新年好', notes:[[N.D,1],[N.D,1],[N.C,3]]},
+     {text:'我们唱歌', notes:[[N.C,1],[N.C,1],[N.G,1],[N.G,1]]},
+     {text:'我们跳舞', notes:[[N.A,1],[N.A,1],[N.G,3]]},
+     {text:'祝贺大家', notes:[[N.F,1],[N.F,1],[N.E,1],[N.E,1]]},
+     {text:'新年好', notes:[[N.D,1],[N.D,1],[N.C,3]]}
+   ]},
+  {id:'songbie', title:'送别', cover:'tree',
+   scene:sceneSVG('day',[{k:'mountain',x:130,y:25,w:120},{k:'tree',x:35,y:48,w:85},{k:'goose',x:30,y:82,w:50}]),
+   lines:[
+     {text:'长亭外', notes:[[N.E,1],[N.G,1],[N.A,2]]},
+     {text:'古道边', notes:[[N.C5,2],[N.G,1],[N.A,2]]},
+     {text:'芳草碧连天呀', notes:[[N.E,1],[N.D,2],[N.C,1],[N.D,1],[N.E,1],[N.G,1],[N.C,3]]},
+     {text:'山外山', notes:[[N.C5,2],[N.G,1],[N.A,2]]},
+     {text:'夕阳红', notes:[[N.E,1],[N.D,2],[N.C,1]]},
+     {text:'朋友再见啦', notes:[[N.C,1],[N.D,1],[N.E,1],[N.G,1],[N.C,3]]}
+   ]},
+  {id:'shuijiao', title:'睡吧睡吧', cover:'moon',
+   scene:sceneSVG('night',[{k:'moon',x:30,y:12,w:50},{k:'star',x:160,y:15,w:42},{k:'bed',x:85,y:58,w:95}]),
+   lines:[
+     {text:'睡吧睡吧', notes:[[N.C,1],[N.D,1],[N.E,1],[N.C,1]]},
+     {text:'睡吧睡吧', notes:[[N.C,1],[N.D,1],[N.E,1],[N.C,1]]},
+     {text:'钟声敲', notes:[[N.E,1],[N.F,1],[N.G,2]]},
+     {text:'钟声敲', notes:[[N.E,1],[N.F,1],[N.G,2]]},
+     {text:'叮叮当叮叮当', notes:[[N.G,1],[N.A,1],[N.G,1],[N.F,1],[N.E,1],[N.C,1]]},
+     {text:'快起床呀快起床', notes:[[N.G,1],[N.A,1],[N.G,1],[N.F,1],[N.E,1],[N.C,1]]},
+     {text:'天大亮', notes:[[N.C,1],[N.G,1],[N.C,2]]},
+     {text:'天大亮', notes:[[N.C,1],[N.G,1],[N.C,2]]}
+   ]},
+  {id:'maibao', title:'卖报歌', cover:'person',
+   scene:sceneSVG('day',[{k:'sun',x:20,y:10,w:45},{k:'person',x:90,y:52,w:70},{k:'hills',x:155,y:68,w:120}]),
+   lines:[
+     {text:'啦啦啦 啦啦啦', notes:[[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,2]]},
+     {text:'我是小小歌唱家', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.G,2]]},
+     {text:'拍拍小手跺脚呀', notes:[[N.G,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.E,1],[N.D,1]]},
+     {text:'啦啦啦 啦啦啦', notes:[[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,2]]},
+     {text:'我是小小歌唱家', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.G,2]]},
+     {text:'大家一起笑哈哈', notes:[[N.G,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.G,2]]}
    ]}
 ];
 const Rhyme = {id:null, playing:false};

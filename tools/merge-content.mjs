@@ -19,7 +19,13 @@ const edit = decl => {
 const report = {poem:0, story:0, rhyme:0, talk:0, hard:0, skip:0, err:[]};
 
 const NOTE = {C:'N.C', D:'N.D', E:'N.E', F:'N.F', G:'N.G', A:'N.A', B:'N.B', C5:'N.C5', G3:'N.G3', A3:'N.A3', B3:'N.B3'};
-const has = id => new RegExp("\\{id:'" + id + "'").test(s);
+// id 只要在同一个数组里唯一就行（音频键带 s_/p_/r_ 前缀，跨类别不会撞）
+const blockOf = name => {
+  const a = s.indexOf('const ' + name + ' = [');
+  if(a < 0){ report.err.push('找不到数组：' + name); return ''; }
+  return s.slice(a, s.indexOf('\n];', a));
+};
+const has = (name, id) => new RegExp("\\{id:'" + id + "'").test(blockOf(name));
 const q = v => {
   const t = String(v);
   if(/['\\\n\r]/.test(t)) report.err.push('文本里有非法字符: ' + t.slice(0, 24));
@@ -89,7 +95,7 @@ const P = await load('poems');
 if(P && P.NEW_POEMS){
   const rows = [], talks = [], hard = [];
   for(const p of P.NEW_POEMS){
-    if(has(p.id)){ report.skip++; continue; }
+    if(has('POEMS', p.id)){ report.skip++; continue; }
     rows.push("{id:" + q(p.id) + "," + (p.kind === 'ci' ? " kind:'ci'," : '') +
       " title:" + q(p.title) + ", author:" + q(p.author) + ", cover:" + q(p.cover) +
       ",\n   lines:[" + p.lines.map(q).join(',') + "],\n   scene:" + scene(p.scene) +
@@ -108,7 +114,7 @@ const S = await load('stories');
 if(S && S.NEW_STORIES){
   const rows = [], hard = [];
   for(const st of S.NEW_STORIES){
-    if(has(st.id)){ report.skip++; continue; }
+    if(has('STORIES', st.id)){ report.skip++; continue; }
     rows.push("{id:" + q(st.id) + ", title:" + q(st.title) + ", cover:" + q(st.cover) + ",\n   pages:[\n" +
       st.pages.map(pg => "     {scene:" + scene(pg.scene) + ", text:" + q(pg.text) + "}").join(',\n') +
       "],\n   " + quiz('quiz', st.quiz) + ",\n   " + quiz('quiz2', st.quiz2) + "}");
@@ -123,7 +129,7 @@ const R = await load('rhymes');
 if(R && R.NEW_RHYMES){
   const rows = [], hard = [];
   for(const r of R.NEW_RHYMES){
-    if(has(r.id)){ report.skip++; continue; }
+    if(has('RHYMES', r.id)){ report.skip++; continue; }
     rows.push("{id:" + q(r.id) + ", title:" + q(r.title) + ", cover:" + q(r.cover) + ",\n   scene:" + scene(r.scene) + ",\n   lines:[\n" +
       r.lines.map(l => "     {text:" + q(l.text) + ", notes:" + notes(l.notes) + "}").join(',\n') +
       "\n   ]}");

@@ -755,11 +755,14 @@ function artInner(k){
   return s.replace(/^<svg[^>]*>/,'').replace(/<\/svg>\s*$/,'');
 }
 function sceneSVG(kind, items){
+  // 画面里自己摆了太阳/月亮的，就把背景自带的那颗去掉，不然天上会同时出现两个
+  const own = items.some(it => it.k === 'sun' || it.k === 'moon');
+  const disc = (cx, cy, r, fill) => own ? '' : '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="' + fill + '"/>';
   let bg='';
-  if(kind==='day') bg='<rect width="300" height="170" fill="#BDE7FF"/><circle cx="262" cy="30" r="18" fill="#FFC53D"/><rect y="122" width="300" height="48" fill="#8FD45F"/><rect y="146" width="300" height="24" fill="#6BCB3D"/>';
-  if(kind==='night') bg='<rect width="300" height="170" fill="#2B2A5E"/><circle cx="252" cy="34" r="17" fill="#FFE9A8"/><circle cx="60" cy="30" r="2.5" fill="#fff"/><circle cx="120" cy="52" r="2" fill="#fff"/><circle cx="180" cy="24" r="2.5" fill="#fff"/><circle cx="40" cy="70" r="2" fill="#fff"/><rect y="132" width="300" height="38" fill="#3A3A6E"/>';
-  if(kind==='water') bg='<rect width="300" height="170" fill="#BDE7FF"/><circle cx="262" cy="28" r="16" fill="#FFC53D"/><rect y="104" width="300" height="66" fill="#4CC9F0"/><path d="M0 112 Q30 106 60 112 T120 112 T180 112 T240 112 T300 112" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/><path d="M0 140 Q30 134 60 140 T120 140 T180 140 T240 140 T300 140" fill="none" stroke="#fff" stroke-width="4" opacity=".4"/>';
-  if(kind==='field') bg='<rect width="300" height="170" fill="#BDE7FF"/><circle cx="262" cy="28" r="18" fill="#FFC53D"/><rect y="104" width="300" height="66" fill="#C98A4B"/><path d="M0 122 L300 122 M0 142 L300 142 M0 160 L300 160" stroke="#A96F35" stroke-width="4"/><path d="M30 118 L30 108 M70 118 L70 108 M110 118 L110 108 M150 118 L150 108 M190 118 L190 108 M230 118 L230 108 M270 118 L270 108" stroke="#6BCB3D" stroke-width="5" stroke-linecap="round"/>';
+  if(kind==='day') bg='<rect width="300" height="170" fill="#BDE7FF"/>'+disc(262,30,18,'#FFC53D')+'<rect y="122" width="300" height="48" fill="#8FD45F"/><rect y="146" width="300" height="24" fill="#6BCB3D"/>';
+  if(kind==='night') bg='<rect width="300" height="170" fill="#2B2A5E"/>'+disc(252,34,17,'#FFE9A8')+'<circle cx="60" cy="30" r="2.5" fill="#fff"/><circle cx="120" cy="52" r="2" fill="#fff"/><circle cx="180" cy="24" r="2.5" fill="#fff"/><circle cx="40" cy="70" r="2" fill="#fff"/><rect y="132" width="300" height="38" fill="#3A3A6E"/>';
+  if(kind==='water') bg='<rect width="300" height="170" fill="#BDE7FF"/>'+disc(262,28,16,'#FFC53D')+'<rect y="104" width="300" height="66" fill="#4CC9F0"/><path d="M0 112 Q30 106 60 112 T120 112 T180 112 T240 112 T300 112" fill="none" stroke="#fff" stroke-width="4" opacity=".6"/><path d="M0 140 Q30 134 60 140 T120 140 T180 140 T240 140 T300 140" fill="none" stroke="#fff" stroke-width="4" opacity=".4"/>';
+  if(kind==='field') bg='<rect width="300" height="170" fill="#BDE7FF"/>'+disc(262,28,18,'#FFC53D')+'<rect y="104" width="300" height="66" fill="#C98A4B"/><path d="M0 122 L300 122 M0 142 L300 142 M0 160 L300 160" stroke="#A96F35" stroke-width="4"/><path d="M30 118 L30 108 M70 118 L70 108 M110 118 L110 108 M150 118 L150 108 M190 118 L190 108 M230 118 L230 108 M270 118 L270 108" stroke="#6BCB3D" stroke-width="5" stroke-linecap="round"/>';
   return '<svg viewBox="0 0 300 170" aria-hidden="true" focusable="false">'+bg+
     items.map(it=>'<svg x="'+it.x+'" y="'+it.y+'" width="'+(it.w||70)+'" height="'+(it.w||70)+'" viewBox="0 0 120 120">'+artInner(it.k)+'</svg>').join('')+
     '</svg>';
