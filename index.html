@@ -1929,6 +1929,16 @@ function speakTts(text){
 // 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够
 function sayMs(text){ return Math.round(700 + text.length*260); }
 function sayNext(next, text, min){ later(next, Math.max(min||0, sayMs(text))); }
+// 答对以后不只夸一句，要把"为什么对"写在气泡上，孩子听得见也看得见（语音由调用方负责，别念两遍）
+function teach(text){
+  const b = document.querySelector('#wrap-'+(Round.game||'')+' .prompt-bubble');
+  if(b) b.textContent = text;
+  return text;
+}
+const CN_NUM = ['零','一','二','三','四','五','六','七','八','九','十'];
+function cnNum(n){ return n<=10 ? CN_NUM[n] : String(n); }
+// 数字念成中文，气泡里仍写阿拉伯数字
+function speakCn(text){ speak(text.replace(/\d+/g, m=>cnNum(+m))); }
 function stopVoice(){
   if(voiceEl){ try{ voiceEl.pause(); }catch(e){} }
   if(songEl){ try{ songEl.pause(); }catch(e){} }
@@ -2134,37 +2144,37 @@ let welcomed = false;
 /* ================= 回合制游戏框架 ================= */
 const Round = { game:null, i:0, total:5, data:null, locked:false, attempts:0 };
 const ANIMALS = [
-  {key:'cat', name:'小猫', sound:'cat'},
-  {key:'dog', name:'小狗', sound:'dog'},
-  {key:'duck',name:'小鸭', sound:'duck'},
-  {key:'cow', name:'奶牛', sound:'cow'},
-  {key:'frog',name:'青蛙', sound:'frog'},
-  {key:'lion',name:'狮子', sound:'lion'},
-  {key:'bear',name:'小熊', sound:'bear'},
-  {key:'rabbit',name:'小兔', sound:'rabbit'},
-  {key:'tiger',name:'老虎', sound:'tiger'},
-  {key:'bird',name:'小鸟', sound:'bird'},
-  {key:'goose',name:'大白鹅', sound:'goose'},
-  {key:'fish',name:'小鱼', sound:'fish'}
+  {key:'cat', name:'小猫', sound:'cat', fact:'喵喵叫，最爱吃小鱼。'},
+  {key:'dog', name:'小狗', sound:'dog', fact:'汪汪叫，骨头是它的最爱。'},
+  {key:'duck',name:'小鸭', sound:'duck', fact:'嘎嘎叫，走路摇摇摆摆，会游泳。'},
+  {key:'cow', name:'奶牛', sound:'cow', fact:'哞哞叫，给我们送来牛奶。'},
+  {key:'frog',name:'青蛙', sound:'frog', fact:'呱呱叫，一跳好远，专吃害虫。'},
+  {key:'lion',name:'狮子', sound:'lion', fact:'脖子上有一圈长长的鬃毛。'},
+  {key:'bear',name:'小熊', sound:'bear', fact:'最爱吃蜂蜜，走路慢吞吞。'},
+  {key:'rabbit',name:'小兔', sound:'rabbit', fact:'耳朵长长的，爱吃胡萝卜。'},
+  {key:'tiger',name:'老虎', sound:'tiger', fact:'身上有一条条黑花纹，跑得飞快。'},
+  {key:'bird',name:'小鸟', sound:'bird', fact:'会飞会唱歌，爱吃小虫。'},
+  {key:'goose',name:'大白鹅', sound:'goose', fact:'脖子长长的，水上游得稳，还会看家。'},
+  {key:'fish',name:'小鱼', sound:'fish', fact:'住在水里，用尾巴游来游去。'}
 ];
 const COLORS = [
-  {key:'red',   name:'红色', hex:'#FF6B6B'},
-  {key:'orange',name:'橙色', hex:'#FF9F1C'},
-  {key:'yellow',name:'黄色', hex:'#FFC53D'},
-  {key:'green', name:'绿色', hex:'#6BCB3D'},
-  {key:'blue',  name:'蓝色', hex:'#4CC9F0'},
-  {key:'purple',name:'紫色', hex:'#9B5DE5'},
-  {key:'pink',  name:'粉色', hex:'#FF70A6'}
+  {key:'red',   name:'红色', hex:'#FF6B6B', life:'苹果和草莓都是这个颜色。'},
+  {key:'orange',name:'橙色', hex:'#FF9F1C', life:'橘子和胡萝卜都是这个颜色。'},
+  {key:'yellow',name:'黄色', hex:'#FFC53D', life:'太阳和小鸭子都是这个颜色。'},
+  {key:'green', name:'绿色', hex:'#6BCB3D', life:'小草和树叶都是这个颜色。'},
+  {key:'blue',  name:'蓝色', hex:'#4CC9F0', life:'天空和海水都是这个颜色。'},
+  {key:'purple',name:'紫色', hex:'#9B5DE5', life:'葡萄和茄子是这个颜色。'},
+  {key:'pink',  name:'粉色', hex:'#FF70A6', life:'桃花和小猪是这个颜色。'}
 ];
 // 幼儿分不清的相近色：其中一个当答案时，另一个不能同时出现在选项里，否则等于出了两个都对的答案
 const COLOR_NEAR = {red:'orange pink', orange:'red yellow', yellow:'orange', pink:'red'};
 function nearColor(a,b){ return (COLOR_NEAR[a]||'').split(' ').indexOf(b) >= 0; }
 const SHAPES = [
-  {key:'circle',  name:'圆形',   hex:'#FF6B6B'},
-  {key:'square',  name:'方形',   hex:'#4CC9F0'},
-  {key:'triangle',name:'三角形', hex:'#6BCB3D'},
-  {key:'star',    name:'星形',   hex:'#FFC53D'},
-  {key:'heart',   name:'爱心',   hex:'#FF70A6'}
+  {key:'circle',  name:'圆形',   hex:'#FF6B6B', hint:'圆圆的没有尖角，推着能滚。'},
+  {key:'square',  name:'方形',   hex:'#4CC9F0', hint:'四个角四条边，方方正正。'},
+  {key:'triangle',name:'三角形', hex:'#6BCB3D', hint:'三个角三条边，像座小山。'},
+  {key:'star',    name:'星形',   hex:'#FFC53D', hint:'五个尖尖，像天上的星星。'},
+  {key:'heart',   name:'爱心',   hex:'#FF70A6', hint:'上面两个圆，下面一个尖。'}
 ];
 const BUBBLE_SLOTS = [{x:16,y:22},{x:46,y:14},{x:76,y:22},{x:26,y:56},{x:58,y:48},{x:86,y:60},{x:38,y:82},{x:70,y:84},{x:22,y:40},{x:64,y:28}];
 
@@ -2196,11 +2206,11 @@ function countPairs(max, gap){
   return out;
 }
 const EXTRA_ITEMS = [
-  {key:'carrot', name:'胡萝卜', art:()=>ART.carrot()},
-  {key:'tree', name:'小树', art:()=>ART.tree()},
-  {key:'flower', name:'小花', art:()=>ART.flower()},
-  {key:'gift', name:'礼物', art:()=>ART.gift()},
-  {key:'balloon', name:'气球', art:()=>ART.balloon('#FF70A6')}
+  {key:'carrot', name:'胡萝卜', art:()=>ART.carrot(), fact:'橙色的，咬起来脆脆的，小兔爱吃。'},
+  {key:'tree', name:'小树', art:()=>ART.tree(), fact:'高高的，春天发芽秋天落叶。'},
+  {key:'flower', name:'小花', art:()=>ART.flower(), fact:'香香的，蝴蝶爱停在上面。'},
+  {key:'gift', name:'礼物', art:()=>ART.gift(), fact:'包着彩纸，过生日时送人。'},
+  {key:'balloon', name:'气球', art:()=>ART.balloon('#FF70A6'), fact:'一吹就鼓起来，松手就飞走。'}
 ];
 function itemArt(it){ return it.art ? it.art() : ART[it.key](); }
 // 剪影相似度是实测出来的（把每个图标压成黑块渲染 60x60，逐对算像素重合率），不是手写猜的：
@@ -2236,9 +2246,9 @@ const GAME_CFG = {
     body(r){ return '<div class="opt-grid">'+r.opts.map(o=>optHTML(o)).join('')+'</div>'; },
     onCorrect(el, r, next){
       AudioFX.animal(r.target.sound);
-      const say = r.target.name+'！'+pick(PRAISE);
-      speak(say);
       FX.burstAt(el, 30, 1.1);
+      const say = r.target.name+'！'+r.target.fact;
+      speakCn(say);
       sayNext(next, say, 1250);
     }
   },
@@ -2259,8 +2269,8 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       AudioFX.pop();
       FX.burstAt(el, 34, 1.2);
-      const say = r.target.name+'！'+pick(PRAISE);
-      speak(say);
+      const say = '这是'+r.target.name+'。'+r.target.life;
+      speakCn(say);
       el.animate([{transform:'scale(1)'},{transform:'scale(1.25)',offset:.4},{transform:'scale(1)'}],{duration:450});
       sayNext(next, say, 1100);
     }
@@ -2291,12 +2301,14 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       const slots = document.querySelectorAll('#wrap-counting .bubble-slot');
+      const gap = 520;
       slots.forEach((b,i)=>{
-        later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); }, i*330);
+        // 手点一个、口数一个，两边对上才是真的会数
+        later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); speak(CN_NUM[i+1]||String(i+1)); }, i*gap);
       });
-      const say = r.answer+'条！';
-      later(()=>{ speak(say); AudioFX.success(); }, slots.length*330+150);
-      later(next, slots.length*330+150+sayMs(say));
+      const say = '从 1 数到 '+r.answer+'，一共 '+r.answer+' 条。';
+      later(()=>{ speakCn(say); AudioFX.success(); }, slots.length*gap+150);
+      later(next, slots.length*gap+150+sayMs(say));
     }
   },
   shapes:{
@@ -2335,8 +2347,9 @@ const GAME_CFG = {
         hole.classList.add('filled');
         hole.innerHTML = ART.shape(r.target.key, r.target.hex);
         AudioFX.success(); FX.burstAt(hole, 32, 1.1);
-        const say = r.target.name+'回家啦！';
-        speak(say);
+        const say = r.target.name+'回家啦！'+r.target.hint;
+        speakCn(say);
+        el.classList.add('correct');
         sayNext(next, say, 1150);
       };
     }
@@ -2348,17 +2361,24 @@ const GAME_CFG = {
       if(small){
         pool = shuffle(SHAPES.slice(0, adapt('pattern').shapePool)).map(s=>({key:s.key, label:s.name, svg:ART.shape(s.key,s.hex)}));
         seq = [pool[0],pool[1],pool[0],pool[1]]; answer = pool[0];
-        talk = '接下来是哪个？';
       }else{
         pool = shuffle(ANIMALS).slice(0,4).map(a=>({key:a.key, label:a.name, svg:ART[a.key]()}));
         if(lv===0){ seq=[pool[0],pool[1],pool[0],pool[1]]; answer=pool[0]; }
         else if(lv===2){ seq=[pool[0],pool[1],pool[2],pool[0],pool[1],pool[2]]; answer=pool[0]; }
         else{ seq=[pool[0],pool[0],pool[1],pool[1],pool[0],pool[0]]; answer=pool[1]; }
-        talk = '接下来是哪个动物？';
       }
       const distract = shuffle(pool.filter(x=>x.key!==answer.key)).slice(0,n-1);
       const opts = shuffle([answer,...distract]).map(o=>({key:o.key, correct:o.key===answer.key, label:o.label, svg:o.svg}));
-      return {prompt:'接下来是哪一个？', speak:talk, seq, answer, opts};
+      // 把重复的那一组念出来，孩子才知道规律是什么
+      talk = '看规律：'+seq.map(x=>x.label).join('、')+'，接下来是哪个？';
+      const names = seq.map(x=>x.label);
+      // 找真正的循环单元：前两个块相等不够（AABBA A 会被看成「A」），要每一项都能对得上
+      let unit = names.length;
+      for(let u=1;u<=names.length;u++){ let ok=true; for(let i=0;i<names.length;i++){ if(names[i]!==names[i%u]){ ok=false; break; } } if(ok){ unit=u; break; } }
+      const grp = [];
+      for(let i=0;i<unit;i++){ const j = grp.findIndex(g=>g.item===names[i]); if(j<0) grp.push({item:names[i],n:1}); else grp[j].n++; }
+      const g = grp.map(x=>x.n>1 ? x.item+' '+x.n+'个' : x.item).join('、');
+      return {prompt:'接下来是哪一个？', speak:talk, seq, answer, opts, group:g};
     },
     body(r){
       return '<div class="pattern-row">'+r.seq.map(it=>'<div class="pat-slot">'+it.svg+'</div>').join('')+
@@ -2369,8 +2389,8 @@ const GAME_CFG = {
       const q = $('#patQ');
       if(q){ q.classList.remove('q'); q.classList.add('filled'); q.innerHTML = r.answer.svg; }
       AudioFX.success(); FX.burstAt(el,26,1);
-      const say = pick(PRAISE);
-      speak(say);
+      const say = '一组是「'+r.group+'」，一直这样重复，所以接下来是'+r.answer.label+'。';
+      speakCn(say);
       sayNext(next, say, 1150);
     }
   },
@@ -2386,7 +2406,7 @@ const GAME_CFG = {
         const side = answer==='left' ? '左边' : '右边', other = answer==='left' ? '右边' : '左边';
         return {mode, answer, prompt:'哪一个大？', speak:'哪边大？',
           art:ART[a.key](), left:{px:left}, right:{px:answer==='left'?smallPx:bigPx},
-          say:side+'的大，'+other+'的小！'};
+          say:'两边都是'+a.name+'，'+side+'的大，'+other+'的小，大的占的地方多！'};
       }
       const max = small ? (lv===2?4:3) : (lv===0?4:6);
       const gap = (small || lv===0) ? 2 : 1;
@@ -2398,10 +2418,10 @@ const GAME_CFG = {
         const it = pick([{k:'fish',n:'小鱼'},{k:'star',n:'星星'},{k:'flower',n:'小花'},{k:'heart',n:'爱心'}]);
         return {mode, answer, prompt:'哪边更多？', speak:'哪边多？',
           art:ART[it.k](), left:{n:L}, right:{n:R},
-          say:side+'有 '+win+' 个，'+other+'有 '+lose+' 个，'+side+'更多！'};
+          say:side+'有 '+win+' 个，'+other+'有 '+lose+' 个，'+win+' 比 '+lose+' 大，'+side+'更多！'};
       }
       return {mode, answer, prompt:'哪列火车更长？', speak:'哪列更长？',
-        left:{n:L}, right:{n:R}, say:side+'的火车有 '+win+' 节，'+other+'有 '+lose+' 节，'+side+'更长！'};
+        left:{n:L}, right:{n:R}, say:side+'的火车有 '+win+' 节，'+other+'有 '+lose+' 节，'+win+' 比 '+lose+' 多，'+side+'更长！'};
     },
     body(r){
       const card = side=>{
@@ -2417,7 +2437,7 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       AudioFX.success(); FX.burstAt(el,28,1.1);
-      speak(r.say);
+      speakCn(r.say);
       sayNext(next, r.say, 1350);
     },
     onWrong(el, r){
@@ -2460,8 +2480,8 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       el.classList.add('correct');
       AudioFX.pop(); FX.burstAt(el, 26, 1);
-      const say = r.target.name+'！'+pick(PRAISE);
-      speak(say);
+      const say = '看轮廓：和'+r.target.name+'一模一样。'+(r.target.fact||'');
+      speakCn(say);
       sayNext(next, say, 1050);
     }
   },
@@ -2496,8 +2516,8 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       AudioFX.pop(); FX.burstAt(el, 28, 1.1);
-      const say = r.color.name+'的'+r.shape.name+'！';
-      speak(say);
+      const say = r.color.name+'的'+r.shape.name+'！颜色对，形状也要对，两个都对才算。';
+      speakCn(say);
       sayNext(next, say, 1150);
     },
     onWrong(el, r){
@@ -2621,7 +2641,7 @@ function finishCustom(id, el, say){
   S.today.correct++; S.today.per[id].correct++;
   recordSkill(id, true); award(1, el); save();
   AudioFX.success(); FX.burstAt(el, 30, 1.1);
-  if(say) speak(say);
+  if(say) speakCn(say);
   later(nextRound, Math.max(1250, say ? sayMs(say) : 0));
 }
 function orderTap(btn){
@@ -2631,7 +2651,7 @@ function orderTap(btn){
   if(rank === r.order[r.step]){
     btn.classList.add('done'); AudioFX.pop(); FX.burstAt(btn, 12, .8);
     r.step++;
-    if(r.step >= r.n){ finishCustom('order', btn, '排好啦！'); }
+    if(r.step >= r.n){ finishCustom('order', btn, teach(r.descending?'从大到小排好啦，'+r.n+' 个排成一队，一个比一个小。':'从小到大排好啦，'+r.n+' 个排成一队，一个比一个大。')); }
     else speak(r.descending ? '选小一点的。' : '选大一点的。');
   }else{
     Round.attempts++;
@@ -2655,7 +2675,7 @@ function listenTap(btn){
     r.done[key] = 1; btn.classList.add('done');
     AudioFX.pop(); FX.burstAt(btn, 12, .8);
     r.step++;
-    if(r.step >= r.steps){ finishCustom('listen', btn, '全对啦！'); }
+    if(r.step >= r.steps){ finishCustom('listen', btn, teach('全对啦！先点'+r.labels[0]+'，再点'+r.labels[1]+(r.steps===3?'，最后点'+r.labels[2]:'')+'。')); }
     else speak('再点'+r.labels[r.step]+'。');
   }else{
     Round.attempts++;
@@ -2685,14 +2705,14 @@ function listenTap(btn){
 
 /* ================= 音乐琴键 ================= */
 const KEYS = [
-  {n:'do',  f:261.63, c:'#FF6B6B', cd:'#D94848', art:'cat'},
-  {n:'re',  f:293.66, c:'#FF9F1C', cd:'#D97F06', art:'dog'},
-  {n:'mi',  f:329.63, c:'#FFC53D', cd:'#D99E1B', art:'duck'},
-  {n:'fa',  f:349.23, c:'#6BCB3D', cd:'#4E9C28', art:'frog'},
-  {n:'sol', f:392.00, c:'#4CC9F0', cd:'#2BA3C9', art:'fish'},
-  {n:'la',  f:440.00, c:'#4361EE', cd:'#2F49C9', art:'cow'},
-  {n:'si',  f:493.88, c:'#9B5DE5', cd:'#7A3FC2', art:'lion'},
-  {n:'do↑', f:523.25, c:'#FF70A6', cd:'#D94E82', art:'star'}
+  {n:'do',  s:'哆',    f:261.63, c:'#FF6B6B', cd:'#D94848', art:'cat'},
+  {n:'re',  s:'来',    f:293.66, c:'#FF9F1C', cd:'#D97F06', art:'dog'},
+  {n:'mi',  s:'咪',    f:329.63, c:'#FFC53D', cd:'#D99E1B', art:'duck'},
+  {n:'fa',  s:'发',    f:349.23, c:'#6BCB3D', cd:'#4E9C28', art:'frog'},
+  {n:'sol', s:'索',    f:392.00, c:'#4CC9F0', cd:'#2BA3C9', art:'fish'},
+  {n:'la',  s:'拉',    f:440.00, c:'#4361EE', cd:'#2F49C9', art:'cow'},
+  {n:'si',  s:'西',    f:493.88, c:'#9B5DE5', cd:'#7A3FC2', art:'lion'},
+  {n:'do↑', s:'高音哆', f:523.25, c:'#FF70A6', cd:'#D94E82', art:'star'}
 ];
 const SONGS = [
   {name:'小星星', seq:[0,0,4,4,5,5,4, 3,3,2,2,1,1,0]},
@@ -2700,6 +2720,8 @@ const SONGS = [
   {name:'小蜜蜂', seq:[4,2,2, 3,1,1, 0,1,2,3,4,4,4]}
 ];
 const Music = { songMode:false, step:0, song:SONGS[0] };
+// 开始跟弹时把开头几个音念出来，孩子心里有旋律，不是在瞎点
+function songSay(){ const s=Music.song; return '《'+s.name+'》开始了，开头是 '+s.seq.slice(0,4).map(i=>KEYS[i].s).join('、')+'，跟着亮键弹。'; }
 function songPips(){
   return '<div class="song-progress" id="songProg" style="display:none">'+
     Music.song.seq.map(()=>'<i></i>').join('')+'</div>';
@@ -2739,15 +2761,22 @@ function pressKey(idx){
     FX.burstAt(el, 8, .6);
   }
   if(Music.songMode){
-    if(idx===Music.song.seq[Music.step]){
+    const want = Music.song.seq[Music.step];
+    if(idx===want){
       Music.step++;
       updateSongUI();
       if(Music.step>=Music.song.seq.length){
         Music.songMode=false;
-        later(()=>completeGame('music'), 700);
+        // 弹完不只鼓掌，把孩子刚完成的东西说清楚：曲名 + 一共多少个音
+        const nm = Music.song.name, total = Music.song.seq.length;
+        const txt = $('#musicTxt');
+        if(txt) txt.textContent = '《'+nm+'》弹完啦！'+total+' 个音全都对了。';
+        speak('《'+nm+'》弹完啦，一个音都没错，一共弹了 '+cnNum(total)+' 个音。');
+        later(()=>completeGame('music'), 1900);
       }
     }else if(el){
       el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
+      speak('按的是'+KEYS[idx].s+'，这首曲子这里要按'+KEYS[want].s+'。');
     }
   }
 }
@@ -2773,7 +2802,7 @@ $('#wrap-music').addEventListener('click', e=>{
     $('#songProg').style.display = 'flex';
     $('#musicTxt').textContent = '跟着亮键，弹《'+Music.song.name+'》。';
     updateSongUI();
-    speak('跟着亮键弹。');
+    speak(songSay());
     return;
   }
   const songBtn = e.target.closest('[data-action="song"]');
@@ -2785,7 +2814,7 @@ $('#wrap-music').addEventListener('click', e=>{
     $('#songProg').style.display = Music.songMode?'flex':'none';
     $('#musicTxt').textContent = Music.songMode?'跟着亮键，弹《'+Music.song.name+'》。':'点琴键，自由弹。';
     updateSongUI();
-    if(Music.songMode) speak('跟着亮键弹。');
+    if(Music.songMode) speak(songSay());
     return;
   }
   const key = e.target.closest('[data-key-idx]');
@@ -2860,6 +2889,7 @@ function unlockSticker(){
 
 /* ================= 记忆翻牌 ================= */
 const MEM_POOL = ['cat','dog','duck','frog','lion','cow','fish','star','bear','rabbit','goose','tiger'];
+const MEM_NAMES = {cat:'小猫',dog:'小狗',duck:'小鸭',frog:'青蛙',lion:'狮子',cow:'奶牛',fish:'小鱼',star:'星星',bear:'小熊',rabbit:'小兔',goose:'大白鹅',tiger:'老虎'};
 const Memory = {cards:[], open:[], matched:0, lock:false, pairs:0, peeking:false, left:0};
 function enterMemory(){
   go('memory');
@@ -2924,7 +2954,7 @@ function memClick(idx){
         Memory.matched++; Memory.open=[]; Memory.lock=false;
         recordSkill('memory', true); save();
         award(1, el); AudioFX.success(); FX.burstAt(el,18,1);
-        speak('配对！');
+        speak('这两张都是'+(MEM_NAMES[a.k]||a.k)+'，配成一对。');
         if(Memory.matched>=Memory.pairs) later(()=>completeGame('memory'), 800);
       }, 380);
     }else{
@@ -2965,18 +2995,18 @@ const FOODS = {
 };
 // eats = 这个动物"确实也会吃"的其它食物：它们绝不能当干扰项，否则一题里会出现两个都说得通的答案
 const FEED_PAIRS = [
-  {animal:'cat',    name:'小猫', food:'fish',    sound:'cat',    eats:['fish']},
-  {animal:'dog',    name:'小狗', food:'bone',    sound:'dog',    eats:['bone','fish']},
-  {animal:'bear',   name:'小熊', food:'honey',   sound:'bear',   eats:['honey','fish','grass','peach','corn']},
-  {animal:'rabbit', name:'小兔', food:'carrot',  sound:'rabbit', eats:['carrot','grass','peach','pumpkin','corn']},
-  {animal:'duck',   name:'小鸭', food:'fish',    sound:'duck',   eats:['fish','worm','grass','corn','bread','pumpkin']},
-  {animal:'cow',    name:'奶牛', food:'grass',   sound:'cow',    eats:['grass','corn','carrot','pumpkin']},
-  {animal:'bird',   name:'小鸟', food:'worm',    sound:'bird',   eats:['worm','fish','corn','peach','bread']},
-  {animal:'monkey', name:'小猴', food:'peach',   sound:'monkey', eats:['peach','corn','carrot','pumpkin']},
-  {animal:'horse',  name:'小马', food:'grass',   sound:'horse',  eats:['grass','carrot','pumpkin']},
-  {animal:'pig',    name:'小猪', food:'pumpkin', sound:'pig',    eats:['pumpkin','corn','carrot','grass','bread']},
-  {animal:'goose',  name:'大鹅', food:'corn',    sound:'goose',  eats:['corn','grass','carrot','pumpkin']},
-  {animal:'frog',   name:'青蛙', food:'worm',    sound:'frog',   eats:['worm']}
+  {animal:'cat',    name:'小猫', food:'fish',    sound:'cat',    eats:['fish'], why:'腥味重，它最爱。'},
+  {animal:'dog',    name:'小狗', food:'bone',    sound:'dog',    eats:['bone','fish'], why:'啃骨头能让牙齿更结实。'},
+  {animal:'bear',   name:'小熊', food:'honey',   sound:'bear',   eats:['honey','fish','grass','peach','corn'], why:'它顺着味道就能找到蜂窝。'},
+  {animal:'rabbit', name:'小兔', food:'carrot',  sound:'rabbit', eats:['carrot','grass','peach','pumpkin','corn'], why:'胡萝卜脆脆的，正好磨门牙。'},
+  {animal:'duck',   name:'小鸭', food:'fish',    sound:'duck',   eats:['fish','worm','grass','corn','bread','pumpkin'], why:'它在水里游，捉得到小鱼小虾。'},
+  {animal:'cow',    name:'奶牛', food:'grass',   sound:'cow',    eats:['grass','corn','carrot','pumpkin'], why:'吃草的牛才能挤出牛奶。'},
+  {animal:'bird',   name:'小鸟', food:'worm',    sound:'bird',   eats:['worm','fish','corn','peach','bread'], why:'虫子身上全是营养。'},
+  {animal:'monkey', name:'小猴', food:'peach',   sound:'monkey', eats:['peach','corn','carrot','pumpkin'], why:'它剥皮的本事很灵巧。'},
+  {animal:'horse',  name:'小马', food:'grass',   sound:'horse',   eats:['grass','carrot','pumpkin'], why:'马的牙适合慢慢嚼草。'},
+  {animal:'pig',    name:'小猪', food:'pumpkin', sound:'pig',    eats:['pumpkin','corn','carrot','grass','bread'], why:'南瓜又甜又软，拱起来方便。'},
+  {animal:'goose',  name:'大鹅', food:'corn',    sound:'goose',  eats:['corn','grass','carrot','pumpkin'], why:'扁扁的嘴正好夹住谷粒。'},
+  {animal:'frog',   name:'青蛙', food:'worm',    sound:'frog',   eats:['worm'], why:'舌头一翻就把虫子粘住。'}
 ];
 const Feed = {round:0, total:4, pair:null, foods:[], locked:true, sel:null};
 function enterFeed(){
@@ -3072,8 +3102,8 @@ function feedTry(key){
     if(drop) drop.classList.add('nom');
     AudioFX.animal(Feed.pair.sound);
     FX.burstAt(drop || $('#wrap-feed'), 26, 1.1);
-    const say = Feed.pair.name+'吃'+FOODS[key].name+'！';
-    speak(say);
+    const say = Feed.pair.name+'吃'+FOODS[key].name+'。'+Feed.pair.why;
+    speakCn(say);
     S.today.correct++; S.today.per.feed.correct++;
     recordSkill('feed', true); award(1, drop); save();
     later(()=>{
@@ -3084,7 +3114,7 @@ function feedTry(key){
   }else{
     recordSkill('feed', false); save();
     AudioFX.gentle();
-    speak(FOODS[key].notFood ? '气球不能吃哟。' : Feed.pair.name+'不吃这个。');
+    speak(FOODS[key].notFood ? '气球不能吃哟。' : Feed.pair.name+'不吃'+FOODS[key].name+'，再想想它爱吃什么。');
     const btn = $('#wrap-feed').querySelector('.feed-food[data-food="'+key+'"]');
     if(btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
   }
@@ -3152,8 +3182,8 @@ function puzzleClick(e){
     const grid = $('#puzzleGrid');
     if(grid) grid.classList.add('solved');
     AudioFX.success(); FX.burstAt(grid || $('#wrap-puzzle'), 34, 1.2);
-    const say = '拼好啦！';
-    speak(say);
+    const say = '拼好啦！这是'+PUZZLE_PICS[Puzzle.kind].name+'，'+Puzzle.n+' 行 '+Puzzle.n+' 列，一共 '+(Puzzle.n*Puzzle.n)+' 块。';
+    speakCn(say);
     S.today.correct++; S.today.per.puzzle.correct++;
     recordSkill('puzzle', true); award(1, grid); save();
     later(()=>{
