@@ -791,6 +791,7 @@ const ICONS = {
   moonI:'<path d="M19 14.5 A8 8 0 1 1 9.5 5 A6.5 6.5 0 0 0 19 14.5 Z" fill="none" stroke="'+INK+'" stroke-width="2.3" stroke-linejoin="round"/>',
   check:'<path d="M4.5 12.5 L9.5 17.5 L19.5 6.5" fill="none" stroke="'+INK+'" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>',
   next:'<path d="M7.5 4.5 L19 12 L7.5 19.5 Z" fill="'+INK+'" stroke="'+INK+'" stroke-width="2.2" stroke-linejoin="round"/>',
+  pause:'<rect x="6.6" y="4.5" width="3.8" height="15" rx="1.9" fill="'+INK+'"/><rect x="13.6" y="4.5" width="3.8" height="15" rx="1.9" fill="'+INK+'"/>',
   talk:'<path d="M3 5.5 H21 V15 H12.5 L8 18.8 V15 H3 Z" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linejoin="round"/><path d="M7 8.8 H17 M7 11.8 H13.5" fill="none" stroke="'+INK+'" stroke-width="2.2" stroke-linecap="round"/>'
 };
 const iconCache = new Map();

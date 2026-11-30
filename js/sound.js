@@ -238,7 +238,8 @@ function speakThen(text, key, onEnd, ms){
     try{
       if(!voiceEl) voiceEl = new Audio();
       arm(ms ? ms+140 : sayMs(text)+2600);   // 保险丝：某些 WebView 不派 ended，也不能让整个流程停在这
-      voiceEl.onloadedmetadata = ()=>{ const d = voiceEl.duration; if(isFinite(d) && d>0) arm(Math.round(d*1000)+90); };
+      // 调用方给了 ms（诗词按真实音频长度扣掉了尾巴静音）就别再拿元数据覆盖它，否则整段静音又等回去
+      voiceEl.onloadedmetadata = ()=>{ if(ms) return; const d = voiceEl.duration; if(isFinite(d) && d>0) arm(Math.round(d*1000)+90); };
       voiceEl.onended = ()=>{ fin(); };
       voiceEl.onerror = back;
       voiceEl.src = 'audio/'+key+'.mp3';
@@ -251,6 +252,7 @@ function speakThen(text, key, onEnd, ms){
   arm(sayMs(text));
 }
 function speakTts(text){
+  text = cnText(text);   // 不管调用方有没有先转，进合成引擎前都换成汉字数字
   if(window.AndroidTts){ try{ window.AndroidTts.speak(text); return; }catch(e){} }
   if(!('speechSynthesis' in window)) return;
   try{
@@ -270,13 +272,36 @@ function teach(text){
   if(b) b.textContent = text;
   return text;
 }
-const CN_NUM = ['零','一','二','三','四','五','六','七','八','九','十'];
-function cnNum(n){ return n<=10 ? CN_NUM[n] : String(n); }
-// 数字念成中文，气泡里仍写阿拉伯数字
-function speakCn(text){ speak(text.replace(/\d+/g, m=>cnNum(+m))); }
+const CN_DIG = ['零','一','二','三','四','五','六','七','八','九'];
+// 0-999 写成中文数字：合成引擎（安卓自带的那套尤其明显）碰到「3 个」这种阿拉伯数字夹汉字，
+// 会当成英文串去念，数字又短又轻，听起来就是含过去了一下；换成汉字才按中文声调念，还带上量词连读
+function cnNum(n){
+  n = Math.floor(n);
+  if(!isFinite(n) || n<0 || n>999) return String(n);
+  if(n<10) return CN_DIG[n];
+  if(n<100) return (n<20?'':CN_DIG[Math.floor(n/10)])+'十'+(n%10?CN_DIG[n%10]:'');
+  const r = n%100;
+  return CN_DIG[Math.floor(n/100)]+'百'+(r===0?'':r<10?'零'+CN_DIG[r]:(r<20?'一':CN_DIG[Math.floor(r/10)])+'十'+(r%10?CN_DIG[r%10]:''));
+}
+// 量词前面说「两」不说「二」（两个、两行、两秒）；序数「第二」、位数「十二/二百」不动
+const CN_MEAS = '个次天分秒行列块本张只条款页遍双对份碗朵辆车台级期回种样';
+function cnText(t){
+  return String(t).replace(/ *\d+ */g, m=>cnNum(+m)).replace(/二/g, (m,i,s)=>{
+    const prev = i ? s[i-1] : '', next = s[i+1] || '';
+    return (!prev || '第十百千万'.indexOf(prev)<0) && CN_MEAS.indexOf(next)>=0 ? '两' : m;
+  });
+}
+// 数字念成中文，气泡里仍写阿拉伯数字（家长看得清楚，孩子听的是音）
+function speakCn(text){ speak(cnText(text)); }
 function stopVoice(){
   if(voiceEl){ try{ voiceEl.pause(); }catch(e){} }
   if(songEl){ try{ songEl.pause(); }catch(e){} }
+}
+// 暂停要把系统语音也掐掉：只 pause 掉 mp3，合成引擎还会把这一句念完
+function hush(){
+  stopVoice();
+  try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
+  try{ if(window.AndroidTts && window.AndroidTts.cancel) window.AndroidTts.cancel(); }catch(e){}
 }
 function syncTtsRate(){
   try{ if(window.AndroidTts && window.AndroidTts.setRate) window.AndroidTts.setRate(S.age==='small' ? 0.85 : 0.95); }catch(e){}

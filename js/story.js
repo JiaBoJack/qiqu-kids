@@ -819,9 +819,10 @@ const STORIES = [
    quiz:{prompt:'小车上装的是什么？', opts:[{key:'grass', correct:true, label:'青草', svg:ART.grass()},{key:'corn', correct:false, label:'玉米', svg:ART.corn()},{key:'brick', correct:false, label:'石头', svg:ART.brick()}]},
    quiz2:{prompt:'小车为什么上了坡？', opts:[{key:'heart', correct:true, label:'一起用力', svg:ART.heart()},{key:'wind', correct:false, label:'风吹的', svg:ART.wind()},{key:'sun', correct:false, label:'太阳晒的', svg:ART.sun()}]}}
 ];
-const Story = {id:null, page:0};
+const Story = {id:null, page:0, playing:false, done:false, seq:0};
 function renderStoryList(){
   go('story');
+  Story.seq++; Story.playing=false; Story.done=false; hush();
   $('#wrap-story').classList.remove('is-quiz');
   $('#wrap-story').classList.add('is-list');
   const list = ageList(STORIES,'story');
@@ -840,19 +841,42 @@ function renderStoryList(){
   };
   speak(nm('{n}，点一个故事。'));
 }
-function openStory(id){ Story.id=id; Story.page=0; $('#wrap-story').classList.remove('is-list','is-quiz'); renderStoryPage(); }
-function renderStoryPage(){
+function openStory(id){ Story.id=id; Story.page=0; Story.done=false; Story.playing=false; $('#wrap-story').classList.remove('is-list','is-quiz'); renderStoryPage(); }
+// 大按钮跟着状态走：正在念就是暂停，停下来了就是继续，最后一章念完才变成读完啦
+function storyBtn(){
+  return Story.playing ? icon('pause',24)+'暂停'
+    : Story.done ? icon('check',24)+'读完啦'
+    : icon('next',24)+'继续';
+}
+function paintStoryBtn(){
+  const b = $('#wrap-story [data-action="s-next"]');
+  if(b) b.innerHTML = storyBtn();
+}
+// 念完一页自己接下一页：一页一页点太累，孩子的手小还老按空
+// 不给 speakThen 传估算时长，它会用音频元数据里的真实长度接力，估错也不会把句子拦腰掐断
+function storySpeak(){
   const st = STORIES.find(x=>x.id===Story.id);
   const p = st.pages[Story.page];
   const last = Story.page===st.pages.length-1;
-  const vkey = 's_'+st.id+'_'+(Story.page+1);
+  const seq = ++Story.seq;
+  Story.playing = true; Story.done = false; paintStoryBtn();
+  speakThen(p.text, 's_'+st.id+'_'+(Story.page+1), ()=>{
+    if(seq!==Story.seq) return;
+    if(last){ Story.playing = false; Story.done = true; paintStoryBtn(); return; }
+    // 翻页前那一拍还算「正在念」：这时候按钮是大按钮暂停，不然孩子会以为已经停了
+    later(()=>{ if(seq!==Story.seq) return; Story.page++; renderStoryPage(); }, 900);
+  });
+}
+function renderStoryPage(){
+  const st = STORIES.find(x=>x.id===Story.id);
+  const p = st.pages[Story.page];
   const wrap = $('#wrap-story');
   wrap.innerHTML =
     '<div class="read-scene">'+p.scene+'</div>'+
     '<div class="read-text">'+p.text+'</div>'+
     '<div class="read-dots">'+st.pages.map((_,i)=>'<i class="'+(i<=Story.page?'on':'')+'"></i>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
-      '<button class="m-btn pri-btn" type="button" data-action="s-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+(last?icon('check',24)+'读完啦':icon('next',24)+'下一页')+'</button>'+
+      '<button class="m-btn pri-btn" type="button" data-action="s-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+storyBtn()+'</button>'+
       '<div class="pri-sub">'+
         '<button class="m-btn" type="button" data-action="s-replay" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('soundOn',20)+'再听一遍</button>'+
         '<button class="m-btn" type="button" data-action="s-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换故事</button>'+
@@ -862,16 +886,19 @@ function renderStoryPage(){
     const a = e.target.closest('[data-action]');
     if(!a) return;
     AudioFX.click();
-    if(a.dataset.action==='s-replay') speak(p.text, vkey);
-    if(a.dataset.action==='s-list') renderStoryList();
+    if(a.dataset.action==='s-replay'){ storySpeak(); return; }
+    if(a.dataset.action==='s-list'){ renderStoryList(); return; }
     if(a.dataset.action==='s-next'){
-      if(last){
+      if(Story.playing){ Story.seq++; hush(); Story.playing=false; paintStoryBtn(); return; }
+      if(Story.done){
+        Story.seq++;
         const finish = ()=>{ markLearned('story',Story.id); completeGame('story', Story.id); };
         if(st.quiz2) showQuiz(wrap, st.quiz, ()=>showQuiz(wrap, st.quiz2, finish));
         else showQuiz(wrap, st.quiz, finish);
+        return;
       }
-      else{ Story.page++; renderStoryPage(); }
+      storySpeak();
     }
   };
-  speak(p.text, vkey);
+  storySpeak();
 }

@@ -46,7 +46,7 @@ $('#sceneHills').innerHTML = ART.hills();
 function renderSoundBtn(){ $('#soundBtn').innerHTML = icon(S.sound?'soundOn':'soundOff',26); }
 $('#soundBtn').addEventListener('click', ()=>{
   S.sound = !S.sound; save(); renderSoundBtn();
-  if(!S.sound){ stopVoice(); try{speechSynthesis.cancel();}catch(e){} try{window.AndroidTts&&window.AndroidTts.cancel();}catch(e){} toast('已静音'); }
+  if(!S.sound){ hush(); toast('已静音'); }
   else{ AudioFX.click(); toast('声音已开启'); }
 });
 $('#backBtn').addEventListener('click', ()=>{ AudioFX.click(); go('home'); });

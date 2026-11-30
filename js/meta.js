@@ -186,8 +186,9 @@ function showRest(){
   if(restActive) return;
   restActive = true;
   clearTimers();
-  Poem.playing = false; Rhyme.playing = false;
-  stopVoice();
+  Poem.seq++; Poem.playing=false; Story.seq++; Story.playing=false; Rhyme.playing = false;
+  hush();
+  paintPoemBtn(); paintStoryBtn();
   $('#celebrate').classList.remove('show');
   $('#rest').classList.add('show');
   speak(nm('{n}，该休息啦。'));

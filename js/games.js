@@ -165,7 +165,7 @@ const GAME_CFG = {
       const gap = 520;
       slots.forEach((b,i)=>{
         // 手点一个、口数一个，两边对上才是真的会数
-        later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); speak(CN_NUM[i+1]||String(i+1)); }, i*gap);
+        later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); speak(cnNum(i+1)); }, i*gap);
       });
       const say = '从 1 数到 '+r.answer+'，一共 '+r.answer+' 条。';
       later(()=>{ speakCn(say); AudioFX.success(); }, slots.length*gap+150);
