@@ -167,7 +167,7 @@ const GAME_CFG = {
         // 手点一个、口数一个，两边对上才是真的会数
         later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); speak(cnNum(i+1)); }, i*gap);
       });
-      const say = '从 1 数到 '+r.answer+'，一共 '+r.answer+' 条。';
+      const say = '一共 '+r.answer+' 条。';
       later(()=>{ speakCn(say); AudioFX.success(); }, slots.length*gap+150);
       later(next, slots.length*gap+150+sayMs(say));
     }
@@ -267,7 +267,7 @@ const GAME_CFG = {
         const side = answer==='left' ? '左边' : '右边', other = answer==='left' ? '右边' : '左边';
         return {mode, answer, prompt:'哪一个大？', speak:'哪边大？',
           art:ART[a.key](), left:{px:left}, right:{px:answer==='left'?smallPx:bigPx},
-          say:'两边都是'+a.name+'，'+side+'的大，'+other+'的小，大的占的地方多！'};
+          say:'两边都是'+a.name+'，'+side+'的大！'};
       }
       const max = small ? (lv===2?4:3) : (lv===0?4:6);
       const gap = (small || lv===0) ? 2 : 1;
@@ -279,10 +279,10 @@ const GAME_CFG = {
         const it = pick([{k:'fish',n:'小鱼'},{k:'star',n:'星星'},{k:'flower',n:'小花'},{k:'heart',n:'爱心'}]);
         return {mode, answer, prompt:'哪边更多？', speak:'哪边多？',
           art:ART[it.k](), left:{n:L}, right:{n:R},
-          say:side+'有 '+win+' 个，'+other+'有 '+lose+' 个，'+win+' 比 '+lose+' 大，'+side+'更多！'};
+          say:side+'有 '+win+' 个，'+other+'只有 '+lose+' 个，'+side+'更多！'};
       }
       return {mode, answer, prompt:'哪列火车更长？', speak:'哪列更长？',
-        left:{n:L}, right:{n:R}, say:side+'的火车有 '+win+' 节，'+other+'有 '+lose+' 节，'+win+' 比 '+lose+' 多，'+side+'更长！'};
+        left:{n:L}, right:{n:R}, say:side+'的火车 '+win+' 节，'+other+' '+lose+' 节，'+side+'更长！'};
     },
     body(r){
       const card = side=>{
@@ -341,7 +341,7 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       el.classList.add('correct');
       AudioFX.pop(); FX.burstAt(el, 26, 1);
-      const say = '看轮廓：和'+r.target.name+'一模一样。'+(r.target.fact||'');
+      const say = '和'+r.target.name+'一模一样。'+(r.target.fact||'');
       speakCn(say);
       sayNext(next, say, 1050);
     }
@@ -512,7 +512,7 @@ function orderTap(btn){
   if(rank === r.order[r.step]){
     btn.classList.add('done'); AudioFX.pop(); FX.burstAt(btn, 12, .8);
     r.step++;
-    if(r.step >= r.n){ finishCustom('order', btn, teach(r.descending?'从大到小排好啦，'+r.n+' 个排成一队，一个比一个小。':'从小到大排好啦，'+r.n+' 个排成一队，一个比一个大。')); }
+    if(r.step >= r.n){ finishCustom('order', btn, teach(r.descending?'排好啦，'+r.n+' 个从大到小。':'排好啦，'+r.n+' 个从小到大。')); }
     else speak(r.descending ? '选小一点的。' : '选大一点的。');
   }else{
     Round.attempts++;
@@ -603,7 +603,7 @@ const SONGS = RHYMES.map(songOf).filter(s=>s.seq.length >= 8).sort((a,b)=>a.seq.
 const Music = { songMode:false, step:0, song:SONGS[0] };
 // 开始跟弹时把开头几个音念出来，孩子心里有旋律，不是在瞎点。
 // 句子里"弹"后面必须带补语或宾语：光秃秃一个"亮键弹"，手机语音会念成 dàn
-function songSay(){ const s=Music.song; return '《'+s.name+'》开始了，开头是 '+s.seq.slice(0,4).map(i=>KEYS[i].s).join('、')+'，跟着亮起来的键，一个一个弹下去。'; }
+function songSay(){ const s=Music.song; return '《'+s.name+'》，跟着亮键弹下去。开头是 '+s.seq.slice(0,3).map(i=>KEYS[i].s).join('、')+'。'; }
 function songPips(){
   return '<div class="song-progress" id="songProg" style="display:none">'+
     Music.song.seq.map(()=>'<i></i>').join('')+'</div>';
@@ -685,7 +685,7 @@ function pressKey(idx){
         Music.songMode=false;
         // 弹完不只鼓掌，把孩子刚完成的东西说清楚：曲名 + 一共多少个音
         const nm = Music.song.name, total = Music.song.seq.length;
-        const done = '《'+nm+'》从头弹到尾啦，'+total+' 个音全都对了。';
+        const done = '《'+nm+'》弹完啦，'+total+' 个音都对！';
         const txt = $('#musicTxt');
         if(txt) txt.textContent = done;
         speakCn(done);
@@ -693,7 +693,7 @@ function pressKey(idx){
       }
     }else if(el){
       el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
-      speak('按的是'+KEYS[idx].s+'，这首曲子这里要按'+KEYS[want].s+'。');
+      speak('这是'+KEYS[idx].s+'，要按'+KEYS[want].s+'。');
     }
   }
 }
@@ -738,7 +738,7 @@ $('#wrap-music').addEventListener('click', e=>{
     autoOn = true;
     autoBtn.classList.add('on');
     $('#musicTxt').textContent = '听一遍，《'+Music.song.name+'》。亮哪个键，就弹哪个音。';
-    speak('听一遍，《'+Music.song.name+'》。亮起来的键，就是这一个音。');
+    speak('听一遍，《'+Music.song.name+'》。');
     later(()=>autoStep(0), 900);
     return;
   }
@@ -843,7 +843,7 @@ function enterMemory(){
     Memory.cards.forEach(c=>c.up=true);
     document.querySelectorAll('#wrap-memory .mcard').forEach(el=>el.classList.add('up'));
   });
-  speak('先记住它们的位置，看完点开始翻牌。');
+  speak('先记住位置。');
 }
 function memPeekTick(){
   if(!Memory.peeking) return;
@@ -1052,7 +1052,7 @@ function feedTry(key){
   }else{
     recordSkill('feed', false); save();
     AudioFX.gentle();
-    speak(FOODS[key].notFood ? '气球不能吃哟。' : Feed.pair.name+'不吃'+FOODS[key].name+'，再想想它爱吃什么。');
+    speak(FOODS[key].notFood ? '气球不能吃。' : Feed.pair.name+'不吃'+FOODS[key].name+'。');
     const btn = $('#wrap-feed').querySelector('.feed-food[data-food="'+key+'"]');
     if(btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
   }
@@ -1132,5 +1132,5 @@ function puzzleClick(e){
   }
 }
 $('#wrap-puzzle').addEventListener('click', e=>{
-  if(e.target.closest('[data-action="replay"]')){ AudioFX.click(); speak('把图画拼好，点两块换位置。'); }
+  if(e.target.closest('[data-action="replay"]')){ AudioFX.click(); speak('点两块，换位置。'); }
 });

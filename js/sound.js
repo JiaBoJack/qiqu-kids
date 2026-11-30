@@ -204,6 +204,18 @@ const AudioFX = (() => {
 let zhVoice = null;
 let voiceEl = null, songEl = null;
 const SONG_HAS = {};
+// 一句话只留一个声音：新句子进来先把上一句掐掉（朗读 mp3、系统语音、儿歌伴奏都算），
+// 同一句 0.9 秒内不重念——夸的话、气泡、结算面板会各说一遍，叠在一起孩子就听成一片
+let lastSay = '', lastSayAt = 0;
+function dupSay(text){
+  const t = String(text||'').replace(/\s+/g,'');
+  const now = Date.now();
+  const dup = !!t && t===lastSay && now-lastSayAt<900;
+  lastSay = t; lastSayAt = now;
+  return dup;
+}
+// play() 被新的 src 抢掉时抛 AbortError：那一句其实已经在播了，再退回系统语音就成了两句叠着念
+function isAbort(e){ return !!(e && e.name==='AbortError'); }
 function cacheVoices(){
   try{
     const vs = speechSynthesis.getVoices();
@@ -213,13 +225,15 @@ function cacheVoices(){
 if('speechSynthesis' in window){ cacheVoices(); speechSynthesis.onvoiceschanged = cacheVoices; }
 function speak(text, key){
   if(!S.sound) return;
+  if(dupSay(text)) return;
+  hush();
   // 真人音频优先：audio/<key>.mp3 存在就播它，加载失败自动退回系统 TTS
   if(key){
     try{
       if(!voiceEl) voiceEl = new Audio();
       voiceEl.src = 'audio/'+key+'.mp3';
       const pr = voiceEl.play();
-      if(pr && pr.catch) pr.catch(()=>{ speakTts(text); });
+      if(pr && pr.catch) pr.catch(e=>{ if(!isAbort(e)) speakTts(text); });
       return;
     }catch(e){}
   }
@@ -234,6 +248,8 @@ function speakThen(text, key, onEnd, ms){
   const back=()=>{ off(); speakTts(text); arm(sayMs(text)); };
   // 静音也要按真实朗读时长走，否则整首诗半秒一句刷完，孩子来不及看也来不及跟
   if(!S.sound){ arm(ms ? ms+140 : sayMs(text)); return; }
+  // 这里是"往下走"的接力，同一句只可能是孩子按了暂停又马上按继续，那种情况要重念而不是被拦掉
+  hush();
   if(key){
     try{
       if(!voiceEl) voiceEl = new Audio();
@@ -244,7 +260,7 @@ function speakThen(text, key, onEnd, ms){
       voiceEl.onerror = back;
       voiceEl.src = 'audio/'+key+'.mp3';
       const pr = voiceEl.play();
-      if(pr && pr.catch) pr.catch(back);
+      if(pr && pr.catch) pr.catch(e=>{ if(!isAbort(e)) back(); });
       return;
     }catch(e){}
   }
@@ -253,6 +269,8 @@ function speakThen(text, key, onEnd, ms){
 }
 function speakTts(text){
   text = cnText(text);   // 不管调用方有没有先转，进合成引擎前都换成汉字数字
+  // 系统语音不会自己去动 <audio>：正在念的 mp3 和正在唱的歌都得先停下，否则两句并一句
+  stopVoice();
   if(window.AndroidTts){ try{ window.AndroidTts.speak(text); return; }catch(e){} }
   if(!('speechSynthesis' in window)) return;
   try{
@@ -300,9 +318,13 @@ function stopVoice(){
 // 暂停要把系统语音也掐掉：只 pause 掉 mp3，合成引擎还会把这一句念完
 function hush(){
   stopVoice();
+  // 跟唱的伴奏是 WebAudio 现合成的，pause 掉 <audio> 管不着它，得单独拆
+  try{ AudioFX.endSong(); }catch(e){}
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   try{ if(window.AndroidTts && window.AndroidTts.cancel) window.AndroidTts.cancel(); }catch(e){}
 }
+// 壳子里 onPause 时 JS 马上就被冻住，得留个入口让原生先把声音收掉
+window.hush = hush;
 function syncTtsRate(){
   try{ if(window.AndroidTts && window.AndroidTts.setRate) window.AndroidTts.setRate(S.age==='small' ? 0.85 : 0.95); }catch(e){}
 }

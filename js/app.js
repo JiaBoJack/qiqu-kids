@@ -106,7 +106,8 @@ setInterval(()=>{
   if(limit>0 && S.today.seconds>=limit) showRest();
 }, 1000);
 window.addEventListener('pagehide', saveNow);
-document.addEventListener('visibilitychange', ()=>{ if(document.hidden) saveNow(); });
+// 切到后台、锁屏、下拉通知栏：声音不能还在念，壳子里 onPause 冻住 JS 之前就没人收声了
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ hush(); saveNow(); } });
 
 /* ================= 启动 ================= */
 applyTheme();

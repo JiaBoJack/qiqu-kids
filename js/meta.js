@@ -111,9 +111,9 @@ function completeGame(id, item){
   FX.burst(app.clientWidth/2, app.clientHeight*.3, 60, 1.6);
   later(()=>FX.burst(app.clientWidth*.25, app.clientHeight*.45, 30, 1.2), 350);
   later(()=>FX.burst(app.clientWidth*.75, app.clientHeight*.45, 30, 1.2), 600);
+  // 星星和贴纸说两句就够了，成就那句只写在面板上：连着三句孩子分不清哪句是哪句
   let say = nm(repeat ? '{n}又一遍，一颗星。' : (bonus?'{n}太棒了！五颗星！':'{n}太棒了！三颗星！'));
   if(st) say += '新贴纸，'+st.name+'。';
-  if(newAch.length) say += newAch[0].name+'。';
   speak(say);
   later(()=>{ const more = checkAch(); if(more.length) toast('新成就：'+more[0].name); }, 2000);
   save();

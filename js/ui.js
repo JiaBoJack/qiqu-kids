@@ -13,14 +13,17 @@ const TITLES = {start:'奇趣乐园',home:'奇趣乐园',animals:'动物乐园',
 const SCREENS = Array.prototype.slice.call(document.querySelectorAll('.screen'));
 function go(id){
   clearTimers();
-  // 听读页会自动往下念，离开时要把声音和「正在念」的状态一起收掉，
-  // 否则回到首页按钮还写着暂停，孩子再点一下就成了空动作
-  if(current!==id && (current==='story'||current==='poem'||current==='rhyme')){
+  // 换页就是换话题：上一屏没念完的话、正在唱的歌、跟唱的伴奏都当场停掉，
+  // 否则回到首页还能听见刚才那道题在讲，孩子以为程序卡住了
+  if(current!==id){
+    if(current==='rhyme') stopRhyme();   // 先把播放按钮和亮词复原，再统一收声
     hush();
-    Story.seq++; Story.playing=false;
-    Poem.seq++; Poem.playing=false;
-    Rhyme.playing=false;
-    paintStoryBtn(); paintPoemBtn();
+    if(current==='story'||current==='poem'||current==='rhyme'){
+      Story.seq++; Story.playing=false;
+      Poem.seq++; Poem.playing=false;
+      Rhyme.playing=false;
+      paintStoryBtn(); paintPoemBtn();
+    }
   }
   current = id;
   app.dataset.screen = id;
