@@ -223,6 +223,9 @@ function cacheVoices(){
   }catch(e){}
 }
 if('speechSynthesis' in window){ cacheVoices(); speechSynthesis.onvoiceschanged = cacheVoices; }
+// 接力的回调挂在同一个 voiceEl 上：单说一句（夸奖、点某段、赏析）之前得先把它们摘掉，
+// 否则上一句的 onerror/onloadedmetadata 会拿这一句的时长去顶自己的接力，甚至把旧句子重念一遍
+function offVoice(){ if(voiceEl){ voiceEl.onended = voiceEl.onerror = voiceEl.onloadedmetadata = null; } }
 function speak(text, key){
   if(!S.sound) return;
   if(dupSay(text)) return;
@@ -231,6 +234,7 @@ function speak(text, key){
   if(key){
     try{
       if(!voiceEl) voiceEl = new Audio();
+      offVoice();
       voiceEl.src = 'audio/'+key+'.mp3';
       const pr = voiceEl.play();
       if(pr && pr.catch) pr.catch(e=>{ if(!isAbort(e)) speakTts(text); });
@@ -240,22 +244,30 @@ function speak(text, key){
   speakTts(text);
 }
 // 整首连着放时用音频真实时长接力：按字数估会把句间拖出长空白，宝宝就走了神
+// 合成音频两头是静音：诗词那条声音尾巴 0.63~0.69s、故事那条 0.90~0.98s，开头还各有约 0.2s
+// （1014 条实测，脚本 tools/audio-silence.mjs）。接力时刻得把这截静音刨掉，调用方给的间隔才
+// 等于孩子真正听到的空白。扣掉的数按最短的几条取，宁可多空一点也不削掉尾字。
+const SAY_MUTE = { s:1000, d:810 };
+function sayCut(key, full){
+  const cut = SAY_MUTE[key && key.charAt(0)==='s' ? 's' : 'd'];
+  return Math.max(400, Math.round(full) - cut);
+}
 function speakThen(text, key, onEnd, ms){
   let settled=false, h=null;
   const fin=()=>{ if(settled) return; settled=true; if(h){ clearTimeout(h); h=null; } if(onEnd) onEnd(); };
   const arm=mm=>{ if(h) clearTimeout(h); h=later(fin, mm); };
-  const off=()=>{ voiceEl.onended = voiceEl.onerror = voiceEl.onloadedmetadata = null; };
+  const off=offVoice;
   const back=()=>{ off(); speakTts(text); arm(sayMs(text)); };
   // 静音也要按真实朗读时长走，否则整首诗半秒一句刷完，孩子来不及看也来不及跟
-  if(!S.sound){ arm(ms ? ms+140 : sayMs(text)); return; }
+  if(!S.sound){ arm(ms ? sayCut(key,ms) : sayMs(text)); return; }
   // 这里是"往下走"的接力，同一句只可能是孩子按了暂停又马上按继续，那种情况要重念而不是被拦掉
   hush();
   if(key){
     try{
       if(!voiceEl) voiceEl = new Audio();
-      arm(ms ? ms+140 : sayMs(text)+2600);   // 保险丝：某些 WebView 不派 ended，也不能让整个流程停在这
-      // 调用方给了 ms（诗词按真实音频长度扣掉了尾巴静音）就别再拿元数据覆盖它，否则整段静音又等回去
-      voiceEl.onloadedmetadata = ()=>{ if(ms) return; const d = voiceEl.duration; if(isFinite(d) && d>0) arm(Math.round(d*1000)+90); };
+      arm(ms ? sayCut(key,ms) : sayMs(text)+1200);   // 保险丝：某些 WebView 不派 ended，也不能让整个流程停在这
+      // 元数据里的长度才是真的（比按体积反推准），几十毫秒就到，来了顶掉保险丝
+      voiceEl.onloadedmetadata = ()=>{ const d = voiceEl.duration; if(isFinite(d) && d>0.4) arm(sayCut(key, d*1000)); };
       voiceEl.onended = ()=>{ fin(); };
       voiceEl.onerror = back;
       voiceEl.src = 'audio/'+key+'.mp3';

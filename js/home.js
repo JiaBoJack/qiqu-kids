@@ -16,7 +16,7 @@ const GAMES = [
   {id:'memory',  type:'game', name:'记忆翻牌', c:'var(--info)',  cd:'#2F49C9',        art:()=>ART.shape('square','#9B5DE5')},
   {id:'music',   type:'game', name:'音乐琴键', c:'var(--orange)',cd:'var(--orange-d)',art:()=>ART.note()},
   {id:'story',   type:'learn',name:'故事屋',   c:'var(--grass)', cd:'var(--grass-d)', art:()=>ART.rabbit(), desc:'跟着画面听故事，读完答两题'},
-  {id:'poem',    type:'learn',name:'诗词堂',   c:'var(--sky)',   cd:'var(--sky-d)',   art:()=>ART.goose(),  desc:'听一遍古诗词，再讲诗意'},
+  {id:'poem',    type:'learn',name:'诗词堂',   c:'var(--sky)',   cd:'var(--sky-d)',   art:()=>ART.goose(),  desc:'听一遍古诗词，再听赏析'},
   {id:'rhyme',   type:'learn',name:'儿歌园',   c:'var(--pink)',  cd:'var(--pink-d)',  art:()=>ART.tiger(),  desc:'儿歌卡拉OK，跟着亮词唱'},
   {id:'hanzi',   type:'learn',name:'汉字岛',   c:'var(--grape)', cd:'var(--grape-d)', art:()=>ART.char('山','#8FD45F'), desc:'象形字启蒙，看图画变汉字'}
 ];

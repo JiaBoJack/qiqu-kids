@@ -28,7 +28,8 @@ for(const src of [block('POEMS'), block('POEM_CI')]){
     rows.push(`${id}:[${ms.join(',')}]`);
   }
 }
-const block2 = '// 每条朗读音频的时长（毫秒，按 24kbps 体积反推）：某些 WebView 不派 ended 事件，靠它接下一句\nconst PD = {' + rows.join(',') + '};';
+const block2 = '// 每条朗读音频的时长（毫秒，按 24kbps 体积反推）：这是整段长度，接力时由 sound.js 的 sayCut 刨掉头尾静音；\n' +
+  '// 某些 WebView 不派 ended 事件，音频元数据也没到之前就先靠它兜底\nconst PD = {' + rows.join(',') + '};';
 const start = s.indexOf('// 每条朗读音频的时长');
 if(start >= 0){
   const end = s.indexOf('};', s.indexOf('const PD = {', start));

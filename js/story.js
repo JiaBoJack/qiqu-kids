@@ -920,6 +920,7 @@ function storySpeak(){
     if(seq!==Story.seq) return;
     if(last){ Story.playing = false; Story.done = true; paintStoryBtn(); return; }
     // 段间那一拍还算「正在念」：这时候按钮还是暂停，不然孩子会以为已经停了
-    later(()=>{ if(seq!==Story.seq) return; Story.page++; storySpeak(); }, 700);
+    // 700 是老值——那时音频尾巴近一秒的静音没刨掉，两段之间实际空了一秒八
+    later(()=>{ if(seq!==Story.seq) return; Story.page++; storySpeak(); }, 450);
   });
 }
