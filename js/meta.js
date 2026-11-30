@@ -217,6 +217,7 @@ function resumeAfterRest(){
     return;
   }
   if(current==='memory'){
+    if(!Memory.pairs || !Memory.cards.length) return;   // 没真正开局就别重画，否则 matched(0)>=pairs(0) 会白送一次完成
     if(Memory.open.length===2){
       const a=Memory.open[0], b=Memory.open[1];
       if(a.k===b.k){ a.done=b.done=true; Memory.matched++; recordSkill('memory',true); award(1,null); }
