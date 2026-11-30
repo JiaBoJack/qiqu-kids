@@ -36,9 +36,9 @@ const POEMS = [
      {key:'flower', correct:true, label:'花', svg:ART.flower()},
      {key:'fish', correct:false, label:'鱼', svg:ART.fish()}
    ]}},
-  {id:'jiangnan', title:'江南', author:'汉 · 乐府', cover:'fish',
+  {id:'jiangnan', title:'江南', author:'汉 · 乐府', cover:'lotus',
    lines:['江南可采莲，','莲叶何田田。','鱼戏莲叶间。','鱼戏莲叶东，','鱼戏莲叶西，','鱼戏莲叶南，','鱼戏莲叶北。'],
-   scene:sceneSVG('water',[{k:'flower',x:118,y:52,w:60},{k:'fish',x:50,y:104,w:54},{k:'fish',x:190,y:108,w:50}]),
+   scene:sceneSVG('water',[{k:'lotus',x:118,y:52,w:60},{k:'fish',x:50,y:104,w:54},{k:'fish',x:190,y:108,w:50}]),
    quiz:{prompt:'在莲叶间游来游去的是谁？', opts:[
      {key:'fish', correct:true, label:'小鱼', svg:ART.fish()},
      {key:'bird', correct:false, label:'小鸟', svg:ART.bird()}
@@ -50,51 +50,51 @@ const POEMS = [
      {key:'bird', correct:true, label:'小鸟', svg:ART.bird()},
      {key:'fish', correct:false, label:'小鱼', svg:ART.fish()}
    ]}},
-  {id:'tower', title:'登鹳雀楼', author:'唐 · 王之涣', cover:'sun',
+  {id:'tower', title:'登鹳雀楼', author:'唐 · 王之涣', cover:'tower',
    lines:['白日依山尽，','黄河入海流。','欲穷千里目，','更上一层楼。'],
-   scene:sceneSVG('water',[{k:'mountain',x:24,y:18,w:100},{k:'mountain',x:120,y:34,w:80}]),
+   scene:sceneSVG('water',[{k:'mountain',x:24,y:18,w:100},{k:'mountain',x:120,y:34,w:80},{k:'tower',x:206,y:14,w:92}]),
    quiz:{prompt:'白日依山尽，太阳落到了哪里？', opts:[
      {key:'mountain', correct:true, label:'大山', svg:ART.mountain()},
      {key:'tree', correct:false, label:'大树', svg:ART.tree()}
    ]}},
   {id:'pool', title:'池上', author:'唐 · 白居易', cover:'person',
    lines:['小娃撑小艇，','偷采白莲回。','不解藏踪迹，','浮萍一道开。'],
-   scene:sceneSVG('water',[{k:'person',x:44,y:44,w:74},{k:'flower',x:190,y:58,w:60},{k:'fish',x:250,y:104,w:40}]),
+   scene:sceneSVG('water',[{k:'person',x:44,y:44,w:74},{k:'lotus',x:190,y:58,w:60},{k:'fish',x:250,y:104,w:40}]),
    quiz:{prompt:'小娃撑着小艇去采什么？', opts:[
-     {key:'flower', correct:true, label:'白莲', svg:ART.flower()},
+     {key:'lotus', correct:true, label:'白莲', svg:ART.lotus()},
      {key:'fish', correct:false, label:'小鱼', svg:ART.fish()}
    ]}},
-  {id:'plum', title:'梅花', author:'宋 · 王安石', cover:'flower',
+  {id:'plum', title:'梅花', author:'宋 · 王安石', cover:'plum',
    lines:['墙角数枝梅，','凌寒独自开。','遥知不是雪，','为有暗香来。'],
-   scene:sceneSVG('day',[{k:'tree',x:52,y:30,w:94},{k:'flower',x:178,y:62,w:62},{k:'bird',x:248,y:30,w:40}]),
+   scene:sceneSVG('day',[{k:'house',x:52,y:30,w:94},{k:'plum',x:178,y:62,w:62},{k:'snow',x:206,y:98,w:56}]),
    quiz:{prompt:'梅花白得像什么？', opts:[
-     {key:'cloud', correct:true, label:'雪', svg:ART.cloud()},
+     {key:'snow', correct:true, label:'雪', svg:ART.snow()},
      {key:'sun', correct:false, label:'太阳', svg:ART.sun()}
    ]}},
-  {id:'rooster', title:'画鸡', author:'明 · 唐寅', cover:'bird',
+  {id:'rooster', title:'画鸡', author:'明 · 唐寅', cover:'rooster',
    lines:['头上红冠不用裁，','满身雪白走将来。','平生不敢轻言语，','一叫千门万户开。'],
-   scene:sceneSVG('day',[{k:'bird',x:78,y:36,w:82},{k:'sun',x:230,y:12,w:46},{k:'tree',x:18,y:40,w:72}]),
+   scene:sceneSVG('day',[{k:'rooster',x:78,y:36,w:82},{k:'sun',x:230,y:12,w:46},{k:'house',x:18,y:40,w:72}]),
    quiz:{prompt:'什么动物一叫，千家万户就开门？', opts:[
-     {key:'bird', correct:true, label:'公鸡', svg:ART.bird()},
+     {key:'rooster', correct:true, label:'公鸡', svg:ART.rooster()},
      {key:'duck', correct:false, label:'鸭子', svg:ART.duck()}
    ]}},
-  {id:'cottage', title:'村居', author:'清 · 高鼎', cover:'balloon',
+  {id:'cottage', title:'村居', author:'清 · 高鼎', cover:'kite',
    lines:['草长莺飞二月天，','拂堤杨柳醉春烟。','儿童散学归来早，','忙趁东风放纸鸢。'],
-   scene:sceneSVG('day',[{k:'person',x:52,y:40,w:72},{k:'balloon',x:150,y:22,w:60},{k:'tree',x:220,y:38,w:68}]),
+   scene:sceneSVG('day',[{k:'person',x:52,y:40,w:72},{k:'kite',x:150,y:22,w:60},{k:'willow',x:220,y:38,w:68},{k:'oriole',x:8,y:4,w:46}]),
    quiz:{prompt:'孩子们放学回来，忙着放什么？', opts:[
-     {key:'kite', correct:true, label:'风筝', svg:ART.balloon('#FF70A6')},
+     {key:'kite', correct:true, label:'风筝', svg:ART.kite('#FF70A6')},
      {key:'bed', correct:false, label:'睡觉', svg:ART.bed()}
    ]}},
-  {id:'jiangxue', title:'江雪', author:'唐 · 柳宗元', cover:'mountain',
+  {id:'jiangxue', title:'江雪', author:'唐 · 柳宗元', cover:'snow',
    lines:['千山鸟飞绝，','万径人踪灭。','孤舟蓑笠翁，','独钓寒江雪。'],
-   scene:sceneSVG('water',[{k:'mountain',x:12,y:12,w:112},{k:'boat',x:108,y:70,w:88},{k:'person',x:132,y:78,w:46}]),
+   scene:sceneSVG('water',[{k:'mountain',x:12,y:12,w:112},{k:'boat',x:108,y:70,w:88},{k:'person',x:132,y:78,w:46},{k:'snow',x:198,y:60,w:84}]),
    quiz:{prompt:'独钓寒江雪，老翁在做什么？', opts:[
      {key:'fish', correct:true, label:'钓鱼', svg:ART.fish()},
      {key:'bed', correct:false, label:'睡觉', svg:ART.bed()}
    ]}},
-  {id:'luzhai', title:'鹿柴', author:'唐 · 王维', cover:'tree',
+  {id:'luzhai', title:'鹿柴', author:'唐 · 王维', cover:'pine',
    lines:['空山不见人，','但闻人语响。','返景入深林，','复照青苔上。'],
-   scene:sceneSVG('day',[{k:'mountain',x:10,y:14,w:112},{k:'tree',x:148,y:36,w:94},{k:'bird',x:240,y:20,w:40}]),
+   scene:sceneSVG('day',[{k:'mountain',x:10,y:14,w:112},{k:'pine',x:148,y:36,w:94},{k:'sun',x:240,y:20,w:40},{k:'moss',x:150,y:112,w:58}]),
    quiz:{prompt:'空山不见人，诗人听到了什么？', opts:[
      {key:'person', correct:true, label:'说话声', svg:ART.person()},
      {key:'note', correct:false, label:'唱歌声', svg:ART.note()}
@@ -106,23 +106,23 @@ const POEMS = [
      {key:'heart', correct:true, label:'一颗心', svg:ART.heart()},
      {key:'moon', correct:false, label:'月亮', svg:ART.moon()}
    ]}},
-  {id:'xunyin', title:'寻隐者不遇', author:'唐 · 贾岛', cover:'person',
+  {id:'xunyin', title:'寻隐者不遇', author:'唐 · 贾岛', cover:'pine',
    lines:['松下问童子，','言师采药去。','只在此山中，','云深不知处。'],
-   scene:sceneSVG('day',[{k:'tree',x:26,y:24,w:100},{k:'person',x:150,y:56,w:70},{k:'cloud',x:228,y:16,w:56}]),
+   scene:sceneSVG('day',[{k:'pine',x:26,y:24,w:100},{k:'person',x:150,y:56,w:70},{k:'cloud',x:228,y:16,w:56}]),
    quiz:{prompt:'童子说师父去哪儿了？', opts:[
      {key:'mountain', correct:true, label:'上山采药', svg:ART.mountain()},
      {key:'fish', correct:false, label:'河边钓鱼', svg:ART.fish()}
    ]}},
-  {id:'jueju', title:'绝句', author:'唐 · 杜甫', cover:'bird',
+  {id:'jueju', title:'绝句', author:'唐 · 杜甫', cover:'oriole',
    lines:['两个黄鹂鸣翠柳，','一行白鹭上青天。','窗含西岭千秋雪，','门泊东吴万里船。'],
-   scene:sceneSVG('day',[{k:'tree',x:22,y:34,w:90},{k:'bird',x:124,y:22,w:52},{k:'goose',x:196,y:18,w:68}]),
+   scene:sceneSVG('day',[{k:'willow',x:22,y:34,w:90},{k:'oriole',x:124,y:22,w:52},{k:'crane',x:196,y:18,w:68},{k:'snow',x:196,y:88,w:56}]),
    quiz:{prompt:'两个黄鹂在哪儿唱歌？', opts:[
-     {key:'tree', correct:true, label:'柳树上', svg:ART.tree()},
+     {key:'willow', correct:true, label:'柳树上', svg:ART.willow()},
      {key:'fish', correct:false, label:'河水里', svg:ART.fish()}
    ]}},
-  {id:'waterfall', title:'望庐山瀑布', author:'唐 · 李白', cover:'water',
+  {id:'waterfall', title:'望庐山瀑布', author:'唐 · 李白', cover:'waterfall',
    lines:['日照香炉生紫烟，','遥看瀑布挂前川。','飞流直下三千尺，','疑是银河落九天。'],
-   scene:sceneSVG('water',[{k:'mountain',x:56,y:10,w:126},{k:'sun',x:230,y:16,w:44},{k:'cloud',x:26,y:24,w:54}]),
+   scene:sceneSVG('water',[{k:'mountain',x:56,y:10,w:126},{k:'sun',x:230,y:16,w:44},{k:'cloud',x:26,y:24,w:54},{k:'waterfall',x:96,y:24,w:110}]),
    quiz:{prompt:'瀑布从山上流下来，像什么？', opts:[
      {key:'star', correct:true, label:'银河', svg:ART.star()},
      {key:'rainbow', correct:false, label:'彩带', svg:ART.rainbow()}
@@ -134,26 +134,26 @@ const POEMS = [
      {key:'boat', correct:true, label:'小船', svg:ART.boat()},
      {key:'bridge', correct:false, label:'大桥', svg:ART.bridge()}
    ]}},
-  {id:'willow', title:'咏柳', author:'唐 · 贺知章', cover:'tree',
+  {id:'willow', title:'咏柳', author:'唐 · 贺知章', cover:'willow',
    lines:['碧玉妆成一树高，','万条垂下绿丝绦。','不知细叶谁裁出，','二月春风似剪刀。'],
-   scene:sceneSVG('day',[{k:'tree',x:60,y:26,w:104},{k:'bird',x:196,y:26,w:48},{k:'flower',x:238,y:70,w:48}]),
+   scene:sceneSVG('day',[{k:'willow',x:60,y:26,w:104},{k:'bird',x:196,y:26,w:48},{k:'flower',x:238,y:70,w:48}]),
    quiz:{prompt:'诗里说的是什么树？', opts:[
-     {key:'tree', correct:true, label:'柳树', svg:ART.tree()},
+     {key:'willow', correct:true, label:'柳树', svg:ART.willow()},
      {key:'flower', correct:false, label:'桃树', svg:ART.flower()}
    ]}},
-  {id:'xiaochi', title:'小池', author:'宋 · 杨万里', cover:'flower',
+  {id:'xiaochi', title:'小池', author:'宋 · 杨万里', cover:'lotus',
    lines:['泉眼无声惜细流，','树阴照水爱晴柔。','小荷才露尖尖角，','早有蜻蜓立上头。'],
-   scene:sceneSVG('water',[{k:'flower',x:118,y:42,w:70},{k:'fish',x:44,y:108,w:48},{k:'tree',x:220,y:20,w:76}]),
+   scene:sceneSVG('water',[{k:'lotus',x:118,y:42,w:70},{k:'fish',x:44,y:108,w:48},{k:'tree',x:220,y:20,w:76},{k:'dragonfly',x:150,y:20,w:52}]),
    quiz:{prompt:'小荷才露尖尖角，池塘里开的是什么花？', opts:[
-     {key:'flower', correct:true, label:'荷花', svg:ART.flower()},
+     {key:'lotus', correct:true, label:'荷花', svg:ART.lotus()},
      {key:'tree', correct:false, label:'大树', svg:ART.tree()}
    ]}},
-  {id:'shanxing', title:'山行', author:'唐 · 杜牧', cover:'mountain',
+  {id:'shanxing', title:'山行', author:'唐 · 杜牧', cover:'maple',
    lines:['远上寒山石径斜，','白云生处有人家。','停车坐爱枫林晚，','霜叶红于二月花。'],
-   scene:sceneSVG('day',[{k:'mountain',x:16,y:14,w:110},{k:'tree',x:140,y:30,w:92},{k:'person',x:232,y:56,w:56}]),
+   scene:sceneSVG('day',[{k:'mountain',x:16,y:14,w:110},{k:'maple',x:140,y:30,w:92},{k:'house',x:232,y:56,w:56}]),
    quiz:{prompt:'霜叶红得像什么？', opts:[
      {key:'flower', correct:true, label:'二月花', svg:ART.flower()},
-     {key:'cloud', correct:false, label:'雪花', svg:ART.cloud()}
+     {key:'snow', correct:false, label:'雪花', svg:ART.snow()}
    ]}},
   {id:'wind', title:'风', author:'唐 · 李峤', cover:'cloud',
    lines:['解落三秋叶，','能开二月花。','过江千尺浪，','入竹万竿斜。'],
@@ -164,7 +164,7 @@ const POEMS = [
    ]}},
   {id:'wanglun', title:'赠汪伦', author:'唐 · 李白', cover:'boat',
    lines:['李白乘舟将欲行，','忽闻岸上踏歌声。','桃花潭水深千尺，','不及汪伦送我情。'],
-   scene:sceneSVG('water',[{k:'boat',x:46,y:72,w:82},{k:'person',x:170,y:52,w:66},{k:'flower',x:240,y:50,w:48}]),
+   scene:sceneSVG('water',[{k:'boat',x:46,y:72,w:82},{k:'person',x:170,y:52,w:66},{k:'peachblossom',x:240,y:50,w:48}]),
    quiz:{prompt:'汪伦踏歌来送谁？', opts:[
      {key:'person', correct:true, label:'李白', svg:ART.person()},
      {key:'bear', correct:false, label:'小熊', svg:ART.bear()}
@@ -204,9 +204,9 @@ const POEMS = [
      {key:'bird', correct:true, label:'山鸟', svg:ART.bird()},
      {key:'frog', correct:false, label:'青蛙', svg:ART.frog()}
    ]}},
-  {id:'fengqiao', title:'枫桥夜泊', author:'唐 · 张继', cover:'boat',
+  {id:'fengqiao', title:'枫桥夜泊', author:'唐 · 张继', cover:'maple',
    lines:['月落乌啼霜满天，','江枫渔火对愁眠。','姑苏城外寒山寺，','夜半钟声到客船。'],
-   scene:sceneSVG('night',[{k:'boat',x:150,y:78,w:100},{k:'tree',x:34,y:34,w:92},{k:'moon',x:232,y:4,w:46}]),
+   scene:sceneSVG('night',[{k:'boat',x:150,y:78,w:100},{k:'maple',x:34,y:34,w:92},{k:'moon',x:232,y:4,w:46},{k:'tower',x:236,y:66,w:60},{k:'lantern',x:176,y:64,w:48}]),
    quiz:{prompt:'夜半钟声传到了哪里？', opts:[
      {key:'boat', correct:true, label:'客船上', svg:ART.boat()},
      {key:'bed', correct:false, label:'小床上', svg:ART.bed()}
@@ -227,7 +227,7 @@ const POEMS = [
    ]}},
   {id:'huichong', title:'惠崇春江晚景', author:'宋 · 苏轼', cover:'duck',
    lines:['竹外桃花三两枝，','春江水暖鸭先知。','蒌蒿满地芦芽短，','正是河豚欲上时。'],
-   scene:sceneSVG('water',[{k:'duck',x:60,y:66,w:76},{k:'flower',x:190,y:34,w:62},{k:'grass',x:236,y:92,w:54}]),
+   scene:sceneSVG('water',[{k:'duck',x:60,y:66,w:76},{k:'peachblossom',x:190,y:34,w:62},{k:'grass',x:236,y:92,w:54},{k:'bamboo',x:16,y:20,w:64}]),
    quiz:{prompt:'春江水暖谁先知道？', opts:[
      {key:'duck', correct:true, label:'鸭子', svg:ART.duck()},
      {key:'frog', correct:false, label:'青蛙', svg:ART.frog()}
@@ -239,16 +239,16 @@ const POEMS = [
      {key:'in', correct:true, label:'人在山里面', svg:ART.mountain()},
      {key:'dark', correct:false, label:'天太黑了', svg:ART.moon()}
    ]}},
-  {id:'bee', title:'蜂', author:'唐 · 罗隐', cover:'honey',
+  {id:'bee', title:'蜂', author:'唐 · 罗隐', cover:'bee',
    lines:['不论平地与山尖，','无限风光尽被占。','采得百花成蜜后，','为谁辛苦为谁甜？'],
-   scene:sceneSVG('day',[{k:'flower',x:30,y:62,w:64},{k:'flower',x:112,y:78,w:56},{k:'honey',x:196,y:44,w:78}]),
+   scene:sceneSVG('day',[{k:'flower',x:30,y:62,w:64},{k:'flower',x:112,y:78,w:56},{k:'honey',x:196,y:44,w:78},{k:'bee',x:150,y:34,w:52}]),
    quiz:{prompt:'蜜蜂采百花，是为了酿什么？', opts:[
      {key:'honey', correct:true, label:'蜂蜜', svg:ART.honey()},
      {key:'bread', correct:false, label:'面包', svg:ART.bread()}
    ]}},
   {id:'xiaoer', title:'小儿垂钓', author:'唐 · 胡令能', cover:'fish',
    lines:['蓬头稚子学垂纶，','侧坐莓苔草映身。','路人借问遥招手，','怕得鱼声不应人。'],
-   scene:sceneSVG('field',[{k:'person',x:52,y:48,w:82},{k:'grass',x:176,y:80,w:62},{k:'fish',x:238,y:98,w:48}]),
+   scene:sceneSVG('field',[{k:'person',x:52,y:48,w:82},{k:'grass',x:176,y:80,w:62},{k:'fish',x:238,y:98,w:48},{k:'moss',x:36,y:104,w:56}]),
    quiz:{prompt:'小孩为什么不回答路人？', opts:[
      {key:'fish', correct:true, label:'怕吓跑小鱼', svg:ART.fish()},
      {key:'sleep', correct:false, label:'他睡着了', svg:ART.bed()}
@@ -269,21 +269,21 @@ const POEMS = [
    ]}},
   {id:'jiangpan', title:'江畔独步寻花', author:'唐 · 杜甫', cover:'flower',
    lines:['黄四娘家花满蹊，','千朵万朵压枝低。','留连戏蝶时时舞，','自在娇莺恰恰啼。'],
-   scene:sceneSVG('day',[{k:'flower',x:16,y:66,w:64},{k:'flower',x:92,y:80,w:56},{k:'bird',x:186,y:24,w:54},{k:'tree',x:240,y:26,w:56}]),
+   scene:sceneSVG('day',[{k:'flower',x:16,y:66,w:64},{k:'flower',x:92,y:80,w:56},{k:'oriole',x:186,y:24,w:54},{k:'tree',x:240,y:26,w:56},{k:'butterfly',x:110,y:40,w:50}]),
    quiz:{prompt:'千朵万朵压低了什么？', opts:[
      {key:'flower', correct:true, label:'花枝', svg:ART.flower()},
      {key:'grass', correct:false, label:'小草', svg:ART.grass()}
    ]}},
-  {id:'yesu', title:'夜宿山寺', author:'唐 · 李白', cover:'star',
+  {id:'yesu', title:'夜宿山寺', author:'唐 · 李白', cover:'tower',
    lines:['危楼高百尺，','手可摘星辰。','不敢高声语，','恐惊天上人。'],
-   scene:sceneSVG('night',[{k:'house',x:94,y:34,w:96},{k:'star',x:24,y:10,w:44},{k:'moon',x:222,y:6,w:52}]),
+   scene:sceneSVG('night',[{k:'tower',x:94,y:34,w:96},{k:'star',x:24,y:10,w:44},{k:'moon',x:222,y:6,w:52}]),
    quiz:{prompt:'楼上的人想摘什么？', opts:[
      {key:'star', correct:true, label:'星星', svg:ART.star()},
      {key:'moon', correct:false, label:'月亮', svg:ART.moon()}
    ]}},
   {id:'suojian', title:'所见', author:'清 · 袁枚', cover:'cow',
    lines:['牧童骑黄牛，','歌声振林樾。','意欲捕鸣蝉，','忽然闭口立。'],
-   scene:sceneSVG('field',[{k:'cow',x:66,y:52,w:110},{k:'tree',x:200,y:34,w:88},{k:'bird',x:36,y:22,w:44}]),
+   scene:sceneSVG('field',[{k:'cow',x:66,y:52,w:110},{k:'tree',x:200,y:34,w:88},{k:'cicada',x:212,y:26,w:52}]),
    quiz:{prompt:'牧童骑着什么走？', opts:[
      {key:'cow', correct:true, label:'黄牛', svg:ART.cow()},
      {key:'duck', correct:false, label:'鸭子', svg:ART.duck()}
@@ -304,7 +304,7 @@ const POEMS = [
    ]}},
   {id:'qingming', title:'清明', author:'唐 · 杜牧', cover:'rain',
    lines:['清明时节雨纷纷，','路上行人欲断魂。','借问酒家何处有，','牧童遥指杏花村。'],
-   scene:sceneSVG('day',[{k:'rain',x:60,y:14,w:88},{k:'person',x:150,y:60,w:76},{k:'tree',x:222,y:44,w:70}]),
+   scene:sceneSVG('day',[{k:'rain',x:60,y:14,w:88},{k:'person',x:150,y:60,w:76},{k:'peachblossom',x:222,y:44,w:70}]),
    quiz:{prompt:'这天天上落下什么？', opts:[
      {key:'rain', correct:true, label:'细细的雨', svg:ART.rain()},
      {key:'sun', correct:false, label:'大太阳', svg:ART.sun()}
@@ -325,21 +325,21 @@ const POEMS = [
    ]}},
   {id:'zhouye', title:'舟夜书所见', author:'清 · 查慎行', cover:'boat',
    lines:['月黑见渔灯，','孤光一点萤。','微微风簇浪，','散作满河星。'],
-   scene:sceneSVG('night',[{k:'boat',x:96,y:88,w:112},{k:'star',x:36,y:20,w:40},{k:'star',x:214,y:34,w:44},{k:'star',x:140,y:12,w:32}]),
+   scene:sceneSVG('night',[{k:'boat',x:96,y:88,w:112},{k:'star',x:36,y:20,w:40},{k:'star',x:214,y:34,w:44},{k:'star',x:140,y:12,w:32},{k:'lantern',x:130,y:74,w:44}]),
    quiz:{prompt:'一点渔灯散开，像河里布满了什么？', opts:[
      {key:'star', correct:true, label:'星星', svg:ART.star()},
      {key:'fish', correct:false, label:'小鱼', svg:ART.fish()}
    ]}},
-  {id:'zhulig', title:'竹里馆', author:'唐 · 王维', cover:'tree',
+  {id:'zhulig', title:'竹里馆', author:'唐 · 王维', cover:'bamboo',
    lines:['独坐幽篁里，','弹琴复长啸。','深林人不知，','明月来相照。'],
-   scene:sceneSVG('night',[{k:'tree',x:28,y:34,w:82},{k:'tree',x:196,y:38,w:78},{k:'person',x:112,y:62,w:70},{k:'moon',x:232,y:10,w:46}]),
+   scene:sceneSVG('night',[{k:'bamboo',x:28,y:34,w:82},{k:'bamboo',x:196,y:38,w:78},{k:'person',x:112,y:62,w:70},{k:'moon',x:232,y:10,w:46}]),
    quiz:{prompt:'林子里没有人，只有谁来照着诗人？', opts:[
      {key:'moon', correct:true, label:'明月', svg:ART.moon()},
      {key:'note', correct:false, label:'琴声', svg:ART.note()}
    ]}},
-  {id:'chiri', title:'迟日江山丽', author:'唐 · 杜甫', cover:'flower',
+  {id:'chiri', title:'迟日江山丽', author:'唐 · 杜甫', cover:'swallow',
    lines:['迟日江山丽，','春风花草香。','泥融飞燕子，','沙暖睡鸳鸯。'],
-   scene:sceneSVG('day',[{k:'flower',x:34,y:96,w:72},{k:'bird',x:120,y:26,w:56},{k:'water',x:196,y:88,w:76}]),
+   scene:sceneSVG('day',[{k:'flower',x:34,y:96,w:72},{k:'swallow',x:120,y:26,w:56},{k:'water',x:196,y:88,w:76},{k:'duck',x:210,y:112,w:52}]),
    quiz:{prompt:'春风里飘来什么香味？', opts:[
      {key:'flower', correct:true, label:'花草香', svg:ART.flower()},
      {key:'apple', correct:false, label:'苹果香', svg:ART.apple()}
@@ -353,7 +353,7 @@ const POEMS = [
    ]}},
   {id:'chunye', title:'春夜喜雨', author:'唐 · 杜甫', cover:'rain',
    lines:['好雨知时节，当春乃发生。','随风潜入夜，润物细无声。','野径云俱黑，江船火独明。','晓看红湿处，花重锦官城。'],
-   scene:sceneSVG('night',[{k:'house',x:60,y:70,w:96},{k:'tree',x:190,y:60,w:90}]),
+   scene:sceneSVG('night',[{k:'house',x:60,y:70,w:96},{k:'tree',x:190,y:60,w:90},{k:'flower',x:112,y:96,w:56}]),
    quiz:{prompt:'这首诗写的是什么天气？', opts:[{key:'rain', correct:true, label:'下雨', svg:ART.rain()},{key:'sun', correct:false, label:'出太阳', svg:ART.sun()},{key:'moon', correct:false, label:'月亮圆', svg:ART.moon()}]}},
   {id:'yujie', title:'玉阶怨', author:'唐 · 李白', cover:'moon',
    lines:['玉阶生白露，','夜久侵罗袜。','却下水晶帘，','玲珑望秋月。'],
@@ -367,29 +367,29 @@ const POEMS = [
    lines:['独在异乡为异客，','每逢佳节倍思亲。','遥知兄弟登高处，','遍插茱萸少一人。'],
    scene:sceneSVG('day',[{k:'mountain',x:30,y:28,w:120},{k:'person',x:170,y:52,w:60},{k:'bird',x:228,y:14,w:44}]),
    quiz:{prompt:'过节的时候，他心里想的是谁？', opts:[{key:'person', correct:true, label:'家里的亲人', svg:ART.person()},{key:'bird', correct:false, label:'小鸟', svg:ART.bird()},{key:'fish', correct:false, label:'小鱼', svg:ART.fish()}]}},
-  {id:'fengxue', title:'逢雪宿芙蓉山主人', author:'唐 · 刘长卿', cover:'moon',
+  {id:'fengxue', title:'逢雪宿芙蓉山主人', author:'唐 · 刘长卿', cover:'snow',
    lines:['日暮苍山远，','天寒白屋贫。','柴门闻犬吠，','风雪夜归人。'],
-   scene:sceneSVG('night',[{k:'hills',x:30,y:14,w:100},{k:'door',x:170,y:50,w:60},{k:'moon',x:230,y:0,w:48}]),
+   scene:sceneSVG('night',[{k:'hills',x:30,y:14,w:100},{k:'door',x:170,y:50,w:60},{k:'moon',x:230,y:0,w:48},{k:'snow',x:56,y:96,w:72},{k:'dog',x:230,y:104,w:50}]),
    quiz:{prompt:'风雪夜里听到什么声音？', opts:[{key:'dog', correct:true, label:'狗叫', svg:ART.dog()},{key:'cat', correct:false, label:'猫叫', svg:ART.cat()},{key:'bird', correct:false, label:'鸟叫', svg:ART.bird()}]}},
-  {id:'shanseng', title:'听蜀僧濬弹琴', author:'唐 · 李白', cover:'water',
+  {id:'shanseng', title:'听蜀僧濬弹琴', author:'唐 · 李白', cover:'pine',
    lines:['蜀僧抱绿绮，','西下峨眉峰。','为我一挥手，','如听万壑松。'],
-   scene:sceneSVG('day',[{k:'person',x:40,y:20,w:76},{k:'tree',x:130,y:10,w:80},{k:'water',x:214,y:66,w:80}]),
-   quiz:{prompt:'琴声听起来像什么？', opts:[{key:'tree', correct:true, label:'松涛声', svg:ART.tree()},{key:'bird', correct:false, label:'鸟唱歌', svg:ART.bird()},{key:'rain', correct:false, label:'下雨声', svg:ART.rain()}]}},
+   scene:sceneSVG('day',[{k:'person',x:40,y:20,w:76},{k:'pine',x:130,y:10,w:80},{k:'water',x:214,y:66,w:80}]),
+   quiz:{prompt:'琴声听起来像什么？', opts:[{key:'pine', correct:true, label:'松涛声', svg:ART.pine()},{key:'bird', correct:false, label:'鸟唱歌', svg:ART.bird()},{key:'rain', correct:false, label:'下雨声', svg:ART.rain()}]}},
   {id:'duojingmen', title:'渡荆门送别', author:'唐 · 李白', cover:'mountain',
    lines:['渡远荆门外，','来从楚国游。','山随平野尽，','江入大荒流。','月下飞天镜，','云生结海楼。'],
    scene:sceneSVG('water',[{k:'boat',x:30,y:60,w:80},{k:'mountain',x:130,y:10,w:100},{k:'moon',x:230,y:0,w:48}]),
    quiz:{prompt:'李白是坐什么过荆门的？', opts:[{key:'boat', correct:true, label:'坐船', svg:ART.boat()},{key:'horse', correct:false, label:'骑马', svg:ART.horse()},{key:'dog', correct:false, label:'走路', svg:ART.dog()}]}},
-  {id:'shanzhong', title:'山中问答', author:'唐 · 李白', cover:'peach',
+  {id:'shanzhong', title:'山中问答', author:'唐 · 李白', cover:'peachblossom',
    lines:['问余何意栖碧山，','笑而不答心自闲。','桃花流水窅然去，','别有天地非人间。'],
-   scene:sceneSVG('field',[{k:'house',x:40,y:40,w:80},{k:'peach',x:150,y:20,w:80},{k:'cloud',x:230,y:0,w:60}]),
+   scene:sceneSVG('field',[{k:'house',x:40,y:40,w:80},{k:'peachblossom',x:150,y:20,w:80},{k:'cloud',x:230,y:0,w:60}]),
    quiz:{prompt:'有人问他为啥住山里，他怎么样？', opts:[{key:'mouth', correct:true, label:'笑不答', svg:ART.mouth()},{key:'ear', correct:false, label:'捂住耳', svg:ART.ear()},{key:'foot', correct:false, label:'跺脚脚', svg:ART.foot()}]}},
-  {id:'zashi', title:'杂诗', author:'唐 · 王维', cover:'flower',
+  {id:'zashi', title:'杂诗', author:'唐 · 王维', cover:'plum',
    lines:['君自故乡来，','应知故乡事。','来日绮窗前，','寒梅著花未？'],
-   scene:sceneSVG('field',[{k:'house',x:60,y:40,w:90},{k:'flower',x:180,y:70,w:70}]),
-   quiz:{prompt:'他问的是窗前什么开了？', opts:[{key:'flower', correct:true, label:'梅花', svg:ART.flower()},{key:'peach', correct:false, label:'桃花', svg:ART.peach()},{key:'grass', correct:false, label:'小草', svg:ART.grass()}]}},
+   scene:sceneSVG('field',[{k:'house',x:60,y:40,w:90},{k:'plum',x:180,y:70,w:70}]),
+   quiz:{prompt:'他问的是窗前什么开了？', opts:[{key:'plum', correct:true, label:'梅花', svg:ART.plum()},{key:'peach', correct:false, label:'桃花', svg:ART.peach()},{key:'grass', correct:false, label:'小草', svg:ART.grass()}]}},
   {id:'guoqinzhuang', title:'过故人庄', author:'唐 · 孟浩然', cover:'house',
    lines:['故人具鸡黍，','邀我至田家。','绿树村边合，','青山郭外斜。'],
-   scene:sceneSVG('field',[{k:'house',x:40,y:50,w:80},{k:'tree',x:140,y:20,w:70},{k:'grass',x:220,y:86,w:70}]),
+   scene:sceneSVG('field',[{k:'house',x:40,y:50,w:80},{k:'tree',x:140,y:20,w:70},{k:'grass',x:220,y:86,w:70},{k:'rooster',x:248,y:96,w:52},{k:'chrys',x:110,y:100,w:52}]),
    quiz:{prompt:'老朋友请他吃什么？', opts:[{key:'bread', correct:true, label:'农家饭', svg:ART.bread()},{key:'moon', correct:false, label:'尝月亮', svg:ART.moon()},{key:'grass', correct:false, label:'吃青草', svg:ART.grass()}]}},
   {id:'beigu', title:'次北固山下', author:'唐 · 王湾', cover:'boat',
    lines:['客路青山外，','行舟绿水前。','潮平两岸阔，','风正一帆悬。'],
@@ -401,20 +401,20 @@ const POEMS = [
    quiz:{prompt:'他托使者带什么回去？', opts:[{key:'person', correct:true, label:'一句话', svg:ART.person()},{key:'gift', correct:false, label:'礼物', svg:ART.gift()},{key:'bread', correct:false, label:'干粮', svg:ART.bread()}]}},
   {id:'biedongda', title:'别董大', author:'唐 · 高适', cover:'goose',
    lines:['千里黄云白日曛，','北风吹雁雪纷纷。','莫愁前路无知己，','天下谁人不识君。'],
-   scene:sceneSVG('field',[{k:'goose',x:40,y:10,w:60},{k:'cloud',x:140,y:4,w:80},{k:'wind',x:200,y:86,w:70}]),
+   scene:sceneSVG('field',[{k:'goose',x:40,y:10,w:60},{k:'cloud',x:140,y:4,w:80},{k:'snow',x:200,y:86,w:70}]),
    quiz:{prompt:'北风吹着什么在雪里飞？', opts:[{key:'goose', correct:true, label:'大雁', svg:ART.goose()},{key:'fish', correct:false, label:'鱼儿', svg:ART.fish()},{key:'cat', correct:false, label:'猫咪', svg:ART.cat()}]}},
-  {id:'liangzhou', title:'凉州词', author:'唐 · 王之涣', cover:'mountain',
+  {id:'liangzhou', title:'凉州词', author:'唐 · 王之涣', cover:'willow',
    lines:['黄河远上白云间，','一片孤城万仞山。','羌笛何须怨杨柳，','春风不度玉门关。'],
-   scene:sceneSVG('day',[{k:'mountain',x:30,y:10,w:110},{k:'person',x:160,y:60,w:70},{k:'wind',x:230,y:0,w:60}]),
+   scene:sceneSVG('day',[{k:'mountain',x:30,y:10,w:110},{k:'person',x:160,y:60,w:70},{k:'willow',x:218,y:40,w:76}]),
    quiz:{prompt:'诗里的小城被什么围着？', opts:[{key:'mountain', correct:true, label:'高山', svg:ART.mountain()},{key:'water', correct:false, label:'大水', svg:ART.water()},{key:'tree', correct:false, label:'树林', svg:ART.tree()}]}},
-  {id:'qiuci', title:'秋词', author:'唐 · 刘禹锡', cover:'bird',
+  {id:'qiuci', title:'秋词', author:'唐 · 刘禹锡', cover:'crane',
    lines:['自古逢秋悲寂寥，','我言秋日胜春朝。','晴空一鹤排云上，','便引诗情到碧霄。'],
-   scene:sceneSVG('day',[{k:'bird',x:60,y:10,w:60},{k:'cloud',x:140,y:50,w:90},{k:'sun',x:230,y:0,w:50}]),
+   scene:sceneSVG('day',[{k:'crane',x:60,y:10,w:60},{k:'cloud',x:140,y:50,w:90},{k:'sun',x:230,y:0,w:50}]),
    quiz:{prompt:'白鹤用翅膀推开什么飞上天？', opts:[{key:'cloud', correct:true, label:'白云', svg:ART.cloud()},{key:'rain', correct:false, label:'雨点', svg:ART.rain()},{key:'flag', correct:false, label:'旗子', svg:ART.flag()}]}},
   {id:'mashi', title:'马诗', author:'唐 · 李贺', cover:'horse',
    lines:['大漠沙如雪，','燕山月似钩。','何当金络脑，','快走踏清秋。'],
    scene:sceneSVG('night',[{k:'hills',x:60,y:20,w:100},{k:'moon',x:180,y:6,w:70},{k:'horse',x:170,y:80,w:70}]),
-   quiz:{prompt:'沙漠里的沙子白得像什么？', opts:[{key:'cloud', correct:true, label:'像下雪', svg:ART.cloud()},{key:'fire', correct:false, label:'像着火', svg:ART.fire()},{key:'grass', correct:false, label:'像青草', svg:ART.grass()}]}},
+   quiz:{prompt:'沙漠里的沙子白得像什么？', opts:[{key:'snow', correct:true, label:'像下雪', svg:ART.snow()},{key:'fire', correct:false, label:'像着火', svg:ART.fire()},{key:'grass', correct:false, label:'像青草', svg:ART.grass()}]}},
   {id:'qibu', title:'七步', author:'魏晋 · 曹植', cover:'fire',
    lines:['煮豆持作羹，','漉豉以为汁。','萁向釜下燃，','豆在釜中泣。','本是同根生，','相煎何太急？'],
    scene:sceneSVG('field',[{k:'fire',x:60,y:70,w:70},{k:'grass',x:170,y:60,w:90}]),
@@ -423,9 +423,9 @@ const POEMS = [
    lines:['秦时明月汉时关，','万里长征人未还。','但使龙城飞将在，','不教胡马度阴山。'],
    scene:sceneSVG('night',[{k:'hills',x:30,y:14,w:110},{k:'horse',x:150,y:60,w:80},{k:'moon',x:230,y:0,w:50}]),
    quiz:{prompt:'诗里说敌人不敢越过什么？', opts:[{key:'mountain', correct:true, label:'阴山', svg:ART.mountain()},{key:'water', correct:false, label:'大河', svg:ART.water()},{key:'door', correct:false, label:'大门', svg:ART.door()}]}},
-  {id:'manxing', title:'漫兴', author:'唐 · 杜甫', cover:'wind',
+  {id:'manxing', title:'漫兴', author:'唐 · 杜甫', cover:'peachblossom',
    lines:['肠断春江欲尽头，','杖藜徐步立芳洲。','颠狂柳絮随风舞，','轻薄桃花逐水流。'],
-   scene:sceneSVG('day',[{k:'water',x:30,y:80,w:90},{k:'grass',x:60,y:12,w:60},{k:'wind',x:170,y:0,w:70}]),
+   scene:sceneSVG('day',[{k:'water',x:30,y:80,w:90},{k:'wind',x:170,y:0,w:70},{k:'willow',x:222,y:46,w:74},{k:'peachblossom',x:164,y:72,w:54}]),
    quiz:{prompt:'桃花掉进哪里随水跑了？', opts:[{key:'water', correct:true, label:'江水', svg:ART.water()},{key:'well', correct:false, label:'井里', svg:ART.well()},{key:'jar', correct:false, label:'罐子', svg:ART.jar()}]}},
   {id:'jianke', title:'剑客', author:'唐 · 贾岛', cover:'star',
    lines:['十年磨一剑，','霜刃未曾试。','今日把示君，','谁有不平事？'],
@@ -435,25 +435,25 @@ const POEMS = [
    lines:['移舟泊烟渚，','日暮客愁新。','野旷天低树，','江清月近人。'],
    scene:sceneSVG('water',[{k:'boat',x:30,y:70,w:80},{k:'water',x:140,y:80,w:90},{k:'moon',x:230,y:0,w:50}]),
    quiz:{prompt:'到了晚上，谁来陪着他？', opts:[{key:'moon', correct:true, label:'月亮', svg:ART.moon()},{key:'dog', correct:false, label:'小狗', svg:ART.dog()},{key:'cow', correct:false, label:'老牛', svg:ART.cow()}]}},
-  {id:'tianyuan', title:'田园乐', author:'唐 · 王维', cover:'flower',
+  {id:'tianyuan', title:'田园乐', author:'唐 · 王维', cover:'peachblossom',
    lines:['桃红复含宿雨，','柳绿更带朝烟。','花落家童未扫，','莺啼山客犹眠。'],
-   scene:sceneSVG('day',[{k:'flower',x:40,y:70,w:80},{k:'tree',x:140,y:20,w:80},{k:'bird',x:230,y:6,w:60}]),
-   quiz:{prompt:'清晨叫什么，屋里的人还在睡？', opts:[{key:'bird', correct:true, label:'黄莺', svg:ART.bird()},{key:'dog', correct:false, label:'小狗', svg:ART.dog()},{key:'rain', correct:false, label:'打雷', svg:ART.rain()}]}},
+   scene:sceneSVG('day',[{k:'peachblossom',x:40,y:70,w:80},{k:'willow',x:140,y:20,w:80},{k:'oriole',x:230,y:6,w:60}]),
+   quiz:{prompt:'清晨叫什么，屋里的人还在睡？', opts:[{key:'oriole', correct:true, label:'黄莺', svg:ART.oriole()},{key:'dog', correct:false, label:'小狗', svg:ART.dog()},{key:'rain', correct:false, label:'打雷', svg:ART.rain()}]}},
   {id:'xijian', title:'滁州西涧', author:'唐 · 韦应物', cover:'grass',
    lines:['独怜幽草涧边生，','上有黄鹂深树鸣。','春潮带雨晚来急，','野渡无人舟自横。'],
-   scene:sceneSVG('water',[{k:'grass',x:30,y:80,w:80},{k:'tree',x:130,y:20,w:80},{k:'boat',x:220,y:70,w:70}]),
+   scene:sceneSVG('water',[{k:'grass',x:30,y:80,w:80},{k:'tree',x:130,y:20,w:80},{k:'boat',x:220,y:70,w:70},{k:'oriole',x:60,y:20,w:52}]),
    quiz:{prompt:'野外渡口边上只有什么？', opts:[{key:'boat', correct:true, label:'空船', svg:ART.boat()},{key:'horse', correct:false, label:'马', svg:ART.horse()},{key:'door', correct:false, label:'大门', svg:ART.door()}]}},
   {id:'shange', title:'善哉行', author:'魏晋 · 曹丕', cover:'paddy',
    lines:['朝日乐相乐，','酣饮不知醉。','悲弦激新声，','长笛吐清气。'],
-   scene:sceneSVG('field',[{k:'paddy',x:50,y:70,w:90},{k:'bird',x:150,y:20,w:50},{k:'sun',x:200,y:4,w:64}]),
+   scene:sceneSVG('field',[{k:'paddy',x:50,y:70,w:90},{k:'sun',x:200,y:4,w:64},{k:'jar',x:150,y:54,w:56}]),
    quiz:{prompt:'太阳出来他们就做什么？', opts:[{key:'note', correct:true, label:'玩乐唱歌', svg:ART.note()},{key:'cow', correct:false, label:'去放牛', svg:ART.cow()},{key:'bird', correct:false, label:'去喂鸟', svg:ART.bird()}]}},
-  {id:'jinling', title:'金陵酒肆留别', author:'唐 · 李白', cover:'flower',
+  {id:'jinling', title:'金陵酒肆留别', author:'唐 · 李白', cover:'willow',
    lines:['风吹柳花满店香，','吴姬压酒唤客尝。','金陵子弟来相送，','欲行不行各尽觞。'],
-   scene:sceneSVG('day',[{k:'tree',x:40,y:30,w:90},{k:'house',x:150,y:60,w:80},{k:'wind',x:230,y:10,w:50}]),
-   quiz:{prompt:'风把什么吹得满店香？', opts:[{key:'flower', correct:true, label:'柳絮花', svg:ART.flower()},{key:'corn', correct:false, label:'玉米', svg:ART.corn()},{key:'peach', correct:false, label:'桃子', svg:ART.peach()}]}},
+   scene:sceneSVG('day',[{k:'willow',x:40,y:30,w:90},{k:'house',x:150,y:60,w:80},{k:'wind',x:230,y:10,w:50}]),
+   quiz:{prompt:'风把什么吹得满店香？', opts:[{key:'willow', correct:true, label:'柳絮花', svg:ART.willow()},{key:'corn', correct:false, label:'玉米', svg:ART.corn()},{key:'peach', correct:false, label:'桃子', svg:ART.peach()}]}},
   {id:'ci_yujiaao', kind:'ci', title:'渔家傲·秋思', author:'宋 · 范仲淹', cover:'moon',
    lines:['塞下秋来风景异，','衡阳雁去无留意。','四面边声连角起。','千嶂里，','长烟落日孤城闭。','浊酒一杯家万里。'],
-   scene:sceneSVG('night',[{k:'hills',x:30,y:14,w:100},{k:'bird',x:150,y:6,w:56},{k:'moon',x:230,y:0,w:50}]),
+   scene:sceneSVG('night',[{k:'hills',x:30,y:14,w:100},{k:'goose',x:150,y:6,w:56},{k:'moon',x:230,y:0,w:50}]),
    quiz:{prompt:'秋天大雁往哪边飞？', opts:[{key:'bird', correct:true, label:'往南', svg:ART.bird()},{key:'fish', correct:false, label:'下水', svg:ART.fish()},{key:'door', correct:false, label:'进门', svg:ART.door()}]}},
   {id:'ci_manjianghong', kind:'ci', title:'满江红·写怀', author:'宋 · 岳飞', cover:'flag',
    lines:['怒发冲冠，','凭栏处、潇潇雨歇。','抬望眼、仰天长啸，','壮怀激烈。','三十功名尘与土，','八千里路云和月。'],
@@ -462,7 +462,7 @@ const POEMS = [
   {id:'ci_niannujiao', kind:'ci', title:'念奴娇·赤壁怀古', author:'宋 · 苏轼', cover:'water',
    lines:['大江东去，','浪淘尽、千古风流人物。','乱石穿空，','惊涛拍岸，','卷起千堆雪。','江山如画。'],
    scene:sceneSVG('water',[{k:'boat',x:30,y:70,w:80},{k:'mountain',x:130,y:8,w:100},{k:'moon',x:230,y:0,w:48}]),
-   quiz:{prompt:'浪卷起来的白沫像什么？', opts:[{key:'cloud', correct:true, label:'像雪', svg:ART.cloud()},{key:'fire', correct:false, label:'像火', svg:ART.fire()},{key:'corn', correct:false, label:'像玉米', svg:ART.corn()}]}},
+   quiz:{prompt:'浪卷起来的白沫像什么？', opts:[{key:'snow', correct:true, label:'像雪', svg:ART.snow()},{key:'fire', correct:false, label:'像火', svg:ART.fire()},{key:'corn', correct:false, label:'像玉米', svg:ART.corn()}]}},
   {id:'ci_yongyule', kind:'ci', title:'永遇乐·京口北固亭怀古', author:'宋 · 辛弃疾', cover:'mountain',
    lines:['千古江山，','英雄无觅、孙仲谋处。','斜阳草树，','寻常巷陌，','人道寄奴曾住。','金戈铁马，气吞万里如虎。'],
    scene:sceneSVG('day',[{k:'mountain',x:40,y:14,w:110},{k:'house',x:160,y:60,w:70},{k:'tree',x:230,y:0,w:60}]),
@@ -471,25 +471,25 @@ const POEMS = [
    lines:['更能消、几番风雨，','匆匆春又归去。','惜春长怕花开早，','何况落红无数！','春且住。','见说道、天涯芳草无归路。'],
    scene:sceneSVG('day',[{k:'tree',x:40,y:30,w:100},{k:'bird',x:180,y:10,w:60},{k:'flower',x:200,y:80,w:70}]),
    quiz:{prompt:'词里说谁也留不住什么？', opts:[{key:'flower', correct:true, label:'春天', svg:ART.flower()},{key:'bird', correct:false, label:'小鸟', svg:ART.bird()},{key:'cloud', correct:false, label:'白云', svg:ART.cloud()}]}},
-  {id:'ci_zhuyingtai', kind:'ci', title:'祝英台近·晚春', author:'宋 · 辛弃疾', cover:'flower',
+  {id:'ci_zhuyingtai', kind:'ci', title:'祝英台近·晚春', author:'宋 · 辛弃疾', cover:'peachblossom',
    lines:['宝钗分，桃叶渡，烟柳暗南浦。','怕上层楼，十日九风雨。','断肠片片飞红，都无人管，','鬓边觑。','试把花卜归期，才簪又重数。','罗帐灯昏，哽咽梦中语。'],
-   scene:sceneSVG('day',[{k:'flower',x:40,y:80,w:80},{k:'tree',x:190,y:70,w:80},{k:'bird',x:40,y:10,w:60}]),
+   scene:sceneSVG('day',[{k:'peachblossom',x:40,y:80,w:80},{k:'willow',x:190,y:70,w:80},{k:'tower',x:238,y:50,w:60}]),
    quiz:{prompt:'这首词写的是哪个季节末尾？', opts:[{key:'flower', correct:true, label:'春天', svg:ART.flower()},{key:'corn', correct:false, label:'秋天', svg:ART.corn()},{key:'fire', correct:false, label:'冬天', svg:ART.fire()}]}},
   {id:'ci_pozhen', kind:'ci', title:'破阵子·为陈同甫赋壮词以寄之', author:'宋 · 辛弃疾', cover:'horse',
    lines:['醉里挑灯看剑，','梦回吹角连营。','八百里分麾下炙，','五十弦翻塞外声，','马作的卢飞快，弓如霹雳弦惊。','可怜白发生！'],
-   scene:sceneSVG('night',[{k:'horse',x:60,y:60,w:80},{k:'flag',x:160,y:20,w:70},{k:'moon',x:230,y:0,w:50}]),
+   scene:sceneSVG('night',[{k:'horse',x:60,y:60,w:80},{k:'flag',x:160,y:20,w:70},{k:'moon',x:230,y:0,w:50},{k:'lantern',x:4,y:76,w:56}]),
    quiz:{prompt:'梦里军营里响起什么声音？', opts:[{key:'note', correct:true, label:'号角声', svg:ART.note()},{key:'rain', correct:false, label:'下雨声', svg:ART.rain()},{key:'bird', correct:false, label:'鸟叫声', svg:ART.bird()}]}},
   {id:'ci_chounuer', kind:'ci', title:'丑奴儿·书博山道中壁', author:'宋 · 辛弃疾', cover:'house',
    lines:['少年不识愁滋味，','爱上层楼。','爱上层楼，','为赋新词强说愁。','而今识尽愁滋味，','欲说还休，却道天凉好个秋。'],
-   scene:sceneSVG('day',[{k:'house',x:60,y:40,w:90},{k:'cloud',x:200,y:0,w:60},{k:'person',x:180,y:60,w:70}]),
-   quiz:{prompt:'他小时候爱爬什么？', opts:[{key:'house', correct:true, label:'高楼', svg:ART.house()},{key:'tree', correct:false, label:'大树', svg:ART.tree()},{key:'boat', correct:false, label:'小船', svg:ART.boat()}]}},
+   scene:sceneSVG('day',[{k:'tower',x:60,y:40,w:90},{k:'cloud',x:200,y:0,w:60},{k:'person',x:180,y:60,w:70}]),
+   quiz:{prompt:'他小时候爱爬什么？', opts:[{key:'tower', correct:true, label:'高楼', svg:ART.tower()},{key:'tree', correct:false, label:'大树', svg:ART.tree()},{key:'boat', correct:false, label:'小船', svg:ART.boat()}]}},
   {id:'ci_busuano', kind:'ci', title:'卜算子·我住长江头', author:'宋 · 李之仪', cover:'water',
    lines:['我住长江头，君住长江尾。','日日思君不见君，共饮长江水。','此水几时休，此恨何时已。','只愿君心似我心，','定不负相思意。'],
    scene:sceneSVG('water',[{k:'water',x:40,y:50,w:110},{k:'flower',x:170,y:6,w:50},{k:'boat',x:190,y:76,w:70}]),
    quiz:{prompt:'两个人住在同一条什么的两头？', opts:[{key:'water', correct:true, label:'大江', svg:ART.water()},{key:'door', correct:false, label:'大门', svg:ART.door()},{key:'mountain', correct:false, label:'大山', svg:ART.mountain()}]}},
-  {id:'ci_nanxizi', kind:'ci', title:'南乡子·登京口北固亭有怀', author:'宋 · 辛弃疾', cover:'boat',
+  {id:'ci_nanxizi', kind:'ci', title:'南乡子·登京口北固亭有怀', author:'宋 · 辛弃疾', cover:'tower',
    lines:['何处望神州？','满眼风光北固楼。','千古兴亡多少事？','悠悠。','不尽长江滚滚流。'],
-   scene:sceneSVG('water',[{k:'boat',x:40,y:66,w:80},{k:'mountain',x:170,y:12,w:110}]),
+   scene:sceneSVG('water',[{k:'boat',x:40,y:66,w:80},{k:'mountain',x:170,y:12,w:110},{k:'tower',x:186,y:4,w:72}]),
    quiz:{prompt:'长江的水是怎么动的？', opts:[{key:'water', correct:true, label:'滚滚流', svg:ART.water()},{key:'wind', correct:false, label:'吹不动', svg:ART.wind()},{key:'stones', correct:false, label:'不会走', svg:ART.stones()}]}},
   {id:'ci_suzhongqing', kind:'ci', title:'诉衷情·当年万里觅封侯', author:'宋 · 陆游', cover:'horse',
    lines:['当年万里觅封侯，','匹马戍梁州。','关河梦断何处？','尘暗旧貂裘。','胡未灭，','鬓先秋，泪空流。'],
@@ -497,7 +497,7 @@ const POEMS = [
    quiz:{prompt:'当年他一个人骑着什么去守边？', opts:[{key:'horse', correct:true, label:'马', svg:ART.horse()},{key:'boat', correct:false, label:'船', svg:ART.boat()},{key:'cow', correct:false, label:'老牛', svg:ART.cow()}]}},
   {id:'ci_xiachun', kind:'ci', title:'谢池春·残寒销尽', author:'宋 · 陆游', cover:'grass',
    lines:['残寒销尽，疏雨过、清明后。','花径敛余红，风沼萦新皱。','乳燕穿庭户，飞絮沾襟袖。','正佳时、仍晚昼。','著人滋味，真个浓如酒。'],
-   scene:sceneSVG('day',[{k:'water',x:30,y:70,w:100},{k:'tree',x:140,y:20,w:80},{k:'bird',x:230,y:0,w:50}]),
+   scene:sceneSVG('day',[{k:'water',x:30,y:70,w:100},{k:'willow',x:140,y:20,w:80},{k:'swallow',x:230,y:0,w:50}]),
    quiz:{prompt:'小燕子在什么地方钻来钻去？', opts:[{key:'house', correct:true, label:'院子里', svg:ART.house()},{key:'water', correct:false, label:'江水里', svg:ART.water()},{key:'jar', correct:false, label:'罐子里', svg:ART.jar()}]}},
   {id:'ci_nanggezi', kind:'ci', title:'南歌子·手里金鹦鹉', author:'宋 · 欧阳修', cover:'flower',
    lines:['手里金鹦鹉，','胸前绣凤凰。','偷眼暗形相。','不如从嫁与，','作鸳鸯。'],
@@ -505,11 +505,11 @@ const POEMS = [
    quiz:{prompt:'她偷偷打量人，心里想着啥？', opts:[{key:'mouth', correct:true, label:'嫁过去', svg:ART.mouth()},{key:'fish', correct:false, label:'抓鱼去', svg:ART.fish()},{key:'moon', correct:false, label:'看月亮', svg:ART.moon()}]}},
   {id:'ci_rulangui', kind:'ci', title:'阮郎归·初夏', author:'宋 · 苏轼', cover:'sun',
    lines:['绿槐高柳咽新蝉，薰风初入弦。','碧纱窗下水沉烟，棋声惊昼眠。','微雨过，小荷翻，','榴花开欲然。','玉盆纤手弄清泉，琼珠碎却圆。'],
-   scene:sceneSVG('day',[{k:'sun',x:200,y:2,w:60},{k:'flower',x:40,y:70,w:80},{k:'door',x:160,y:66,w:60}]),
+   scene:sceneSVG('day',[{k:'sun',x:200,y:2,w:60},{k:'lotus',x:40,y:70,w:80},{k:'door',x:160,y:66,w:60},{k:'willow',x:216,y:36,w:80},{k:'cicada',x:170,y:20,w:48}]),
    quiz:{prompt:'小孩用什么盆玩水？', opts:[{key:'jar', correct:true, label:'玉盆', svg:ART.jar()},{key:'cat', correct:false, label:'小猫', svg:ART.cat()},{key:'well', correct:false, label:'水井', svg:ART.well()}]}},
-  {id:'ci_jianzi', kind:'ci', title:'减字木兰花·春怨', author:'宋 · 朱淑真', cover:'moon',
+  {id:'ci_jianzi', kind:'ci', title:'减字木兰花·春怨', author:'宋 · 朱淑真', cover:'lantern',
    lines:['独行独坐，独唱独酬还独卧。','伫立伤神，无奈轻寒著摸人。','此情谁见，泪洗残妆无一半。','愁病相仍，剔尽寒灯梦不成。'],
-   scene:sceneSVG('night',[{k:'house',x:40,y:60,w:90},{k:'person',x:150,y:44,w:56},{k:'moon',x:214,y:0,w:70}]),
+   scene:sceneSVG('night',[{k:'house',x:40,y:60,w:90},{k:'person',x:150,y:44,w:56},{k:'moon',x:214,y:0,w:70},{k:'lantern',x:206,y:80,w:52}]),
    quiz:{prompt:'词里的人做什么都只有几个人？', opts:[{key:'person', correct:true, label:'一个人', svg:ART.person()},{key:'bird', correct:false, label:'两只鸟', svg:ART.bird()},{key:'dog', correct:false, label:'一条狗', svg:ART.dog()}]}}
 ];
 const POEM_CI = [
@@ -520,16 +520,16 @@ const POEM_CI = [
      {key:'grass', correct:true, label:'像蓝草一样绿', svg:ART.grass()},
      {key:'snow', correct:false, label:'像雪一样白', svg:ART.stones()}
    ]}},
-  {id:'ci_yug', kind:'ci', title:'渔歌子', author:'唐 · 张志和', cover:'fish',
+  {id:'ci_yug', kind:'ci', title:'渔歌子', author:'唐 · 张志和', cover:'crane',
    lines:['西塞山前白鹭飞，桃花流水鳜鱼肥。','青箬笠，绿蓑衣。','斜风细雨不须归。'],
-   scene:sceneSVG('water',[{k:'mountain',x:24,y:20,w:110},{k:'bird',x:150,y:22,w:64},{k:'fish',x:190,y:118,w:66},{k:'boat',x:70,y:104,w:88}]),
+   scene:sceneSVG('water',[{k:'mountain',x:24,y:20,w:110},{k:'crane',x:150,y:22,w:64},{k:'fish',x:190,y:118,w:66},{k:'boat',x:70,y:104,w:88},{k:'peachblossom',x:232,y:56,w:60}]),
    quiz:{prompt:'西塞山前飞过来的是什么？', opts:[
-     {key:'bird', correct:true, label:'白鹭', svg:ART.bird()},
+     {key:'crane', correct:true, label:'白鹭', svg:ART.crane()},
      {key:'crow', correct:false, label:'乌鸦', svg:ART.crow()}
    ]}},
   {id:'ci_cunju', kind:'ci', title:'清平乐·村居', author:'宋 · 辛弃疾', cover:'house',
    lines:['茅檐低小，溪上青青草。','醉里吴音相媚好，白发谁家翁媪？','大儿锄豆溪东，中儿正织鸡笼。','最喜小儿亡赖，溪头卧剥莲蓬。'],
-   scene:sceneSVG('field',[{k:'house',x:26,y:34,w:92},{k:'person',x:132,y:66,w:70},{k:'paddy',x:206,y:92,w:70},{k:'duck',x:170,y:112,w:52}]),
+   scene:sceneSVG('field',[{k:'house',x:26,y:34,w:92},{k:'person',x:132,y:66,w:70},{k:'paddy',x:206,y:92,w:70},{k:'duck',x:170,y:112,w:52},{k:'lotus',x:20,y:104,w:56},{k:'rooster',x:244,y:58,w:48}]),
    quiz:{prompt:'最小的那个孩子在干什么？', opts:[
      {key:'hand', correct:true, label:'躺着剥莲蓬', svg:ART.hand()},
      {key:'fish', correct:false, label:'河边钓鱼', svg:ART.fish()}
@@ -543,16 +543,16 @@ const POEM_CI = [
    ]}},
   {id:'ci_xijiangyue', kind:'ci', title:'西江月·夜行黄沙道中', author:'宋 · 辛弃疾', cover:'frog',
    lines:['明月别枝惊鹊，清风半夜鸣蝉。','稻花香里说丰年，听取蛙声一片。','七八个星天外，两三点雨山前。','旧时茅店社林边，路转溪桥忽见。'],
-   scene:sceneSVG('night',[{k:'moon',x:214,y:14,w:66},{k:'frog',x:60,y:106,w:72},{k:'paddy',x:150,y:104,w:70},{k:'bird',x:110,y:34,w:52}]),
+   scene:sceneSVG('night',[{k:'moon',x:214,y:14,w:66},{k:'frog',x:60,y:106,w:72},{k:'paddy',x:150,y:104,w:70},{k:'bird',x:110,y:34,w:52},{k:'cicada',x:168,y:60,w:46}]),
    quiz:{prompt:'夜里一片一片叫着报丰收的是谁？', opts:[
      {key:'frog', correct:true, label:'青蛙', svg:ART.frog()},
      {key:'crow', correct:false, label:'乌鸦', svg:ART.crow()}
    ]}},
-  {id:'ci_huanxisha', kind:'ci', title:'浣溪沙·一曲新词酒一杯', author:'宋 · 晏殊', cover:'flower',
+  {id:'ci_huanxisha', kind:'ci', title:'浣溪沙·一曲新词酒一杯', author:'宋 · 晏殊', cover:'swallow',
    lines:['一曲新词酒一杯，去年天气旧亭台。','夕阳西下几时回？','无可奈何花落去，似曾相识燕归来。','小园香径独徘徊。'],
-   scene:sceneSVG('day',[{k:'sun',x:214,y:20,w:56},{k:'flower',x:34,y:98,w:78},{k:'bird',x:132,y:26,w:58},{k:'tree',x:82,y:52,w:72}]),
+   scene:sceneSVG('day',[{k:'sun',x:214,y:20,w:56},{k:'flower',x:34,y:98,w:78},{k:'swallow',x:132,y:26,w:58},{k:'tree',x:82,y:52,w:72}]),
    quiz:{prompt:'花瓣都落下来了，哪种小鸟又飞回来啦？', opts:[
-     {key:'bird', correct:true, label:'小燕子', svg:ART.bird()},
+     {key:'swallow', correct:true, label:'小燕子', svg:ART.swallow()},
      {key:'crow', correct:false, label:'大乌鸦', svg:ART.crow()}
    ]}},
   {id:'ci_linjiangxian', kind:'ci', title:'临江仙·滚滚长江东逝水', author:'清 · 杨慎', cover:'mountain',
@@ -569,16 +569,16 @@ const POEM_CI = [
      {key:'moon', correct:true, label:'变成弯弯的', svg:ART.moon()},
      {key:'sun', correct:false, label:'变成大太阳', svg:ART.sun()}
    ]}},
-  {id:'ci_yongmei', kind:'ci', title:'卜算子·咏梅', author:'近代 · 毛泽东', cover:'flower',
+  {id:'ci_yongmei', kind:'ci', title:'卜算子·咏梅', author:'近代 · 毛泽东', cover:'plum',
    lines:['风雨送春归，飞雪迎春到。','已是悬崖百丈冰，犹有花枝俏。','俏也不争春，只把春来报。','待到山花烂漫时，她在丛中笑。'],
-   scene:sceneSVG('day',[{k:'mountain',x:20,y:22,w:104},{k:'rain',x:196,y:14,w:64},{k:'flower',x:126,y:96,w:70},{k:'tree',x:200,y:56,w:58}]),
+   scene:sceneSVG('day',[{k:'mountain',x:20,y:22,w:104},{k:'plum',x:126,y:96,w:70},{k:'pine',x:200,y:56,w:58},{k:'snow',x:36,y:96,w:60}]),
    quiz:{prompt:'等满山的花都开了，梅花在花海里做什么？', opts:[
      {key:'mouth', correct:true, label:'偷偷笑', svg:ART.mouth()},
      {key:'foot', correct:false, label:'转身跑掉', svg:ART.foot()}
    ]}},
-  {id:'ci_xingxiangzi', kind:'ci', title:'行香子·树绕村庄', author:'宋 · 秦观', cover:'flower',
+  {id:'ci_xingxiangzi', kind:'ci', title:'行香子·树绕村庄', author:'宋 · 秦观', cover:'peachblossom',
    lines:['树绕村庄，水满陂塘。','桃花红，李花白，菜花黄。','远远围墙，隐隐茅堂。','莺儿啼，燕儿舞，蝶儿忙。'],
-   scene:sceneSVG('field',[{k:'tree',x:24,y:44,w:84},{k:'house',x:184,y:40,w:86},{k:'flower',x:66,y:104,w:60},{k:'butterfly',x:140,y:96,w:52},{k:'water',x:210,y:112,w:56}]),
+   scene:sceneSVG('field',[{k:'tree',x:24,y:44,w:84},{k:'house',x:184,y:40,w:86},{k:'peachblossom',x:66,y:104,w:60},{k:'butterfly',x:140,y:96,w:52},{k:'water',x:210,y:112,w:56},{k:'oriole',x:130,y:16,w:52},{k:'swallow',x:250,y:16,w:52}]),
    quiz:{prompt:'黄花开的一片一片里，除了燕子，还有谁在忙着飞？', opts:[
      {key:'butterfly', correct:true, label:'花蝴蝶', svg:ART.butterfly()},
      {key:'cow', correct:false, label:'大奶牛', svg:ART.cow()}
@@ -592,16 +592,16 @@ const POEM_CI = [
    ]}},
   {id:'ci_changxiangsi', kind:'ci', title:'长相思·山一程', author:'清 · 纳兰性德', cover:'mountain',
    lines:['山一程，水一程，身向榆关那畔行。','夜深千帐灯。','风一更，雪一更，聒碎乡心梦不成。','故园无此声。'],
-   scene:sceneSVG('night',[{k:'mountain',x:16,y:26,w:106},{k:'house',x:126,y:86,w:68},{k:'water',x:196,y:116,w:66},{k:'moon',x:218,y:12,w:54}]),
+   scene:sceneSVG('night',[{k:'mountain',x:16,y:26,w:106},{k:'house',x:126,y:86,w:68},{k:'water',x:196,y:116,w:66},{k:'moon',x:218,y:12,w:54},{k:'snow',x:20,y:104,w:64},{k:'lantern',x:252,y:64,w:42}]),
    quiz:{prompt:'翻过一座山、又蹚过一条水，走那么远，心里最想念的是哪里？', opts:[
      {key:'house', correct:true, label:'自己的家', svg:ART.house()},
      {key:'flag', correct:false, label:'一面大旗', svg:ART.flag()}
    ]}},
-  {id:'ci_lanmei', kind:'ci', title:'浣溪沙·山下兰芽短浸溪', author:'宋 · 苏轼', cover:'water',
+  {id:'ci_lanmei', kind:'ci', title:'浣溪沙·山下兰芽短浸溪', author:'宋 · 苏轼', cover:'pine',
    lines:['山下兰芽短浸溪，松间沙路净无泥。','萧萧暮雨子规啼。','谁道人生无再少？门前流水尚能西。','休将白发唱黄鸡。'],
-   scene:sceneSVG('water',[{k:'mountain',x:20,y:16,w:100},{k:'tree',x:148,y:50,w:70},{k:'water',x:104,y:116,w:80},{k:'rain',x:208,y:14,w:58},{k:'bird',x:222,y:62,w:42}]),
+   scene:sceneSVG('water',[{k:'mountain',x:20,y:16,w:100},{k:'pine',x:148,y:50,w:70},{k:'water',x:104,y:116,w:80},{k:'rain',x:208,y:14,w:58},{k:'bird',x:222,y:62,w:42},{k:'orchid',x:56,y:86,w:52}]),
    quiz:{prompt:'清清的溪水里，泡着短短嫩嫩的是什么？', opts:[
-     {key:'grass', correct:true, label:'兰草的小芽', svg:ART.grass()},
+     {key:'orchid', correct:true, label:'兰草的小芽', svg:ART.orchid()},
      {key:'bone', correct:false, label:'小狗的骨头', svg:ART.bone()}
    ]}}
 ];

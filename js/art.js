@@ -343,6 +343,219 @@ Object.assign(ART, {
     '<path d="M64 36 Q60 24 70 27" fill="none" '+ST+' stroke-width="4"/>'
   );}
 });
+/* ============ 诗词里点了名字的东西：按正文画，不再拿泛用图形顶替 ============ */
+// 一圈圆花瓣围着花心，梅花／桃花／海棠都用它，靠颜色和枝干区分
+function petalRing(x, y, r, fill, core){
+  let out = '';
+  for(let i = 0; i < 5; i++){
+    const a = (i / 5 * 360 - 90) * Math.PI / 180;
+    out += '<circle cx="' + (x + r * Math.cos(a)).toFixed(1) + '" cy="' + (y + r * Math.sin(a)).toFixed(1) +
+           '" r="' + (r * 0.86).toFixed(1) + '" fill="' + fill + '" ' + ST + ' stroke-width="3"/>';
+  }
+  return out + '<circle cx="' + x + '" cy="' + y + '" r="' + (r * 0.5).toFixed(1) + '" fill="' + core + '"/>';
+}
+Object.assign(ART, {
+  lotus(){ return svgWrap(   // 荷花：尖花瓣围着莲蓬，脚边一片盾圆的荷叶
+    '<path d="M104 96 L88 84 A23 23 0 1 1 106 78 Z" fill="#4E9C28" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 110 V64" fill="none" stroke="#4E9C28" stroke-width="7" stroke-linecap="round"/>'+
+    [-62,-31,0,31,62].map(a=>'<path d="M60 66 Q45 44 52 20 Q60 8 68 20 Q75 44 60 66 Z" fill="#FF9EB5" '+ST+' stroke-width="4" transform="rotate('+a+' 60 66)"/>').join('')+
+    '<path d="M52 34 Q60 28 68 34" fill="none" stroke="#E86F8B" stroke-width="3.5" stroke-linecap="round"/>'+
+    '<ellipse cx="60" cy="58" rx="14" ry="9" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<circle cx="54" cy="57" r="2.4" fill="#4E9C28"/><circle cx="61" cy="60" r="2.4" fill="#4E9C28"/><circle cx="66" cy="56" r="2.4" fill="#4E9C28"/>'
+  );},
+  willow(){ return svgWrap(   // 柳树：云状树冠，柳条从冠底一条条垂下来
+    '<path d="M58 110 Q52 88 58 66" fill="none" stroke="#8A5A33" stroke-width="13" stroke-linecap="round"/>'+
+    '<path d="M20 46 Q22 26 42 24 Q52 12 70 18 Q88 12 96 30 Q110 38 100 52 Q86 64 60 62 Q34 62 22 54 Z" fill="#8FD45F" '+ST+'/>'+
+    '<path d="M34 36 Q46 28 60 32 M66 26 Q80 24 88 34" fill="none" stroke="#6BCB3D" stroke-width="5" stroke-linecap="round"/>'+
+    [26,40,56,72,86,98].map((x,i)=>'<path d="M'+x+' 58 Q'+(x-6)+' 84 '+(x-3)+' 108" fill="none" stroke="#4E9C28" stroke-width="4.5" stroke-linecap="round"/>').join('')+
+    [26,40,56,72,86,98].map((x,i)=>'<path d="M'+(x-5)+' '+(74+(i%3)*11)+' q7 -5 12 0" fill="none" stroke="#6BCB3D" stroke-width="4" stroke-linecap="round"/>').join('')
+  );},
+  plum(){ return svgWrap(   // 梅花：五瓣小花直接贴在黑枝上，枝头还有花苞
+    '<path d="M12 106 Q46 90 64 56 Q74 36 100 24" fill="none" stroke="#7A4E2C" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M52 78 Q66 68 78 70" fill="none" stroke="#7A4E2C" stroke-width="6" stroke-linecap="round"/>'+
+    [[64,52],[90,30],[38,80]].map(([x,y])=>petalRing(x,y,10,'#FF6B6B','#FFC53D')).join('')+
+    '<circle cx="76" cy="66" r="6" fill="#FF6B6B" '+ST+' stroke-width="3"/>'+
+    '<circle cx="24" cy="94" r="5" fill="#FF6B6B" '+ST+' stroke-width="3"/>'
+  );},
+  chrys(){ return svgWrap(   // 菊花：一层层细长花瓣向外翻，中间一点深色花心
+    '<path d="M60 110 V76" fill="none" stroke="#4E9C28" stroke-width="7" stroke-linecap="round"/>'+
+    '<ellipse cx="40" cy="94" rx="13" ry="6" fill="#6BCB3D" '+ST+' stroke-width="3.5" transform="rotate(-26 40 94)"/>'+
+    Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2;
+      return '<path d="M60 48 Q'+(60+20*Math.cos(a)).toFixed(1)+' '+(48+20*Math.sin(a)).toFixed(1)+' '+(60+34*Math.cos(a)).toFixed(1)+' '+(48+34*Math.sin(a)).toFixed(1)+'" fill="none" stroke="#FF9F1C" stroke-width="7" stroke-linecap="round"/>';}).join('')+
+    Array.from({length:10},(_,i)=>{const a=i/10*Math.PI*2+.3;
+      return '<path d="M60 48 Q'+(60+12*Math.cos(a)).toFixed(1)+' '+(48+12*Math.sin(a)).toFixed(1)+' '+(60+22*Math.cos(a)).toFixed(1)+' '+(48+22*Math.sin(a)).toFixed(1)+'" fill="none" stroke="#FFC53D" stroke-width="6" stroke-linecap="round"/>';}).join('')+
+    '<circle cx="60" cy="48" r="8" fill="#E8A2B8" '+ST+' stroke-width="3"/>'
+  );},
+  peachblossom(){ return svgWrap(   // 桃花／杏花：一簇簇浅粉贴在枝上，跟「桃子」那张分开
+    '<path d="M14 102 Q44 80 60 48 Q70 26 98 16" fill="none" stroke="#8A5A33" stroke-width="9" stroke-linecap="round"/>'+
+    '<path d="M46 70 Q60 64 72 68" fill="none" stroke="#8A5A33" stroke-width="6" stroke-linecap="round"/>'+
+    [[58,50],[84,28],[34,82],[70,68]].map(([x,y])=>petalRing(x,y,10,'#FFB3C6','#FF70A6')).join('')+
+    '<circle cx="26" cy="94" r="6" fill="#FFB3C6" '+ST+' stroke-width="3"/>'
+  );},
+  maple(){ return svgWrap(   // 枫叶：五个裂片，裂片之间有凹口
+    '<path d="M60 108 V80" fill="none" stroke="#8A5A33" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M60 12 L68 32 Q76 26 88 20 L82 40 Q92 38 106 44 L86 56 Q96 64 100 78 L74 68 Q66 74 62 90 L58 90 Q54 74 46 68 L20 78 Q24 64 34 56 L14 44 Q28 38 38 40 L32 20 Q44 26 52 32 Z" fill="#FF6B6B" '+ST+'/>'+
+    '<path d="M60 82 V42 M60 58 L42 42 M60 58 L78 42" fill="none" stroke="#C74B4B" stroke-width="3.5" stroke-linecap="round"/>'
+  );},
+  pine(){ return svgWrap(   // 松树：三层塔形针叶，跟圆冠的阔叶树分开画
+    '<rect x="53" y="84" width="14" height="26" rx="5" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 58 L92 92 L28 92 Z" fill="#4E9C28" '+ST+'/>'+
+    '<path d="M60 36 L86 68 L34 68 Z" fill="#6BCB3D" '+ST+'/>'+
+    '<path d="M60 14 L80 44 L40 44 Z" fill="#8FD45F" '+ST+'/>'+
+    '<path d="M46 84 L54 78 M74 84 L66 78" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
+  );},
+  waterfall(){ return svgWrap(   // 瀑布：白水从两崖中间挂下来，底下溅起水花
+    '<path d="M4 30 Q22 14 44 24 L46 104 L4 104 Z" fill="#B07B4F" '+ST+'/>'+
+    '<path d="M116 30 Q98 14 76 24 L74 104 L116 104 Z" fill="#B07B4F" '+ST+'/>'+
+    '<path d="M44 20 H76 L82 94 Q60 106 38 94 Z" fill="#E7F7FF" '+ST+' stroke-width="4"/>'+
+    '<path d="M52 26 V90 M60 22 V96 M68 26 V90" stroke="#8FD3FF" stroke-width="4" stroke-linecap="round"/>'+
+    '<ellipse cx="60" cy="106" rx="34" ry="10" fill="#BDE7FF" '+ST+' stroke-width="4"/>'+
+    '<circle cx="34" cy="92" r="4" fill="#fff"/><circle cx="86" cy="92" r="4" fill="#fff"/><circle cx="60" cy="98" r="3.5" fill="#fff"/>'
+  );},
+  tower(){ return svgWrap(   // 楼阁／寺庙：两层翘檐，诗里的「危楼」「寺」「楼」都是它
+    '<rect x="34" y="70" width="52" height="36" rx="4" fill="#FFE0A3" '+ST+'/>'+
+    '<path d="M12 70 Q60 52 108 70 L98 78 Q60 64 22 78 Z" fill="#FF6B6B" '+ST+' stroke-width="4"/>'+
+    '<rect x="44" y="38" width="32" height="20" rx="4" fill="#FFE0A3" '+ST+'/>'+
+    '<path d="M26 38 Q60 24 94 38 L86 45 Q60 35 34 45 Z" fill="#FF6B6B" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 16 V26" stroke="#8A5A33" stroke-width="5" stroke-linecap="round"/>'+
+    '<rect x="53" y="86" width="14" height="20" rx="4" fill="#B07B4F" '+ST+' stroke-width="4"/>'+
+    '<path d="M10 106 H110" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  snow(){ return svgWrap(   // 积雪：厚厚一道雪堆，上面飘着三片雪花
+    '<path d="M4 106 Q22 62 48 82 Q64 52 88 74 Q104 64 116 106 Z" fill="#FFF8F0" '+ST+'/>'+
+    '<path d="M18 96 Q34 84 50 94" fill="none" stroke="#DCEBFF" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M4 106 H116" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'+
+    [[30,26],[62,16],[94,30]].map(([x,y])=>'<path d="M'+x+' '+(y-11)+' V'+(y+11)+' M'+(x-9.5)+' '+(y-5.5)+' L'+(x+9.5)+' '+(y+5.5)+' M'+(x-9.5)+' '+(y+5.5)+' L'+(x+9.5)+' '+(y-5.5)+'" stroke="#8FD3FF" stroke-width="4" stroke-linecap="round"/>').join('')
+  );},
+  lantern(){ return svgWrap(   // 灯笼：红身子、黄上下盖、底下坠穗
+    '<path d="M60 10 V24" stroke="#8A5A33" stroke-width="5" stroke-linecap="round"/>'+
+    '<rect x="44" y="22" width="32" height="10" rx="4" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="60" cy="60" rx="34" ry="29" fill="#FF6B6B" '+ST+'/>'+
+    '<path d="M38 40 Q33 60 38 80 M60 32 V88 M82 40 Q87 60 82 80" fill="none" stroke="#E85A5A" stroke-width="4" stroke-linecap="round"/>'+
+    '<ellipse cx="60" cy="60" rx="12" ry="16" fill="#FFB703" opacity=".5"/>'+
+    '<rect x="44" y="86" width="32" height="9" rx="4" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<path d="M54 95 V112 M60 95 V116 M66 95 V112" stroke="#FF9F1C" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  oriole(){ return svgWrap(   // 黄莺：一身黄，跟橘红色那张「小鸟」分开
+    '<path d="M26 72 L6 60 L14 82 Z" fill="#D99E1B" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="56" cy="64" rx="32" ry="26" fill="#FFC53D" '+ST+'/>'+
+    '<path d="M44 56 Q34 76 52 84 Q62 70 56 52 Z" fill="#D99E1B" '+ST+' stroke-width="4"/>'+
+    '<circle cx="78" cy="42" r="18" fill="#FFD86B" '+ST+'/>'+
+    '<path d="M80 26 Q76 16 84 18" fill="none" '+ST+' stroke-width="4"/>'+
+    '<circle cx="84" cy="38" r="4.5" fill="'+INK+'"/><circle cx="85.5" cy="36.5" r="1.6" fill="#fff"/>'+
+    '<path d="M94 42 L112 48 L94 54 Z" fill="#FF9F1C" '+ST+' stroke-width="4"/>'+
+    '<path d="M50 88 V104 M66 88 V104" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  swallow(){ return svgWrap(   // 燕子：侧着飞，镰刀翅往后掠，尾巴开成两叉
+    '<path d="M40 62 Q22 82 10 100" fill="none" stroke="#3A47A0" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M40 62 Q34 86 30 106" fill="none" stroke="#3A47A0" stroke-width="8" stroke-linecap="round"/>'+
+    '<ellipse cx="58" cy="56" rx="28" ry="15" fill="#4C63C4" '+ST+' stroke-width="4" transform="rotate(-16 58 56)"/>'+
+    '<ellipse cx="56" cy="64" rx="18" ry="8" fill="#FFF8F0" '+ST+' stroke-width="3" transform="rotate(-14 56 64)"/>'+
+    '<path d="M50 46 Q34 22 12 14 Q22 42 42 58 Z" fill="#3A47A0" '+ST+' stroke-width="4"/>'+
+    '<circle cx="82" cy="40" r="12" fill="#4C63C4" '+ST+' stroke-width="4"/>'+
+    '<path d="M84 32 Q90 28 94 34 Q90 40 84 38 Z" fill="#FFF8F0"/>'+
+    '<path d="M92 44 L104 48 L92 52 Z" fill="#FF6B6B" '+ST+' stroke-width="3"/>'+
+    '<path d="M94 36 L106 39 L94 42 Z" fill="#FFC53D" '+ST+' stroke-width="3"/>'+
+    '<circle cx="86" cy="38" r="2.8" fill="'+INK+'"/>'
+  );},
+  crane(){ return svgWrap(   // 白鹭／鹤：长脖子长腿，站在水边
+    '<path d="M26 102 Q60 94 100 102" fill="none" stroke="#8FD3FF" stroke-width="5" stroke-linecap="round"/>'+
+    '<ellipse cx="44" cy="78" rx="28" ry="18" fill="#FFF8F0" '+ST+'/>'+
+    '<path d="M62 68 Q56 44 74 34 Q86 28 86 14 L98 18 Q96 38 78 50 Q68 58 72 72 Z" fill="#FFF8F0" '+ST+' stroke-width="4"/>'+
+    '<circle cx="90" cy="16" r="9" fill="#FFF8F0" '+ST+' stroke-width="4"/>'+
+    '<path d="M98 16 L118 22 L98 25 Z" fill="#FFC53D" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="92" cy="13" r="3" fill="'+INK+'"/>'+
+    '<path d="M28 72 Q12 64 8 74 Q18 86 32 82 Z" fill="#D8D2C4" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M40 94 V112 M54 94 V112" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  cicada(){ return svgWrap(   // 蝉：两片长翅膀叠在背上，趴在一根细枝上
+    '<path d="M6 110 Q40 100 78 104" fill="none" stroke="#8A5A33" stroke-width="9" stroke-linecap="round"/>'+
+    '<ellipse cx="52" cy="66" rx="21" ry="32" fill="#6B5B4A" '+ST+' stroke-width="4" transform="rotate(-12 52 66)"/>'+
+    '<path d="M44 54 H64 M42 68 H62 M44 82 H60" stroke="#4A3B32" stroke-width="3" stroke-linecap="round"/>'+
+    '<path d="M50 34 Q84 40 96 76 Q66 80 48 62 Z" fill="#DFF6FF" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M46 36 Q16 44 8 80 Q38 82 50 62 Z" fill="#EAF8FF" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="50" cy="26" r="15" fill="#4E4638" '+ST+' stroke-width="4"/>'+
+    '<circle cx="40" cy="23" r="5.5" fill="#2B2A2E"/><circle cx="60" cy="23" r="5.5" fill="#2B2A2E"/>'+
+    '<path d="M36 14 Q32 8 26 6 M64 14 Q68 8 74 6" fill="none" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
+  );},
+  bee(){ return svgWrap(   // 蜜蜂：黄黑一道道的，两片透明翅膀
+    '<ellipse cx="58" cy="70" rx="30" ry="22" fill="#FFC53D" '+ST+'/>'+
+    '<path d="M36 54 Q34 70 38 88 M52 50 Q50 70 54 92 M68 50 Q68 70 70 90" fill="none" stroke="'+INK+'" stroke-width="7"/>'+
+    '<circle cx="88" cy="58" r="16" fill="#6B5B4A" '+ST+'/>'+
+    '<circle cx="94" cy="54" r="3.6" fill="'+INK+'"/><circle cx="95.5" cy="52.5" r="1.4" fill="#fff"/>'+
+    '<path d="M88 44 Q84 28 92 22 M96 44 Q102 30 110 28" fill="none" '+ST+' stroke-width="3.5"/>'+
+    '<ellipse cx="46" cy="38" rx="22" ry="13" fill="#DFF6FF" '+ST+' stroke-width="3.5" transform="rotate(-22 46 38)" opacity=".95"/>'+
+    '<ellipse cx="70" cy="34" rx="18" ry="11" fill="#EAF8FF" '+ST+' stroke-width="3.5" transform="rotate(16 70 34)" opacity=".95"/>'+
+    '<path d="M30 78 L18 88 M34 88 L26 100" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'
+  );},
+  rooster(){ return svgWrap(   // 公鸡：红冠子、白身子、长长的尾巴弓起来
+    '<path d="M34 62 Q10 46 8 74 Q18 78 30 72 Q22 88 40 92 Z" fill="#4C4C58" '+ST+'/>'+
+    '<ellipse cx="60" cy="70" rx="30" ry="28" fill="#FFF8F0" '+ST+'/>'+
+    '<path d="M50 62 Q42 78 56 88 Q66 76 60 58 Z" fill="#E8E2D6" '+ST+' stroke-width="3.5"/>'+
+    '<circle cx="82" cy="42" r="17" fill="#FFF8F0" '+ST+'/>'+
+    '<path d="M72 28 Q74 14 82 20 Q86 8 94 16 Q100 24 92 30 Z" fill="#FF6B6B" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M84 50 Q92 58 86 66 Q78 60 80 50 Z" fill="#FF6B6B" '+ST+' stroke-width="3"/>'+
+    '<path d="M96 40 L114 46 L96 52 Z" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<circle cx="88" cy="38" r="4" fill="'+INK+'"/><circle cx="89.5" cy="36.5" r="1.5" fill="#fff"/>'+
+    '<path d="M54 96 L50 112 M70 96 L72 112" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M50 112 L44 116 M72 112 L78 116" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  firefly(){ return svgWrap(   // 萤火虫：尾巴上一颗会亮的灯
+    '<circle cx="62" cy="72" r="34" fill="#FFE9A8" opacity=".35"/>'+
+    '<circle cx="62" cy="72" r="21" fill="#FFC53D" opacity=".55"/>'+
+    '<ellipse cx="70" cy="78" rx="16" ry="12" fill="#FFD9B3" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="48" cy="60" rx="14" ry="10" fill="#6B5B4A" '+ST+' stroke-width="4"/>'+
+    '<circle cx="44" cy="56" r="3.4" fill="'+INK+'"/>'+
+    '<path d="M40 50 Q32 40 24 40 M44 48 Q40 36 32 32" fill="none" '+ST+' stroke-width="3"/>'+
+    '<ellipse cx="60" cy="52" rx="18" ry="9" fill="#DFF6FF" '+ST+' stroke-width="3" transform="rotate(-18 60 52)" opacity=".9"/>'+
+    '<circle cx="74" cy="80" r="7" fill="#FFF8B0"/>'+
+    [[96,34],[104,62],[88,96]].map(([x,y])=>'<path d="M'+x+' '+(y-6)+' V'+(y+6)+' M'+(x-6)+' '+y+' H'+(x+6)+'" stroke="#FFC53D" stroke-width="3.5" stroke-linecap="round"/>').join('')
+  );},
+  moss(){ return svgWrap(   // 青苔：贴地的一片绿绒，上面冒几簇小叶子
+    '<path d="M8 106 Q14 82 40 76 Q70 70 96 84 Q112 92 112 106 Z" fill="#4E9C28" '+ST+'/>'+
+    '<path d="M16 96 Q30 84 48 88 Q66 92 80 84 Q96 88 104 98" fill="none" stroke="#8FD45F" stroke-width="5" stroke-linecap="round"/>'+
+    [[28,78],[54,72],[80,78]].map(([x,y])=>'<path d="M'+x+' '+y+' Q'+(x-9)+' '+(y-12)+' '+(x-5)+' '+(y-20)+' M'+x+' '+y+' V'+(y-22)+' M'+x+' '+y+' Q'+(x+9)+' '+(y-12)+' '+(x+5)+' '+(y-20)+'" fill="none" stroke="#6BCB3D" stroke-width="4" stroke-linecap="round"/>').join('')+
+    '<path d="M8 106 H112" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  orchid(){ return svgWrap(   // 兰花：细长叶子从根上一把散开，一支花箭弯出去开两三朵
+    [14,32,50,70,88,106].map((x,i)=>'<path d="M'+(58+(x-58)*.18).toFixed(1)+' 110 Q'+(x*.72+16).toFixed(1)+' 74 '+(x+(i%2?14:-14))+' 30" fill="none" stroke="#4E9C28" stroke-width="7" stroke-linecap="round"/>').join('')+
+    '<path d="M64 100 Q80 66 98 46" fill="none" stroke="#6B8E3A" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M98 46 L92 30 M98 46 L110 34 M98 46 L104 56" stroke="#4E9C28" stroke-width="4" stroke-linecap="round"/>'+
+    petalRing(96,44,9,'#E8F5D8','#FF9F1C')+
+    petalRing(80,64,8,'#DFF0C7','#FF9F1C')+
+    '<circle cx="68" cy="82" r="6" fill="#E8F5D8" '+ST+' stroke-width="3"/>'
+  );},
+  kite(){ return svgWrap(   // 纸鸢：菱形纸面加两条飘带，孩子在下面放
+    '<path d="M60 12 L98 54 L60 96 L22 54 Z" fill="#FF70A6" '+ST+'/>'+
+    '<path d="M60 12 V96 M22 54 H98" stroke="'+INK+'" stroke-width="4"/>'+
+    '<path d="M60 34 L78 54 L60 74 L42 54 Z" fill="#FFC53D" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M46 92 Q34 106 40 116 M74 92 Q86 104 80 116" fill="none" stroke="#4CC9F0" stroke-width="5" stroke-linecap="round"/>'+
+    '<circle cx="40" cy="116" r="4" fill="#FF9F1C"/><circle cx="80" cy="116" r="4" fill="#FF9F1C"/>'+
+    '<path d="M60 96 Q64 108 58 118" fill="none" stroke="#FF9F1C" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  dragonfly(){ return svgWrap(   // 蜻蜓：细长肚子加四片长翅膀，正是立在尖角上的那个
+    '<ellipse cx="52" cy="38" rx="30" ry="9" fill="#DFF6FF" '+ST+' stroke-width="3" transform="rotate(-16 52 38)" opacity=".95"/>'+
+    '<ellipse cx="70" cy="34" rx="28" ry="8" fill="#EAF8FF" '+ST+' stroke-width="3" transform="rotate(14 70 34)" opacity=".95"/>'+
+    '<ellipse cx="50" cy="52" rx="28" ry="9" fill="#CDEFFF" '+ST+' stroke-width="3" transform="rotate(16 50 52)" opacity=".9"/>'+
+    '<ellipse cx="72" cy="54" rx="26" ry="8" fill="#DFF6FF" '+ST+' stroke-width="3" transform="rotate(-14 72 54)" opacity=".9"/>'+
+    '<path d="M56 44 Q72 62 88 96" fill="none" stroke="#4C63C4" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M56 44 Q72 62 88 96" fill="none" stroke="#6B8AE0" stroke-width="6" stroke-linecap="round"/>'+
+    '<circle cx="52" cy="38" r="11" fill="#4C63C4" '+ST+' stroke-width="4"/>'+
+    '<circle cx="46" cy="34" r="4" fill="#8FD3FF"/><circle cx="58" cy="34" r="4" fill="#8FD3FF"/>'
+  );},
+  deer(){ return svgWrap(   // 鹿：棕色身子加两只分叉的角
+    '<path d="M32 86 L28 110 M50 90 L48 110 M72 88 L76 110 M88 80 L94 104" stroke="'+INK+'" stroke-width="13" stroke-linecap="round"/>'+
+    '<path d="M32 86 L28 110 M50 90 L48 110 M72 88 L76 110 M88 80 L94 104" stroke="#D9A566" stroke-width="7" stroke-linecap="round"/>'+
+    '<ellipse cx="58" cy="68" rx="34" ry="22" fill="#D9A566" '+ST+'/>'+
+    '<path d="M80 56 Q92 46 92 30 Q92 20 84 20 Q74 22 74 34 Q74 46 68 54 Z" fill="#D9A566" '+ST+'/>'+
+    '<path d="M80 20 Q76 8 66 6 M80 20 Q84 8 94 6 M70 12 L64 16 M88 12 L94 16" fill="none" stroke="#8A5A33" stroke-width="5" stroke-linecap="round"/>'+
+    '<ellipse cx="94" cy="34" rx="11" ry="9" fill="#EFC79A" '+ST+' stroke-width="4"/>'+
+    '<circle cx="98" cy="32" r="2.6" fill="'+INK+'"/><circle cx="84" cy="30" r="3.6" fill="'+INK+'"/>'+
+    '<path d="M70 14 L62 20" stroke="#EFC79A" stroke-width="5" stroke-linecap="round"/>'+
+    '<circle cx="42" cy="62" r="4" fill="#FFF8F0" opacity=".8"/><circle cx="58" cy="72" r="3.4" fill="#FFF8F0" opacity=".8"/>'
+  );}
+});
+
 const PST = 'stroke="'+INK+'" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"';
 const PUZZLE_PICS = {
   house:{name:'小房子', art:
