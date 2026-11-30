@@ -72,6 +72,17 @@ const ART = {
     '<circle cx="40" cy="41" r="5" fill="'+INK+'"/><circle cx="42" cy="39" r="1.7" fill="#fff"/>'+
     '<path d="M50 26 Q54 18 62 20" fill="none" '+ST+' stroke-width="4"/>'
   );},
+  // 成年鸭：褐麻色、身子低、脖子短——和白色长脖子的鹅（goose）、黄绒球似的小鸭（duck）都得一眼分开
+  duckMama(){ return svgWrap(
+    '<path d="M92 74 Q112 60 106 80 Q98 92 84 88 Z" fill="#D9A86C" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="62" cy="84" rx="38" ry="24" fill="#EFC489" '+ST+'/>'+
+    '<path d="M50 78 Q72 70 84 84 Q68 94 48 88 Z" fill="#D9A86C" '+ST+' stroke-width="4"/>'+
+    '<circle cx="38" cy="44" r="20" fill="#EFC489" '+ST+'/>'+
+    '<ellipse cx="16" cy="47" rx="12" ry="7.5" fill="#FF9F1C" '+ST+' stroke-width="4"/>'+
+    '<circle cx="34" cy="40" r="4.8" fill="'+INK+'"/><circle cx="36" cy="38" r="1.7" fill="#fff"/>'+
+    '<path d="M46 26 Q52 17 60 20" fill="none" '+ST+' stroke-width="4"/>'+
+    '<path d="M50 104 L48 114 M72 104 L74 114" stroke="#FF9F1C" stroke-width="5" stroke-linecap="round"/>'
+  );},
   cow(){ return svgWrap(
     '<path d="M34 28 Q28 12 42 16" fill="none" '+ST+' stroke-width="7"/><path d="M86 28 Q92 12 78 16" fill="none" '+ST+' stroke-width="7"/>'+
     '<ellipse cx="20" cy="46" rx="11" ry="7" fill="#FFF8F0" '+ST+' stroke-width="4" transform="rotate(-22 20 46)"/>'+
@@ -269,6 +280,18 @@ Object.assign(ART, {
     '<path d="M60 106 Q56 64 60 34" fill="none" stroke="#4E9C28" stroke-width="9" stroke-linecap="round"/>'+
     '<path d="M80 104 Q84 70 74 44" fill="none" stroke="#6BCB3D" stroke-width="9" stroke-linecap="round"/>'+
     '<path d="M95 102 Q100 78 92 58" fill="none" stroke="#4E9C28" stroke-width="9" stroke-linecap="round"/>'
+  );},
+  // 小虾：橘红、身子弯成一节、长触须、尾巴像小扇子——之前「小虾」一直用粉色蚯蚓的图
+  shrimp(){ return svgWrap(
+    '<path d="M30 44 L12 30 L14 54 Z" fill="#FF7B54" '+ST+' stroke-width="4"/>'+
+    '<path d="M30 44 Q22 82 52 94 Q82 104 100 84" fill="none" stroke="'+INK+'" stroke-width="30" stroke-linecap="round"/>'+
+    '<path d="M30 44 Q22 82 52 94 Q82 104 100 84" fill="none" stroke="#FF9F6B" stroke-width="23" stroke-linecap="round"/>'+
+    '<path d="M40 62 Q56 66 66 78" fill="none" stroke="#FF7B54" stroke-width="4" stroke-linecap="round" opacity=".85"/>'+
+    '<path d="M66 96 L62 110 M78 94 L76 108 M90 88 L90 102" stroke="#FF7B54" stroke-width="5" stroke-linecap="round"/>'+
+    '<circle cx="100" cy="82" r="15" fill="#FF9F6B" '+ST+' stroke-width="4"/>'+
+    '<path d="M110 72 Q120 58 116 44" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+
+    '<path d="M113 80 Q126 72 126 58" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+
+    '<circle cx="104" cy="77" r="3.4" fill="'+INK+'"/><circle cx="105" cy="75.5" r="1.2" fill="#fff"/>'
   );},
   worm(){ return svgWrap(
     '<path d="M20 86 Q32 64 48 76 Q64 88 80 68 Q92 52 102 60" fill="none" stroke="#FF70A6" stroke-width="16" stroke-linecap="round"/>'+
@@ -565,6 +588,22 @@ Object.assign(ART, {
     '<path d="M76 46 Q82 34 90 42 Q98 34 102 46 Q94 50 88 46 Q82 50 76 46 Z" fill="#FFF8F0" '+ST+' stroke-width="3.5"/>'+
     '<circle cx="82" cy="66" r="3.2" fill="'+INK+'"/><circle cx="94" cy="66" r="3.2" fill="'+INK+'"/>'+
     '<path d="M83 76 Q88 80 93 76" fill="none" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
+  );},
+  // 山羊：灰白短毛（不是绵羊那一团卷毛）、往后弯的角、下垂的耳朵、胡子——「山羊爷爷」得有胡子才认得出
+  goat(){ return svgWrap(
+    '<path d="M34 90 L31 112 M50 94 L49 112 M66 94 L69 112" stroke="'+INK+'" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M34 90 L31 112 M50 94 L49 112 M66 94 L69 112" stroke="#CBD6E4" stroke-width="6" stroke-linecap="round"/>'+
+    '<path d="M18 56 Q8 50 10 62 Q13 68 20 64 Z" fill="#E2E8F0" '+ST+' stroke-width="3.5"/>'+
+    '<rect x="16" y="42" width="70" height="50" rx="24" fill="#E2E8F0" '+ST+'/>'+
+    '<path d="M76 50 Q62 48 60 60 Q70 64 78 56 Z" fill="#CBD6E4" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M104 50 Q116 48 118 60 Q108 64 102 56 Z" fill="#CBD6E4" '+ST+' stroke-width="3.5"/>'+
+    '<ellipse cx="90" cy="62" rx="15" ry="17" fill="#E9EEF5" '+ST+' stroke-width="4"/>'+
+    '<path d="M82 46 Q74 30 84 22" fill="none" stroke="#A9825B" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M98 46 Q106 30 96 22" fill="none" stroke="#A9825B" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M88 78 Q85 90 92 94" fill="none" stroke="#CBD6E4" stroke-width="7" stroke-linecap="round"/>'+
+    '<circle cx="84" cy="60" r="3.2" fill="'+INK+'"/><circle cx="96" cy="60" r="3.2" fill="'+INK+'"/>'+
+    '<ellipse cx="90" cy="72" rx="8" ry="5.5" fill="#F4F7FB"/>'+
+    '<path d="M87 71 L88 73 M93 71 L92 73" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>'
   );},
   apple(){ return svgWrap(
     '<path d="M60 38 C46 24 22 32 22 58 C22 84 40 104 58 100 C62 99 66 99 70 100 C88 104 100 80 98 58 C96 32 74 24 60 38 Z" fill="#FF6B6B" '+ST+'/>'+

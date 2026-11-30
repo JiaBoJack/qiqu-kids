@@ -53,7 +53,10 @@
 
 ## 更新内容
 
-改完 `js/` 或 `css/` 后，把 `sw.js` 里的 `CACHE` 版本号递增、`android/app/build.gradle.kts` 里的 `versionCode`/`versionName` 各加一，再提交；手机上打开两次即更新到新版。
+版本号只写一处：`js/core.js` 的 `APP_VER`（家长屏最底下会显示「奇趣乐园 v1.0.34 · 离线内容 …」，
+手机上装了哪个包一眼能认出来）。`android/app/build.gradle.kts` 构建时去读它，
+`versionName` 照抄、`versionCode` 取最后一段（1.0.34 → 34），所以不用两头改。
+发新版：`APP_VER` 末位 +1、`sw.js` 的 `CACHE` +1，提交推送；手机上打开两次即更新到新版。
 
 ## 加内容
 
@@ -100,6 +103,12 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 - 批量补音频（加内容或改文本后）：`node tools/audio-manifest.mjs` 生成 `_manifest.json`（只列 `audio/` 里还缺的），
   临时装一次依赖 `python -m pip install --target=_pkgs edge-tts imageio-ffmpeg`，跑 `python tools/gen-audio.py`，
   完事把 `_pkgs`、`_tts_tmp`、`_manifest.json` 删掉——本机不留环境
+- **改过已经录过的句子，`audio-manifest` 看不见**（文件在就不列），得先跑 `node tools/stale-audio.mjs`：
+  它拿 `git show HEAD:js/story.js` 和工作区逐句对比，打印哪几页文字变了、念出来会不一样；
+  加 `--write` 就把这些条写进 `_manifest.json`，只重录这几十条，不用重跑全部 365 条
+- 故事里点名的角色，画面 `{k:'…'}` 必须画的是同一种：鸭妈妈不能拿鹅的图、山羊不能拿绵羊的图、
+  小虾不能用蚯蚓的图。查一遍 `node tools/species-check.mjs`（正文动物词 vs 该页图形键），缺图形就往 `js/art.js` 里补一个
+  （`duckMama` 成年鸭 / `goat` 山羊 / `shrimp` 小虾都是这样补的）；只换图形不用重录音频
 - 音频齐了以后跑 `node tools/poem-durations.mjs` 刷新 `PD`（每条音频的整段时长，接力时再由 `sayCut` 刨掉头尾静音），再跑 `node tools/audio-catalog.mjs` 更新 `audio/README.md` 的条数
 - 换了语音音色（或觉得句间还是空）：`node tools/audio-silence.mjs` 重量一遍头尾静音，需要就调 `js/sound.js` 的 `SAY_MUTE`
 

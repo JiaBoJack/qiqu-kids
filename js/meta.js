@@ -384,7 +384,8 @@ function renderParent(){
         '<div class="step"><span class="n">4</span><div><b>后续可选：</b>真实录音替换合成音、继续加故事/诗词/儿歌、按孩子实际表现微调难度曲线。</div></div>'+
       '</div>'+
     '</div>'+
-    '<div style="text-align:center;padding:2px 0 8px"><button class="danger-link" type="button" data-action="wipe" id="wipeBtn">清空演示数据</button></div>';
+    '<div style="text-align:center;padding:2px 0 8px"><button class="danger-link" type="button" data-action="wipe" id="wipeBtn">清空演示数据</button></div>'+
+    '<div class="ver-line">奇趣乐园 v'+APP_VER+' · 离线内容：故事 '+STORIES.length+' · 诗词 '+POEMS.length+' · 儿歌 '+RHYMES.length+' · 汉字 '+HANZI.length+' · 游戏 '+GAMES.length+'</div>';
 }
 function updateParentLive(){
   const t = S.today;

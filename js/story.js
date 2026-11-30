@@ -63,7 +63,7 @@ const STORIES = [
   {id:'rabbit', title:'小兔找萝卜', cover:'rabbit',
    pages:[
      {scene:sceneSVG('day',[{k:'rabbit',x:40,y:58,w:80},{k:'tree',x:190,y:36,w:92}]), text:'小白兔肚子饿了，出门去找吃的。它蹦蹦跳跳，走过一片草地。'},
-     {scene:sceneSVG('day',[{k:'rabbit',x:60,y:60,w:76},{k:'carrot',x:178,y:56,w:72}]), text:'草地上有个大萝卜，叶子绿油油。萝卜那么大，它眼睛都亮了。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:60,y:60,w:76},{k:'carrot',x:178,y:56,w:72}]), text:'草地上有个大萝卜，叶子绿油油。萝卜好大呀，小白兔眼睛都亮了。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:28,y:58,w:72},{k:'carrot',x:120,y:66,w:62},{k:'bird',x:206,y:24,w:48}]), text:'小白兔抓住叶子，拔呀拔，拔不动。它累得直喘气，萝卜还在土里。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:22,y:58,w:68},{k:'bear',x:118,y:54,w:84},{k:'carrot',x:214,y:70,w:52}]), text:'小熊看见了，跑来一起拔。两个好朋友喊着号子，还是拔不动。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:16,y:60,w:64},{k:'bear',x:94,y:54,w:80},{k:'duck',x:168,y:66,w:60},{k:'carrot',x:236,y:72,w:46}]), text:'小鸭摇摇摆摆，也来帮忙。它咬住小熊的衣角，使劲往后拉。'},
@@ -104,10 +104,10 @@ const STORIES = [
      {scene:sceneSVG('water',[{k:'cat',x:44,y:50,w:78},{k:'fish',x:186,y:94,w:52}]), text:'它把鱼钩甩进水里，安静地等。水面平平的，一点动静也没有。'},
      {scene:sceneSVG('water',[{k:'cat',x:44,y:50,w:78},{k:'bird',x:180,y:24,w:54}]), text:'一只小鸟飞过来，小猫忍不住去追。它跑哇跑，把鱼竿忘在一边。'},
      {scene:sceneSVG('water',[{k:'cat',x:40,y:50,w:76},{k:'bird',x:196,y:18,w:48}]), text:'追完小鸟，鱼早跑光了。小猫回到河边，鱼篓还是空的。'},
-     {scene:sceneSVG('water',[{k:'cat',x:36,y:52,w:76},{k:'frog',x:180,y:88,w:60}]), text:'青蛙呱呱说：钓鱼要专心。东看看西看看，鱼就不会来。'},
+     {scene:sceneSVG('water',[{k:'cat',x:36,y:52,w:76},{k:'frog',x:180,y:88,w:60}]), text:'青蛙呱呱叫着说：钓鱼要专心。东看看西看看，鱼就不来了。'},
      {scene:sceneSVG('water',[{k:'cat',x:36,y:52,w:76},{k:'frog',x:180,y:88,w:60},{k:'fish',x:244,y:94,w:42}]), text:'小猫点点头，坐回河边，一动不动。它眼睛盯着浮漂，认真极了。'},
      {scene:sceneSVG('water',[{k:'cat',x:48,y:50,w:78},{k:'fish',x:172,y:92,w:58},{k:'star',x:146,y:10,w:44}]), text:'浮漂动了！小猫轻轻一拉，好大一条鱼！它高兴得喵喵叫。'},
-     {scene:sceneSVG('day',[{k:'cat',x:36,y:58,w:74},{k:'fish',x:120,y:76,w:56},{k:'frog',x:196,y:86,w:58},{k:'heart',x:150,y:24,w:40}]), text:'小猫明白了：做事情要一心一意。从那以后，它钓鱼又快又多。'}
+     {scene:sceneSVG('day',[{k:'cat',x:36,y:58,w:74},{k:'fish',x:120,y:76,w:56},{k:'frog',x:196,y:86,w:58},{k:'heart',x:150,y:24,w:40}]), text:'小猫明白了：钓鱼要专心，不能东跑西跑。从那以后，它钓的鱼越来越多。'}
    ],
    quiz:{prompt:'谁告诉小猫要专心？', opts:[
      {key:'frog', correct:true, label:'青蛙', svg:ART.frog()},
@@ -144,7 +144,7 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'dog',x:36,y:56,w:76},{k:'bear',x:188,y:54,w:76},{k:'gift',x:110,y:64,w:58}]), text:'小熊拎着礼物盒，跑得满头大汗。它说：生日快乐，快打开看看！'},
      {scene:sceneSVG('day',[{k:'dog',x:60,y:56,w:76},{k:'bird',x:180,y:22,w:48},{k:'note',x:120,y:30,w:40}]), text:'小鸟站在窗边，唱起生日歌。大家都在拍手，跟着一起唱。'},
      {scene:sceneSVG('day',[{k:'cat',x:20,y:62,w:66},{k:'dog',x:104,y:56,w:78},{k:'duck',x:208,y:70,w:56},{k:'gift',x:150,y:78,w:44}]), text:'大家一起吹蜡烛，分蛋糕。每人一块，上面还有甜甜的奶油。'},
-     {scene:sceneSVG('day',[{k:'dog',x:40,y:56,w:80},{k:'gift',x:120,y:64,w:60},{k:'star',x:180,y:14,w:42}]), text:'小狗闭上眼睛，许了一个甜甜的愿。它希望好朋友天天开心。'},
+     {scene:sceneSVG('day',[{k:'dog',x:40,y:56,w:80},{k:'gift',x:120,y:64,w:60},{k:'star',x:180,y:14,w:42}]), text:'小狗闭上眼睛，许了一个愿望。它希望好朋友天天都开心。'},
      {scene:sceneSVG('day',[{k:'dog',x:30,y:58,w:72},{k:'cat',x:112,y:62,w:64},{k:'duck',x:196,y:68,w:56},{k:'star',x:140,y:6,w:38},{k:'heart',x:72,y:16,w:34}]), text:'小狗说：有你们，天天都像过生日！大家都笑了，抱成一团。'}
    ],
    quiz:{prompt:'小猫送了什么？', opts:[
@@ -157,14 +157,14 @@ const STORIES = [
    ]}},
   {id:'brave', title:'小狮子不怕黑', cover:'lion',
    pages:[
-     {scene:sceneSVG('night',[{k:'lion',x:46,y:60,w:80},{k:'moon',x:200,y:14,w:58}]), text:'天黑关了灯，小狮子缩进被子里。房间里有奇怪的影子，它不敢看。'},
-     {scene:sceneSVG('night',[{k:'lion',x:46,y:60,w:76},{k:'star',x:170,y:20,w:40},{k:'star',x:230,y:46,w:30}]), text:'房间黑黑的，它有点怕。它把被子拉到头顶，只露出一点点。'},
+     {scene:sceneSVG('night',[{k:'lion',x:46,y:60,w:80},{k:'moon',x:200,y:14,w:58}]), text:'天黑了，关了灯，小狮子缩进被子里。房间里有奇怪的影子，它不敢看。'},
+     {scene:sceneSVG('night',[{k:'lion',x:46,y:60,w:76},{k:'star',x:170,y:20,w:40},{k:'star',x:230,y:46,w:30}]), text:'房间黑黑的，它有点怕。它把被子拉到头顶，只露出两只小耳朵。'},
      {scene:sceneSVG('night',[{k:'lion',x:30,y:60,w:74},{k:'bear',x:182,y:58,w:76},{k:'heart',x:124,y:30,w:40}]), text:'小熊说：我也在呢，抓紧我的手。你听，窗外只是风在吹。'},
      {scene:sceneSVG('night',[{k:'lion',x:50,y:60,w:74},{k:'bear',x:186,y:58,w:74},{k:'moon',x:120,y:10,w:50}]), text:'月亮婆婆把光洒进房间，暖暖的。墙上的影子，原来是挂着的衣服。'},
      {scene:sceneSVG('night',[{k:'bed',x:70,y:72,w:110},{k:'lion',x:200,y:58,w:64}]), text:'小狮子慢慢松开被子，露出眼睛。它发现，黑黑的房间很安静。'},
-     {scene:sceneSVG('night',[{k:'bed',x:80,y:74,w:108},{k:'bear',x:210,y:58,w:62},{k:'star',x:40,y:20,w:34}]), text:'原来黑黑的房间，一点也不可怕。它数了数，星星一共有好多颗。'},
-     {scene:sceneSVG('night',[{k:'bed',x:80,y:74,w:110},{k:'moon',x:60,y:14,w:52},{k:'star',x:160,y:24,w:32}]), text:'小狮子打个哈欠，眼睛慢慢闭上。它今天学会了一个小秘密。'},
-     {scene:sceneSVG('night',[{k:'moon',x:40,y:14,w:50},{k:'bed',x:120,y:74,w:108},{k:'star',x:240,y:24,w:30}]), text:'它闭上眼睛，甜甜地睡着了。梦里有月亮、星星，还有小熊。'}
+     {scene:sceneSVG('night',[{k:'bed',x:80,y:74,w:108},{k:'bear',x:210,y:58,w:62},{k:'star',x:40,y:20,w:34}]), text:'原来黑黑的房间，一点也不可怕。窗外的星星，一颗一颗亮晶晶。'},
+     {scene:sceneSVG('night',[{k:'bed',x:80,y:74,w:110},{k:'moon',x:60,y:14,w:52},{k:'star',x:160,y:24,w:32}]), text:'小狮子打个哈欠，眼睛慢慢闭上。它不怕黑了，小熊还陪着它。'},
+     {scene:sceneSVG('night',[{k:'moon',x:40,y:14,w:50},{k:'bed',x:120,y:74,w:108},{k:'star',x:240,y:24,w:30}]), text:'它闭上眼睛，安安静静地睡着了。梦里有月亮、星星，还有小熊。'}
    ],
    quiz:{prompt:'谁在窗外眨眼睛？', opts:[
      {key:'star', correct:true, label:'星星', svg:ART.star()},
@@ -176,7 +176,7 @@ const STORIES = [
    ]}},
   {id:'bird', title:'小鸟学飞', cover:'bird',
    pages:[
-     {scene:sceneSVG('day',[{k:'bird',x:60,y:28,w:56},{k:'tree',x:196,y:36,w:90}]), text:'树上的鸟窝里，小鸟拍拍翅膀。它想像天上的大鸟一样，自由地飞。'},
+     {scene:sceneSVG('day',[{k:'bird',x:60,y:28,w:56},{k:'tree',x:196,y:36,w:90}]), text:'树上的鸟窝里，小鸟拍拍翅膀。它想像大鸟一样，飞到天上去。'},
      {scene:sceneSVG('day',[{k:'bird',x:96,y:22,w:54},{k:'cloud',x:190,y:16,w:78}]), text:'它看见远处的白云，想飞过去看看。于是它站到窝边，鼓起勇气。'},
      {scene:sceneSVG('day',[{k:'bird',x:70,y:42,w:52},{k:'tree',x:204,y:38,w:82}]), text:'第一次飞，它扑通掉在草地上。它拍拍翅膀，心里有点难过。'},
      {scene:sceneSVG('day',[{k:'bird',x:80,y:58,w:52},{k:'bear',x:200,y:54,w:78}]), text:'小熊说：别急，再来一次。你看，我学走路也摔过跤呢。'},
@@ -196,11 +196,11 @@ const STORIES = [
   {id:'water', title:'小水滴旅行', cover:'rainbow',
    pages:[
      {scene:sceneSVG('water',[{k:'cloud',x:60,y:10,w:66},{k:'sun',x:240,y:14,w:46}]), text:'一朵白云里，住着许多小水滴。它们挤在一起，像一团白棉花。'},
-     {scene:sceneSVG('water',[{k:'cloud',x:100,y:10,w:70},{k:'bird',x:200,y:16,w:44}]), text:'风爷爷吹过来，小水滴纷纷落下。它们手拉手，变成细细的雨丝。'},
+     {scene:sceneSVG('water',[{k:'cloud',x:100,y:10,w:70},{k:'bird',x:200,y:16,w:44}]), text:'风爷爷吹过来，小水滴一颗一颗落下来。它们手拉手，变成细细的雨丝。'},
      {scene:sceneSVG('water',[{k:'fish',x:80,y:94,w:48},{k:'duck',x:196,y:92,w:52}]), text:'滴答滴答，落进了小河。小水滴在小河里，游得可开心了。'},
      {scene:sceneSVG('water',[{k:'fish',x:56,y:92,w:46},{k:'duck',x:190,y:90,w:54},{k:'frog',x:130,y:88,w:52}]), text:'小鱼摇着尾巴，和小水滴打招呼。小鸭也游过来，嘎嘎地叫。'},
      {scene:sceneSVG('water',[{k:'sun',x:236,y:14,w:46},{k:'fish',x:60,y:94,w:46},{k:'duck',x:200,y:92,w:50}]), text:'太阳出来了，河水被晒得暖暖的。小水滴觉得身子轻轻的。'},
-     {scene:sceneSVG('day',[{k:'sun',x:232,y:16,w:50},{k:'cloud',x:100,y:10,w:64},{k:'flower',x:40,y:88,w:48}]), text:'小水滴变成水汽，轻轻往上飘。它越飘越高，越飘越轻。'},
+     {scene:sceneSVG('day',[{k:'sun',x:232,y:16,w:50},{k:'cloud',x:100,y:10,w:64},{k:'flower',x:40,y:88,w:48}]), text:'小水滴变成水汽，慢慢往上飘。它越飘越高，飘到云朵旁边。'},
      {scene:sceneSVG('day',[{k:'cloud',x:80,y:10,w:68},{k:'sun',x:230,y:16,w:48},{k:'bird',x:180,y:26,w:44}]), text:'飘呀飘，又回到天上的云里。小水滴说：我又回家啦！'},
      {scene:sceneSVG('day',[{k:'rainbow',x:80,y:6,w:140},{k:'flower',x:20,y:86,w:48},{k:'bird',x:220,y:40,w:40}]), text:'雨过天晴，天边挂起一道彩虹。小水滴在天上，看着大家笑。'}
    ],
@@ -236,7 +236,7 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'rabbit',x:40,y:58,w:80},{k:'carrot',x:190,y:54,w:74}]), text:'小兔在草地上找到一根大胡萝卜。它高兴地跳了起来，耳朵晃呀晃。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:50,y:58,w:78},{k:'carrot',x:186,y:56,w:70}]), text:'胡萝卜又大又沉，小兔一个人吃不完。它抱着萝卜，坐了下来。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:30,y:58,w:74},{k:'bear',x:184,y:54,w:78}]), text:'小熊走来了，肚子饿得咕咕叫。小兔把萝卜举得高高的，朝它招手。'},
-     {scene:sceneSVG('day',[{k:'rabbit',x:20,y:60,w:68},{k:'bear',x:96,y:54,w:76},{k:'duck',x:184,y:66,w:58}]), text:'小鸭也来了，摇摇摆摆。三个好朋友围着大萝卜，你一言我一语。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:20,y:60,w:68},{k:'bear',x:96,y:54,w:76},{k:'duck',x:184,y:66,w:58}]), text:'小鸭也来了，摇摇摆摆。三个好朋友围着大萝卜，说呀笑呀。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:18,y:60,w:66},{k:'bear',x:88,y:54,w:74},{k:'duck',x:170,y:66,w:56},{k:'carrot',x:240,y:74,w:44}]), text:'小兔把萝卜分成三份，一人一份。大家捧着萝卜，都笑了。'},
      {scene:sceneSVG('day',[{k:'bear',x:46,y:54,w:78},{k:'duck',x:176,y:66,w:60},{k:'heart',x:128,y:20,w:44}]), text:'小熊说：谢谢你，小兔。分享的萝卜，吃起来真甜。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:30,y:58,w:72},{k:'duck',x:180,y:66,w:58},{k:'heart',x:116,y:18,w:42},{k:'star',x:234,y:16,w:34}]), text:'小鸭说：明天我找到好吃的，也分给你们。大家用力点头。'},
@@ -259,7 +259,7 @@ const STORIES = [
      {scene:sceneSVG('water',[{k:'fish',x:94,y:98,w:52},{k:'cloud',x:180,y:6,w:74}]), text:'小鱼躲到荷叶下，看着雨点打在水面上，一个接一个。'},
      {scene:sceneSVG('day',[{k:'sun',x:228,y:12,w:50},{k:'cloud',x:66,y:8,w:80},{k:'flower',x:40,y:88,w:48}]), text:'雨停了，太阳出来了。空气湿湿的，花儿喝饱了水，抬起头。'},
      {scene:sceneSVG('day',[{k:'rainbow',x:70,y:8,w:160},{k:'bird',x:226,y:48,w:42}]), text:'天边挂起一道彩虹，红橙黄绿，真好看。燕子也飞回来啦。'},
-     {scene:sceneSVG('day',[{k:'frog',x:34,y:86,w:58},{k:'duck',x:120,y:88,w:54},{k:'rainbow',x:182,y:8,w:100}]), text:'青蛙和小鸭跳进水洼，踩得水花四溅。它们笑着闹着，真好玩。'}
+     {scene:sceneSVG('day',[{k:'frog',x:34,y:86,w:58},{k:'duck',x:120,y:88,w:54},{k:'rainbow',x:182,y:8,w:100}]), text:'青蛙和小鸭跳进水洼，溅起好大的水花。它们笑着闹着，真好玩。'}
    ],
    quiz:{prompt:'雨停了，天边出现了什么？', opts:[
      {key:'rainbow', correct:true, label:'彩虹', svg:ART.rainbow()},
@@ -271,17 +271,17 @@ const STORIES = [
    ]}},
   {id:'swim', title:'小鸭学游泳', cover:'duck',
    pages:[
-     {scene:sceneSVG('water',[{k:'duck',x:36,y:46,w:72},{k:'goose',x:178,y:52,w:88}]), text:'鸭妈妈带着小鸭来到小河边。小鸭看着河水，有点害怕。'},
-     {scene:sceneSVG('water',[{k:'duck',x:60,y:52,w:68},{k:'goose',x:186,y:54,w:80}]), text:'鸭妈妈说：别怕，妈妈扶着你。先伸一只脚，试试水温。'},
-     {scene:sceneSVG('water',[{k:'duck',x:40,y:50,w:66},{k:'goose',x:164,y:50,w:80},{k:'fish',x:246,y:104,w:42}]), text:'小鸭伸脚一碰，水凉凉的。小鱼游过来，摇摇尾巴，好像在说你好。'},
-     {scene:sceneSVG('water',[{k:'duck',x:66,y:44,w:68},{k:'goose',x:190,y:52,w:78}]), text:'妈妈托着小鸭，小鸭拍着翅膀。扑腾几下，它慢慢浮起来了。'},
+     {scene:sceneSVG('water',[{k:'duck',x:36,y:46,w:72},{k:'duckMama',x:178,y:52,w:88}]), text:'鸭妈妈带着小鸭来到小河边。小鸭看着河水，有点害怕。'},
+     {scene:sceneSVG('water',[{k:'duck',x:60,y:52,w:68},{k:'duckMama',x:186,y:54,w:80}]), text:'鸭妈妈说：别怕，妈妈扶着你。先伸一只脚，试试水温。'},
+     {scene:sceneSVG('water',[{k:'duck',x:40,y:50,w:66},{k:'duckMama',x:164,y:50,w:80},{k:'fish',x:246,y:104,w:42}]), text:'小鸭伸脚一碰，水凉凉的。小鱼游过来，摇摇尾巴，好像在说你好。'},
+     {scene:sceneSVG('water',[{k:'duck',x:66,y:44,w:68},{k:'duckMama',x:190,y:52,w:78}]), text:'妈妈托着小鸭，小鸭拍着翅膀。扑腾几下，它慢慢浮起来了。'},
      {scene:sceneSVG('water',[{k:'duck',x:52,y:46,w:70},{k:'frog',x:196,y:90,w:56}]), text:'青蛙在旁边喊：加油，你浮起来啦！小鸭听了，更有劲了。'},
      {scene:sceneSVG('water',[{k:'duck',x:80,y:50,w:70},{k:'fish',x:198,y:100,w:46}]), text:'小鸭学着划水，左一下，右一下。游着游着，它游得稳稳的。'},
-     {scene:sceneSVG('water',[{k:'duck',x:44,y:46,w:72},{k:'goose',x:180,y:52,w:84},{k:'heart',x:128,y:10,w:40}]), text:'鸭妈妈笑着说：你真勇敢。小鸭开心地叫：嘎嘎，我会游啦！'},
-     {scene:sceneSVG('water',[{k:'duck',x:40,y:48,w:66},{k:'goose',x:146,y:54,w:78},{k:'frog',x:244,y:92,w:48}]), text:'从那天起，小鸭天天和小鱼一起游泳。它再也不怕水了。'}
+     {scene:sceneSVG('water',[{k:'duck',x:44,y:46,w:72},{k:'duckMama',x:180,y:52,w:84},{k:'heart',x:128,y:10,w:40}]), text:'鸭妈妈笑着说：你真勇敢。小鸭开心地叫：嘎嘎，我会游啦！'},
+     {scene:sceneSVG('water',[{k:'duck',x:40,y:48,w:66},{k:'duckMama',x:146,y:54,w:78},{k:'frog',x:244,y:92,w:48}]), text:'从那天起，小鸭天天和小鱼一起游泳。它再也不怕水了。'}
    ],
    quiz:{prompt:'谁教小鸭游泳？', opts:[
-     {key:'goose', correct:true, label:'鸭妈妈', svg:ART.goose()},
+     {key:'duckMama', correct:true, label:'鸭妈妈', svg:ART.duckMama()},
      {key:'tiger', correct:false, label:'大老虎', svg:ART.tiger()}
    ]},
    quiz2:{prompt:'小鸭为什么不怕水了？', opts:[
@@ -292,7 +292,7 @@ const STORIES = [
    pages:[
      {scene:sceneSVG('night',[{k:'moon',x:64,y:8,w:56},{k:'cloud',x:176,y:12,w:78},{k:'tree',x:38,y:58,w:88}]), text:'一夜大雪，院子全白了。小狗豆豆跑出来，在雪地上踩出一串小梅花。'},
      {scene:sceneSVG('night',[{k:'dog',x:52,y:52,w:88},{k:'star',x:214,y:20,w:42}]), text:'豆豆往前跑，看见雪地上有个影子跟着它。它停，影子也停；它跑，影子也跑。'},
-     {scene:sceneSVG('night',[{k:'dog',x:60,y:50,w:86},{k:'moon',x:196,y:10,w:54}]), text:'豆豆转过身，往后一看。咦，影子后面，还翘着一条毛茸茸的小尾巴。它是谁呀？'},
+     {scene:sceneSVG('night',[{k:'dog',x:60,y:50,w:86},{k:'moon',x:196,y:10,w:54}]), text:'豆豆转过身，往后一看。咦，身后翘着一条毛茸茸的小尾巴。那是谁呀？'},
      {scene:sceneSVG('night',[{k:'dog',x:44,y:56,w:84},{k:'cloud',x:178,y:10,w:76}]), text:'豆豆追着尾巴转圈圈。转呀转，转得晕乎乎的，扑通一下坐在了雪里。'},
      {scene:sceneSVG('night',[{k:'dog',x:36,y:54,w:82},{k:'cat',x:168,y:54,w:74}]), text:'猫姐姐笑着说：那是你自己的尾巴呀。豆豆摸摸尾巴，不好意思地挠挠头。'},
      {scene:sceneSVG('night',[{k:'dog',x:40,y:54,w:84},{k:'heart',x:178,y:14,w:44}]), text:'雪停了，豆豆带着自己的尾巴回家。妈妈说：只要你不转圈，它就乖乖跟着你。'}
@@ -302,20 +302,20 @@ const STORIES = [
      {key:'tiger', correct:false, label:'一只大老虎', svg:ART.tiger()}
    ]},
    quiz2:{prompt:'豆豆追来追去，追的是什么？', opts:[
-     {key:'tail', correct:true, label:'自己的小尾巴', svg:ART.worm()},
+     {key:'tail', correct:true, label:'自己的小尾巴', svg:ART.dog()},
      {key:'balloon', correct:false, label:'一个气球', svg:ART.balloon('#4CC9F0')}
    ]}},
   {id:'p2', title:'小狗看家', cover:'dog',
    pages:[
      {scene:sceneSVG('day',[{k:'dog',x:60,y:50,w:88},{k:'heart',x:196,y:14,w:42}]), text:'爸爸妈妈要出门，对点点说：今天你来看家，好吗？点点点点头，坐得笔直。'},
      {scene:sceneSVG('day',[{k:'dog',x:48,y:52,w:86},{k:'cloud',x:186,y:10,w:74}]), text:'门关上了，屋子里好安静。点点竖起两只耳朵，仔细听着外面的声音。'},
-     {scene:sceneSVG('day',[{k:'dog',x:36,y:52,w:80},{k:'gift',x:164,y:66,w:62}]), text:'咚、咚、咚，有人敲门！点点叫了两声：汪汪！门外是送牛奶的叔叔。'},
+     {scene:sceneSVG('day',[{k:'dog',x:36,y:52,w:80},{k:'person',x:166,y:50,w:68}]), text:'咚、咚、咚，有人敲门！点点叫了两声：汪汪！门外是送牛奶的叔叔。'},
      {scene:sceneSVG('day',[{k:'dog',x:56,y:52,w:84},{k:'tree',x:190,y:30,w:80}]), text:'沙沙沙，窗边有响动。点点跑过去一看，原来是风把小树叶吹到了玻璃上。'},
      {scene:sceneSVG('day',[{k:'dog',x:34,y:54,w:80},{k:'person',x:152,y:50,w:72},{k:'heart',x:238,y:12,w:38}]), text:'太阳落山了，爸爸妈妈回来了。屋里整整齐齐，一样东西都没有少。'},
      {scene:sceneSVG('day',[{k:'dog',x:56,y:50,w:88},{k:'heart',x:192,y:16,w:44}]), text:'妈妈摸摸点点的头：你真棒，是我们家的小卫士。点点高兴地摇起了尾巴。'}
    ],
    quiz:{prompt:'咚咚咚敲门的是谁？', opts:[
-     {key:'milk', correct:true, label:'送牛奶的叔叔', svg:ART.gift()},
+     {key:'milk', correct:true, label:'送牛奶的叔叔', svg:ART.person()},
      {key:'tiger', correct:false, label:'一只大老虎', svg:ART.tiger()}
    ]},
    quiz2:{prompt:'点点把家看得怎么样？', opts:[
@@ -324,7 +324,7 @@ const STORIES = [
    ]}},
   {id:'p3', title:'鸟妈妈找虫', cover:'bird',
    pages:[
-     {scene:sceneSVG('day',[{k:'tree',x:30,y:34,w:100},{k:'bird',x:150,y:22,w:44},{k:'bird',x:208,y:30,w:40}]), text:'树上的鸟窝里，三只小鸟张着黄嘴巴，叽叽喳喳地叫：饿，饿，饿！'},
+     {scene:sceneSVG('day',[{k:'tree',x:30,y:34,w:100},{k:'bird',x:104,y:14,w:42},{k:'bird',x:156,y:24,w:44},{k:'bird',x:210,y:30,w:40}]), text:'树上的鸟窝里，三只小鸟张着黄嘴巴，叽叽喳喳地叫：饿，饿，饿！'},
      {scene:sceneSVG('day',[{k:'bird',x:36,y:34,w:60},{k:'cloud',x:150,y:8,w:96}]), text:'鸟妈妈拍拍翅膀：别急，妈妈去给你们找虫子。它飞呀飞，飞到了草地上。'},
      {scene:sceneSVG('field',[{k:'grass',x:26,y:52,w:70},{k:'grass',x:120,y:50,w:70},{k:'worm',x:214,y:76,w:58}]), text:'草地上虫子真多，可是都藏在草叶下面。鸟妈妈低下头，仔细地看，慢慢地找。'},
      {scene:sceneSVG('field',[{k:'bird',x:36,y:44,w:66},{k:'worm',x:176,y:72,w:60}]), text:'找到了！一条扭来扭去的小虫。鸟妈妈轻轻叼起小虫，拍拍翅膀飞回树上。'},
@@ -343,13 +343,13 @@ const STORIES = [
    pages:[
      {scene:sceneSVG('water',[{k:'fish',x:52,y:60,w:76},{k:'flower',x:172,y:56,w:58}]), text:'池塘里有一条小鱼，叫泡泡。它最喜欢游到荷叶底下，看亮亮的光。'},
      {scene:sceneSVG('water',[{k:'fish',x:60,y:54,w:74},{k:'grass',x:26,y:82,w:62},{k:'grass',x:196,y:84,w:60}]), text:'一天，泡泡追着一个水泡游呀游，游进了一片陌生的水草里。它找不到回家的路了。'},
-     {scene:sceneSVG('water',[{k:'fish',x:44,y:52,w:72},{k:'worm',x:176,y:72,w:60}]), text:'泡泡有点着急，转了一圈又一圈。这时，一只小虾游过来：小鱼，你怎么啦？'},
-     {scene:sceneSVG('water',[{k:'fish',x:34,y:56,w:66},{k:'worm',x:150,y:70,w:56},{k:'grass',x:220,y:84,w:52}]), text:'泡泡说：我迷路了。小虾说：别怕，跟我走。它们沿着水草，一个跟着一个游。'},
-     {scene:sceneSVG('water',[{k:'fish',x:44,y:50,w:74},{k:'flower',x:188,y:52,w:56}]), text:'游着游着，泡泡看见了熟悉的荷叶，还有那块圆圆的白石头。它到家啦！'},
+     {scene:sceneSVG('water',[{k:'fish',x:44,y:52,w:72},{k:'shrimp',x:176,y:72,w:60}]), text:'泡泡有点着急，转了一圈又一圈。这时，一只小虾游过来：小鱼，你怎么啦？'},
+     {scene:sceneSVG('water',[{k:'fish',x:34,y:56,w:66},{k:'shrimp',x:150,y:70,w:56},{k:'grass',x:220,y:84,w:52}]), text:'泡泡说：我迷路了。小虾说：别怕，跟我走。它们沿着水草，一个跟着一个游。'},
+     {scene:sceneSVG('water',[{k:'fish',x:44,y:50,w:74},{k:'flower',x:188,y:52,w:56}]), text:'游着游着，泡泡看见了那片荷叶，还有荷叶下的白石头。它到家啦！'},
      {scene:sceneSVG('water',[{k:'fish',x:28,y:56,w:60},{k:'fish',x:158,y:58,w:62},{k:'heart',x:98,y:10,w:40}]), text:'妈妈游过来，用尾巴轻轻碰碰它。泡泡说：以后我再也不乱跑啦。'}
    ],
    quiz:{prompt:'谁带泡泡找到了回家的路？', opts:[
-     {key:'shrimp', correct:true, label:'小虾', svg:ART.worm()},
+     {key:'shrimp', correct:true, label:'小虾', svg:ART.shrimp()},
      {key:'tiger', correct:false, label:'大老虎', svg:ART.tiger()}
    ]},
    quiz2:{prompt:'泡泡看到什么，知道快到家了？', opts:[
@@ -411,13 +411,13 @@ const STORIES = [
    ]}},
   {id:'horse', title:'小马过河', cover:'horse',
    pages:[
-     {scene:sceneSVG('field',[{k:'farmer',x:36,y:44,w:80},{k:'horse',x:160,y:44,w:100}]), text:'妈妈让小马把半袋麦子驮到磨坊去。小马甩甩尾巴，高高兴兴上了路。'},
+     {scene:sceneSVG('field',[{k:'horse',x:26,y:34,w:108},{k:'horse',x:172,y:56,w:78}]), text:'妈妈让小马把半袋麦子驮到磨坊去。小马甩甩尾巴，高高兴兴上了路。'},
      {scene:sceneSVG('water',[{k:'horse',x:52,y:42,w:96}]), text:'走着走着，一条小河挡住了去路。河水哗哗地响，小马收住了脚步。'},
      {scene:sceneSVG('field',[{k:'cow',x:34,y:44,w:92},{k:'horse',x:170,y:42,w:96}]), text:'牛伯伯在河边吃草。小马跑过去问：牛伯伯，这河里的水深不深呀？'},
      {scene:sceneSVG('field',[{k:'cow',x:40,y:44,w:92},{k:'horse',x:176,y:42,w:94}]), text:'牛伯伯笑着说：浅得很，才到我的小腿，你这么高，走过去没问题。'},
-     {scene:sceneSVG('water',[{k:'horse',x:44,y:44,w:90},{k:'rabbit',x:196,y:76,w:56}]), text:'小兔子大声喊：别下去！昨天我的伙伴就掉进去，被水冲走了。'},
-     {scene:sceneSVG('field',[{k:'horse',x:52,y:44,w:92},{k:'farmer',x:184,y:40,w:80}]), text:'一个说浅，一个说深。小马分不清，只好掉头回家问妈妈。'},
-     {scene:sceneSVG('field',[{k:'farmer',x:40,y:42,w:80},{k:'horse',x:164,y:44,w:96}]), text:'妈妈说：光听别人说有什么用？自己去试一试，就知道了。'},
+     {scene:sceneSVG('water',[{k:'horse',x:44,y:44,w:90},{k:'rabbit',x:196,y:76,w:56}]), text:'小兔子大声喊：别下河！昨天我的伙伴掉进去，让水冲走了。'},
+     {scene:sceneSVG('field',[{k:'horse',x:44,y:56,w:78},{k:'horse',x:172,y:34,w:108}]), text:'牛伯伯说水浅，小兔子说水深。小马分不清，跑回家去问妈妈。'},
+     {scene:sceneSVG('field',[{k:'horse',x:28,y:34,w:108},{k:'horse',x:176,y:56,w:78}]), text:'妈妈说：光听别人说有什么用？自己去试一试，就知道了。'},
      {scene:sceneSVG('water',[{k:'horse',x:60,y:40,w:96},{k:'duck',x:200,y:82,w:54}]), text:'小马小心地蹚进水里。水不深也不浅，刚打湿它的小腿。过河啦！'}
    ],
    quiz:{prompt:'谁说河水很浅？', opts:[
@@ -432,9 +432,9 @@ const STORIES = [
    pages:[
      {scene:sceneSVG('day',[{k:'pig',x:22,y:56,w:76},{k:'pig',x:112,y:52,w:80},{k:'pig',x:204,y:58,w:74}]), text:'猪妈妈让三只小猪出去盖自己的房子。小猪背上工具，各自走了。'},
      {scene:sceneSVG('field',[{k:'pig',x:32,y:58,w:76},{k:'house',x:176,y:44,w:104}]), text:'老大最贪玩，抱来稻草搭了一间屋子。一会儿就盖好了，它钻进屋就睡。'},
-     {scene:sceneSVG('field',[{k:'pig',x:32,y:58,w:76},{k:'woodhouse',x:176,y:44,w:104}]), text:'老二搬来木头，钉了一间小木屋。结实是结实，就是钉子没钉牢。'},
-     {scene:sceneSVG('field',[{k:'pig',x:30,y:58,w:74},{k:'brick',x:176,y:44,w:104}]), text:'老三最认真，一块砖一块泥地砌。太阳落山了，它还在抹灰。'},
-     {scene:sceneSVG('day',[{k:'tiger',x:24,y:52,w:88},{k:'house',x:186,y:46,w:96}]), text:'大老虎来了，对着稻草房深深一吹。呼——房子散成了一地稻草。'},
+     {scene:sceneSVG('field',[{k:'pig',x:32,y:58,w:76},{k:'woodhouse',x:176,y:44,w:104}]), text:'老二搬来木头，钉了一间小木屋。钉子没钉牢，木屋有点晃。'},
+     {scene:sceneSVG('field',[{k:'pig',x:30,y:58,w:74},{k:'brick',x:176,y:44,w:104}]), text:'老三最认真，一块砖一块泥地砌。太阳落山了，它还在砌呀砌。'},
+     {scene:sceneSVG('day',[{k:'tiger',x:24,y:52,w:88},{k:'house',x:186,y:46,w:96}]), text:'大老虎来了，对着稻草房用力一吹。呼——房子散了，稻草飞得到处都是。'},
      {scene:sceneSVG('day',[{k:'tiger',x:22,y:52,w:88},{k:'woodhouse',x:186,y:46,w:96}]), text:'老虎又吹小木屋。木屋晃了几晃，哗啦也塌了。两只小猪拼命跑。'},
      {scene:sceneSVG('day',[{k:'tiger',x:18,y:54,w:84},{k:'brick',x:182,y:44,w:100}]), text:'砖房一动不动。老虎撞呀撞，撞得头上鼓起一个大包，房子还好好的。'},
      {scene:sceneSVG('night',[{k:'brick',x:26,y:44,w:104},{k:'pig',x:150,y:60,w:72},{k:'pig',x:222,y:62,w:66},{k:'moon',x:236,y:2,w:44}]), text:'三只小猪在砖房里睡得又香又甜。做事认真，才最靠得住。'}
@@ -475,7 +475,7 @@ const STORIES = [
      {scene:sceneSVG('night',[{k:'water',x:110,y:92,w:80},{k:'moon',x:34,y:2,w:52},{k:'monkey',x:210,y:52,w:72}]), text:'水面慢慢静下来，月亮又圆圆地躺在里面。猴子们急得直挠脑袋。'},
      {scene:sceneSVG('night',[{k:'monkey',x:56,y:46,w:78},{k:'monkey',x:162,y:52,w:74},{k:'moon',x:244,y:2,w:48}]), text:'老猴子抬起头，忽然笑了：傻孩子，你们往天上看，月亮不是好好的吗？'},
      {scene:sceneSVG('night',[{k:'moon',x:126,y:0,w:64},{k:'monkey',x:34,y:56,w:74},{k:'monkey',x:196,y:58,w:74}]), text:'大家抬头一看，月亮又圆又亮，正稳稳地挂在天上呢。'},
-     {scene:sceneSVG('night',[{k:'monkey',x:26,y:58,w:72},{k:'monkey',x:112,y:62,w:70},{k:'moon',x:214,y:2,w:56},{k:'heart',x:186,y:74,w:38}]), text:'猴子们挨着躺下看月亮。原来井里那个，只是月亮的一个影子呀。'}
+     {scene:sceneSVG('night',[{k:'monkey',x:26,y:58,w:72},{k:'monkey',x:112,y:62,w:70},{k:'moon',x:214,y:2,w:56},{k:'heart',x:186,y:74,w:38}]), text:'猴子们挨着坐好，抬头看月亮。原来井里那个，只是月亮的影子呀。'}
    ],
    quiz:{prompt:'井里的月亮是什么？', opts:[
      {key:'shadow', correct:true, label:'月亮的影子', svg:ART.moon()},
@@ -494,7 +494,7 @@ const STORIES = [
      {scene:sceneSVG('field',[{k:'sun',x:214,y:4,w:54},{k:'cat',x:56,y:56,w:78},{k:'water',x:180,y:86,w:50}]), text:'小猫天天去看它，浇浇水，蹲在旁边等小鱼发芽。'},
      {scene:sceneSVG('field',[{k:'cat',x:48,y:54,w:80},{k:'grass',x:176,y:74,w:66},{k:'grass',x:236,y:80,w:52}]), text:'过了好多天，地里一点动静也没有。小猫急得喵喵直叫。'},
      {scene:sceneSVG('field',[{k:'cat',x:30,y:56,w:76},{k:'farmer',x:166,y:40,w:84}]), text:'伯伯摸摸它的头说：鱼要住在水里，种在土里是长不出来的。'},
-     {scene:sceneSVG('water',[{k:'cat',x:26,y:56,w:76},{k:'fish',x:166,y:86,w:66},{k:'fish',x:238,y:100,w:52}]), text:'小猫把鱼放回小河。看着鱼摆尾巴游走，它想：下次先问清楚再种。'}
+     {scene:sceneSVG('water',[{k:'cat',x:26,y:56,w:76},{k:'fish',x:166,y:86,w:66},{k:'fish',x:238,y:100,w:52}]), text:'小猫把鱼挖出来放回小河。看着鱼摆摆尾巴游走，它想：做事要先问清楚呀。'}
    ],
    quiz:{prompt:'小猫把什么种进了土里？', opts:[
      {key:'fish', correct:true, label:'小鱼', svg:ART.fish()},
@@ -508,7 +508,7 @@ const STORIES = [
    pages:[
      {scene:sceneSVG('day',[{k:'rabbit',x:26,y:56,w:78},{k:'bird',x:120,y:24,w:50},{k:'frog',x:186,y:78,w:62},{k:'duck',x:244,y:64,w:54}]), text:'草地上，小动物在玩捉迷藏。小兔蒙住眼睛，开始数：一、二、三……'},
      {scene:sceneSVG('day',[{k:'tree',x:80,y:20,w:110},{k:'bird',x:130,y:26,w:52}]), text:'小鸟扑棱棱飞上树枝，把脑袋埋进翅膀里，一动也不动。'},
-     {scene:sceneSVG('water',[{k:'frog',x:60,y:74,w:70},{k:'flower',x:180,y:80,w:64}]), text:'青蛙扑通跳进小水塘，躲到荷叶底下，只露出两只大眼睛。'},
+     {scene:sceneSVG('water',[{k:'frog',x:60,y:74,w:70},{k:'flower',x:180,y:80,w:64}]), text:'青蛙扑通跳进小水塘，躲到荷叶底下，一声也不敢出。'},
      {scene:sceneSVG('field',[{k:'duck',x:120,y:60,w:66},{k:'grass',x:36,y:76,w:70},{k:'grass',x:210,y:78,w:66}]), text:'小鸭钻进芦苇丛，摇摇摆摆走不稳，只露出一截小尾巴。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:30,y:56,w:78},{k:'carrot',x:186,y:74,w:60}]), text:'小兔数完睁开眼。它找呀找，先在地洞边发现了一根大萝卜。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:24,y:58,w:74},{k:'tree',x:112,y:16,w:112},{k:'bird',x:166,y:24,w:50}]), text:'树枝一晃，掉下来几片叶子。哈！原来小鸟把尾巴露在外面啦。'},
@@ -528,7 +528,7 @@ const STORIES = [
      {scene:sceneSVG('water',[{k:'tree',x:36,y:20,w:104},{k:'peach',x:96,y:52,w:40},{k:'rabbit',x:196,y:80,w:74}]), text:'湖边有一棵大木瓜树，果子熟透了。风一吹，叶子晃呀晃。'},
      {scene:sceneSVG('water',[{k:'peach',x:150,y:96,w:48},{k:'rabbit',x:44,y:78,w:78},{k:'water',x:200,y:110,w:60}]), text:'咕咚！一个大木瓜掉进湖里，水花溅起老高。小兔吓了一跳，耳朵竖得直直的。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:30,y:60,w:76},{k:'monkey',x:150,y:40,w:70},{k:'tree',x:222,y:26,w:76}]), text:'小兔转身就跑，一边跑一边喊：咕咚来了，快跑呀！树上的小猴看见了，跟着一起跑。'},
-     {scene:sceneSVG('day',[{k:'rabbit',x:16,y:62,w:66},{k:'monkey',x:82,y:60,w:62},{k:'pig',x:146,y:64,w:64},{k:'bear',x:210,y:56,w:76}]), text:'小猪、小猫、大黑熊，一个跟一个，全都跑起来。林子里噼里啪啦，尘土飞了一片。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:16,y:62,w:66},{k:'monkey',x:82,y:60,w:62},{k:'pig',x:146,y:64,w:64},{k:'bear',x:210,y:56,w:76}]), text:'小猪、大黑熊，一个跟一个，全都跑起来。林子里咚咚咚咚，尘土扬了一路。'},
      {scene:sceneSVG('day',[{k:'cow',x:112,y:44,w:96},{k:'rabbit',x:24,y:64,w:66},{k:'bear',x:206,y:56,w:74}]), text:'老野牛站在路中间，拦住大家：咕咚长什么样，谁见过？大家你看看我，我看看你。'},
      {scene:sceneSVG('day',[{k:'cow',x:36,y:46,w:92},{k:'rabbit',x:220,y:66,w:64},{k:'monkey',x:150,y:62,w:60}]), text:'谁也没见过。老野牛说：走，回湖边去看一看。小兔躲到最后面，腿还有点软。'},
      {scene:sceneSVG('water',[{k:'peach',x:140,y:98,w:46},{k:'cow',x:40,y:52,w:88},{k:'rabbit',x:212,y:70,w:64}]), text:'湖边安安静静的。忽然，又一个熟透的木瓜掉下去——咕咚！水面荡起一圈圈波纹。'},
@@ -545,10 +545,10 @@ const STORIES = [
   {id:'mousewed', title:'老鼠嫁女', cover:'mouse',
    pages:[
      {scene:sceneSVG('day',[{k:'house',x:36,y:60,w:96},{k:'mouse',x:150,y:82,w:70},{k:'mouse',x:216,y:86,w:56}]), text:'鼠妈妈要把女儿嫁出去。她说：得嫁给最厉害的人，女儿才有福气。'},
-     {scene:sceneSVG('day',[{k:'sun',x:40,y:12,w:64},{k:'cloud',x:140,y:26,w:88},{k:'mouse',x:210,y:80,w:64}]), text:'太阳最厉害，照得满山发亮。鼠爸爸去提亲，云说：不行不行，我一遮就把你遮住啦。'},
+     {scene:sceneSVG('day',[{k:'sun',x:40,y:12,w:64},{k:'cloud',x:140,y:26,w:88},{k:'mouse',x:210,y:80,w:64}]), text:'太阳最厉害，照得满山发亮。鼠爸爸去提亲，云说：不行不行，我一来就把太阳遮住啦。'},
      {scene:sceneSVG('day',[{k:'cloud',x:60,y:20,w:96},{k:'wind',x:170,y:56,w:86},{k:'mouse',x:24,y:84,w:60}]), text:'云最厉害，飘过来天就黑了。风说：不行不行，我一吹就把你吹散啦。'},
      {scene:sceneSVG('day',[{k:'wind',x:44,y:44,w:96},{k:'tree',x:160,y:30,w:80},{k:'brick',x:228,y:84,w:56}]), text:'风最厉害，呼呼呼吹得树弯腰。墙说：不行不行，我一站就把你挡住啦。'},
-     {scene:sceneSVG('day',[{k:'brick',x:120,y:40,w:96},{k:'mouse',x:36,y:86,w:66},{k:'mouse',x:224,y:92,w:54}]), text:'墙最厉害，又高又厚。老鼠笑嘻嘻：不行不行，我一口一口，在你脚下打了个洞。'},
+     {scene:sceneSVG('day',[{k:'brick',x:120,y:40,w:96},{k:'mouse',x:36,y:86,w:66},{k:'mouse',x:224,y:92,w:54}]), text:'墙最厉害，又高又厚。老鼠笑嘻嘻：不行不行，我一口一口，在你脚下咬出个大洞。'},
      {scene:sceneSVG('day',[{k:'mouse',x:52,y:70,w:74},{k:'mouse',x:140,y:70,w:74},{k:'heart',x:220,y:26,w:48}]), text:'鼠爸爸看傻了眼：原来老鼠这么厉害！他说，那就嫁给我们家的小老鼠吧。'},
      {scene:sceneSVG('day',[{k:'house',x:24,y:56,w:88},{k:'mouse',x:126,y:74,w:66},{k:'mouse',x:196,y:74,w:66},{k:'star',x:96,y:16,w:38}]), text:'婚礼那天，老鼠们抬着花轿走街串巷，敲锣打鼓，热闹极了。'},
      {scene:sceneSVG('day',[{k:'mouse',x:60,y:66,w:76},{k:'mouse',x:160,y:66,w:76},{k:'flower',x:236,y:96,w:48}]), text:'新娘子就是那只小老鼠。她低着头笑：最厉害的人，原来就在自己家里呀。'}
@@ -566,7 +566,7 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'ant',x:44,y:82,w:72},{k:'bread',x:170,y:70,w:92}]), text:'小蚂蚁出门找吃的。草地上有半块面包，香得它转了两圈。'},
      {scene:sceneSVG('day',[{k:'ant',x:96,y:84,w:70},{k:'bread',x:168,y:70,w:96}]), text:'它上前一抬，面包纹丝不动。它推呀推，面包还是躺在那里。'},
      {scene:sceneSVG('day',[{k:'ant',x:36,y:86,w:62},{k:'ant',x:104,y:86,w:62},{k:'bread',x:190,y:72,w:88}]), text:'小蚂蚁回家叫伙伴。两只蚂蚁一起来，还是抬不动。'},
-     {scene:sceneSVG('day',[{k:'ant',x:24,y:90,w:52},{k:'ant',x:76,y:90,w:52},{k:'ant',x:128,y:90,w:52},{k:'bread',x:196,y:70,w:84}]), text:'四只、八只、十几只，排成一条长长的线，都来看这个大家伙。'},
+     {scene:sceneSVG('day',[{k:'ant',x:24,y:90,w:52},{k:'ant',x:76,y:90,w:52},{k:'ant',x:128,y:90,w:52},{k:'bread',x:196,y:70,w:84}]), text:'四只、八只、十几只，排成一条长长的线，都来抬这个大家伙。'},
      {scene:sceneSVG('day',[{k:'ant',x:52,y:88,w:56},{k:'ant',x:112,y:88,w:56},{k:'bread',x:150,y:44,w:96}]), text:'一、二、三，起！面包晃晃悠悠抬起来了，像一顶黄色的小帐篷。'},
      {scene:sceneSVG('day',[{k:'house',x:36,y:64,w:88},{k:'ant',x:130,y:84,w:56},{k:'ant',x:178,y:84,w:56},{k:'bread',x:226,y:88,w:56}]), text:'面包搬进洞里，大家一起吃。小蚂蚁说：一个人搬不动，大家一起就行啦。'}
    ],
@@ -578,7 +578,7 @@ const STORIES = [
    pages:[
      {scene:sceneSVG('day',[{k:'house',x:44,y:40,w:108},{k:'rain',x:180,y:20,w:72},{k:'rabbit',x:222,y:70,w:60}]), text:'外面下大雨，小兔在家里画画。咚咚咚，有人敲门。'},
      {scene:sceneSVG('day',[{k:'door',x:52,y:36,w:88},{k:'rabbit',x:150,y:64,w:66},{k:'cat',x:216,y:66,w:62}]), text:'小兔搬来小凳子，踩着开门。门外站着小猫，浑身都湿透了。'},
-     {scene:sceneSVG('day',[{k:'cat',x:44,y:64,w:70},{k:'rabbit',x:126,y:64,w:70},{k:'gift',x:206,y:52,w:64}]), text:'小猫递过来一把伞：我看见你家窗户亮着，猜你没带伞。跑过来，就淋成这样了。'},
+     {scene:sceneSVG('day',[{k:'cat',x:44,y:64,w:70},{k:'rabbit',x:126,y:64,w:70},{k:'gift',x:206,y:52,w:64}]), text:'小猫把伞递过来：下雨了，怕你出门没带伞，我就送来啦。跑得太急，淋成这样了。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:52,y:62,w:72},{k:'cat',x:136,y:62,w:72},{k:'bread',x:216,y:88,w:56}]), text:'小兔请小猫进屋，先给它擦擦头，又端来热热的汤。'},
      {scene:sceneSVG('day',[{k:'house',x:36,y:44,w:96},{k:'rabbit',x:150,y:70,w:64},{k:'cat',x:212,y:70,w:60}]), text:'两个好朋友一起喝汤，听着外面的雨声。小伞挂在门后，慢慢就干了。'},
      {scene:sceneSVG('day',[{k:'cat',x:60,y:64,w:70},{k:'rabbit',x:146,y:64,w:70},{k:'sun',x:228,y:14,w:52}]), text:'雨停了，小猫回家。小兔说：下次你敲门，我也给你开门。'}
@@ -594,7 +594,7 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'tree',x:90,y:20,w:120},{k:'rabbit',x:34,y:74,w:62},{k:'bear',x:196,y:60,w:76}]), text:'大家都往树中间挤。小熊个子大，站在最外面，替大家挡着风。'},
      {scene:sceneSVG('day',[{k:'tree',x:96,y:22,w:112},{k:'rabbit',x:40,y:76,w:58},{k:'monkey',x:104,y:78,w:54},{k:'bird',x:180,y:40,w:48}]), text:'雨点打在树叶上，滴滴答答，像有人在敲小鼓。大家在树下笑出了声。'},
      {scene:sceneSVG('day',[{k:'sun',x:224,y:12,w:56},{k:'tree',x:80,y:24,w:112},{k:'bear',x:200,y:70,w:66}]), text:'雨停了，太阳出来了。树叶上的水珠亮晶晶的，一颗一颗往下掉。'},
-     {scene:sceneSVG('day',[{k:'tree',x:96,y:20,w:116},{k:'rabbit',x:36,y:76,w:62},{k:'rainbow',x:200,y:26,w:80}]), text:'小兔抱抱大树说：谢谢你，一把会撑的大伞。明年下雨，我们还来。'}
+     {scene:sceneSVG('day',[{k:'tree',x:96,y:20,w:116},{k:'rabbit',x:36,y:76,w:62},{k:'rainbow',x:200,y:26,w:80}]), text:'小兔抱抱大树说：谢谢你，一把撑开的大伞。明年下雨，我们还来。'}
    ],
    quiz:{prompt:'谁站在最外面，替大家挡风？', opts:[
      {key:'bear', correct:true, label:'大黑熊', svg:ART.bear()},
@@ -606,14 +606,14 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'duck',x:14,y:50,w:90},{k:'water',x:120,y:58,w:76},{k:'grass',x:214,y:62,w:60}]), text:'水洼亮亮的，像一面小镜子。小鸭踩一脚，啪嗒，水花跳起来了。'},
      {scene:sceneSVG('day',[{k:'duck',x:16,y:50,w:86},{k:'bird',x:126,y:18,w:64},{k:'rain',x:212,y:2,w:72}]), text:'小鸭踢呀踢，水花一朵一朵飞。小鸟站在屋檐下，看得眼睛圆圆的。'},
      {scene:sceneSVG('day',[{k:'duck',x:16,y:52,w:84},{k:'bird',x:128,y:20,w:66},{k:'grass',x:214,y:64,w:60}]), text:'小鸭喊：小鸟也来玩呀！小鸟摇摇翅膀：不行不行，羽毛湿了会冷。'},
-     {scene:sceneSVG('day',[{k:'duck',x:14,y:50,w:84},{k:'tree',x:112,y:16,w:96},{k:'bird',x:216,y:52,w:58}]), text:'小鸭抬头一看，树下有一片大荷叶。它用力拔起来，举到小鸟头顶。'},
+     {scene:sceneSVG('day',[{k:'duck',x:14,y:50,w:84},{k:'tree',x:112,y:16,w:96},{k:'bird',x:216,y:52,w:58}]), text:'小鸭抬头一看，水里有一片大荷叶。它用力举起来，挡到小鸟头顶。'},
      {scene:sceneSVG('day',[{k:'duck',x:14,y:50,w:88},{k:'bird',x:124,y:22,w:64},{k:'water',x:206,y:62,w:68}]), text:'啪嗒啪嗒，两个好朋友一起踢水。荷叶伞下咯咯笑，笑声比雨点还响。'},
      {scene:sceneSVG('day',[{k:'duck',x:16,y:52,w:82},{k:'house',x:120,y:30,w:92},{k:'sun',x:220,y:4,w:52}]), text:'雨停了，太阳出来了。小鸭和小鸟回家擦干脚，换上干衣服，真舒服。'}],
    quiz:{prompt:'小鸭在什么地方踢水？', opts:[{key:'water', correct:true, label:'水洼', svg:ART.water()},{key:'grass', correct:false, label:'草地', svg:ART.grass()},{key:'bed', correct:false, label:'床上', svg:ART.bed()}]},
    quiz2:{prompt:'小鸟为什么不下水？', opts:[{key:'bird', correct:true, label:'怕羽毛湿', svg:ART.bird()},{key:'rain', correct:false, label:'不喜欢', svg:ART.rain()},{key:'dog', correct:false, label:'不会踢水', svg:ART.dog()}]}},
   {id:'peaches', title:'三个大桃子', cover:'monkey',
    pages:[
-     {scene:sceneSVG('day',[{k:'monkey',x:12,y:48,w:86},{k:'tree',x:108,y:12,w:96},{k:'peach',x:222,y:58,w:52}]), text:'小猴子在树上摘下三个大桃子，一个个红里透白。它抱着桃子往下走。'},
+     {scene:sceneSVG('day',[{k:'monkey',x:12,y:48,w:86},{k:'tree',x:108,y:12,w:96},{k:'peach',x:222,y:58,w:52}]), text:'小猴子在树上摘下三个大桃子，一个个白里透红。它抱着桃子往下走。'},
      {scene:sceneSVG('day',[{k:'monkey',x:14,y:50,w:84},{k:'dog',x:126,y:52,w:80},{k:'grass',x:218,y:64,w:58}]), text:'走到半路，小狗坐在草丛边，肚子咕咕咕地叫。小猴子停下来问：饿了吗？'},
      {scene:sceneSVG('day',[{k:'monkey',x:12,y:48,w:84},{k:'peach',x:116,y:58,w:62},{k:'dog',x:200,y:54,w:80}]), text:'小猴子把一个大桃子递给小狗。小狗摇摇尾巴，说好香呀，谢谢你。'},
      {scene:sceneSVG('day',[{k:'monkey',x:12,y:48,w:82},{k:'duck',x:116,y:54,w:76},{k:'peach',x:206,y:60,w:62}]), text:'小鸭子也走来了，嘴巴扁扁，眼巴巴看着桃子。小猴子又递过去一个。'},
@@ -628,9 +628,9 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'cat',x:10,y:46,w:82},{k:'hills',x:112,y:20,w:96},{k:'dog',x:214,y:50,w:70}]), text:'小猫一步冲上去，挤在梯子口。后面的小伙伴挤成一团，谁也上不去。'},
      {scene:sceneSVG('day',[{k:'dog',x:12,y:48,w:84},{k:'cat',x:120,y:50,w:78},{k:'note',x:212,y:10,w:62}]), text:'小狗大声说：别挤别挤，我们排成小火车！一个跟在一个后面，慢慢走。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:10,y:50,w:78},{k:'cat',x:108,y:52,w:72},{k:'dog',x:196,y:54,w:74}]), text:'排好队，不着急。小白兔第一个，小猫第二个，小狗排在第三个。'},
-     {scene:sceneSVG('day',[{k:'hills',x:12,y:14,w:100},{k:'stand',x:124,y:46,w:80},{k:'star',x:214,y:6,w:54}]), text:'哧溜！一个滑下来，再爬上去，再哧溜。队伍短短的，玩得长长的。'},
+     {scene:sceneSVG('day',[{k:'hills',x:12,y:14,w:100},{k:'stand',x:124,y:46,w:80},{k:'star',x:214,y:6,w:54}]), text:'哧溜！一个滑下来，再爬上去，再哧溜。队伍不挤也不乱，一个接一个玩得欢。'},
      {scene:sceneSVG('day',[{k:'duck',x:12,y:52,w:78},{k:'dog',x:112,y:52,w:76},{k:'cat',x:202,y:54,w:70}]), text:'小鸭摇摇摆摆赶来，站在队尾笑。没有人插队，大家都不着急。'},
-     {scene:sceneSVG('day',[{k:'rabbit',x:10,y:50,w:76},{k:'cat',x:106,y:52,w:72},{k:'sun',x:196,y:4,w:72}]), text:'太阳落山了，三个人都滑了好多次。排队呀排队，好玩又不挤，真开心。'}],
+     {scene:sceneSVG('day',[{k:'rabbit',x:10,y:50,w:76},{k:'cat',x:106,y:52,w:72},{k:'sun',x:196,y:4,w:72}]), text:'太阳落山了，四个都滑了好多次。排队呀排队，好玩又不挤，真开心。'}],
    quiz:{prompt:'谁第一个玩滑梯？', opts:[{key:'rabbit', correct:true, label:'小白兔', svg:ART.rabbit()},{key:'cat', correct:false, label:'小猫', svg:ART.cat()},{key:'dog', correct:false, label:'小狗', svg:ART.dog()}]},
    quiz2:{prompt:'排队以后玩滑梯怎样？', opts:[{key:'star', correct:true, label:'好玩不挤', svg:ART.star()},{key:'cloud', correct:false, label:'玩不上', svg:ART.cloud()},{key:'note', correct:false, label:'更乱了', svg:ART.note()}]}},
   {id:'toothbrush', title:'小猫刷牙', cover:'cat',
@@ -641,7 +641,7 @@ const STORIES = [
      {scene:sceneSVG('night',[{k:'cat',x:16,y:48,w:80},{k:'bread',x:122,y:58,w:60},{k:'tooth',x:206,y:56,w:64}]), text:'小猫想：昨天吃的饼干渣渣，还在牙缝里睡觉呢。刷呀刷，请它出来。'},
      {scene:sceneSVG('night',[{k:'cat',x:14,y:46,w:84},{k:'water',x:120,y:56,w:64},{k:'tooth',x:208,y:58,w:62}]), text:'刷完，小猫含一口清水，咕噜咕噜，噗地吐进水池里。来回漱了三遍。'},
      {scene:sceneSVG('day',[{k:'cat',x:12,y:46,w:84},{k:'sun',x:120,y:4,w:58},{k:'tooth',x:206,y:56,w:66}]), text:'小猫张开嘴给妈妈看：小白牙亮亮的，舌头舔一舔，滑滑的，真清爽。'},
-     {scene:sceneSVG('day',[{k:'cat',x:14,y:48,w:82},{k:'tooth',x:120,y:56,w:62},{k:'star',x:204,y:8,w:58}]), text:'现在小猫每天早晚各刷一次牙。牙刷说，谢谢你呀，天天带我一起工作。'}],
+     {scene:sceneSVG('day',[{k:'cat',x:14,y:48,w:82},{k:'tooth',x:120,y:56,w:62},{k:'star',x:204,y:8,w:58}]), text:'现在小猫每天早上刷一次，晚上刷一次。牙刷说：谢谢你呀，天天带我一起玩。'}],
    quiz:{prompt:'小猫什么时候刷牙？', opts:[{key:'moon', correct:true, label:'晚上', svg:ART.moon()},{key:'sun', correct:false, label:'中午', svg:ART.sun()},{key:'rain', correct:false, label:'下雨时', svg:ART.rain()}]},
    quiz2:{prompt:'小猫为什么要刷牙？', opts:[{key:'tooth', correct:true, label:'牙干净', svg:ART.tooth()},{key:'worm', correct:false, label:'因为嘴馋', svg:ART.worm()},{key:'bone', correct:false, label:'因为好玩', svg:ART.bone()}]}},
   {id:'toysbox', title:'送玩具回家', cover:'bear',
@@ -660,9 +660,9 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'rabbit',x:12,y:48,w:84},{k:'sun',x:120,y:4,w:64},{k:'hills',x:200,y:20,w:80}]), text:'早上，太阳刚刚爬上山。小白兔出门，耳朵竖得高高的，心情真好。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:12,y:48,w:82},{k:'duck',x:118,y:52,w:78},{k:'grass',x:206,y:64,w:64}]), text:'草地上遇到小鸭。小白兔把耳朵往前一探，喊：小鸭，早上好！'},
      {scene:sceneSVG('day',[{k:'duck',x:12,y:50,w:78},{k:'rabbit',x:116,y:48,w:82},{k:'note',x:212,y:6,w:56}]), text:'小鸭听见了，拍拍翅膀回一句：早上好呀！两个都笑了，眼睛弯弯。'},
-     {scene:sceneSVG('day',[{k:'mouse',x:12,y:58,w:64},{k:'tree',x:106,y:10,w:92},{k:'rabbit',x:206,y:48,w:74}]), text:'树后面钻出小老鼠，声音小小的，没人听见它。小白兔转身也向它打招呼。'},
+     {scene:sceneSVG('day',[{k:'mouse',x:12,y:58,w:64},{k:'tree',x:106,y:10,w:92},{k:'rabbit',x:206,y:48,w:74}]), text:'树后面钻出小老鼠。它想说话，声音小小的，没人听见。小白兔先向它打招呼。'},
      {scene:sceneSVG('day',[{k:'mouse',x:14,y:56,w:66},{k:'rabbit',x:110,y:46,w:82},{k:'heart',x:206,y:6,w:60}]), text:'小老鼠的脸红了，它大声说：小白兔早上好！这一次声音像小铃铛。'},
-     {scene:sceneSVG('day',[{k:'rabbit',x:12,y:46,w:80},{k:'bird',x:118,y:10,w:60},{k:'flower',x:206,y:54,w:66}]), text:'一路上，它们跟小鸟打招呼，跟花儿打招呼，跟大公鸡打招呼。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:12,y:46,w:80},{k:'bird',x:118,y:10,w:60},{k:'flower',x:206,y:54,w:66}]), text:'一路上，它们一边走一边打招呼，跟小鸟打招呼，跟花儿打招呼，谁也不落下。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:12,y:48,w:80},{k:'sun',x:114,y:4,w:64},{k:'duck',x:204,y:52,w:72}]), text:'打招呼只要一句话，却让一早上都暖暖的。明天出门，还要大声说。'}],
    quiz:{prompt:'小白兔对小老鼠做什么？', opts:[{key:'mouth', correct:true, label:'打招呼', svg:ART.mouth()},{key:'dog', correct:false, label:'抢东西', svg:ART.dog()},{key:'wind', correct:false, label:'走开了', svg:ART.wind()}]},
    quiz2:{prompt:'大声打招呼会怎样？', opts:[{key:'heart', correct:true, label:'暖暖的', svg:ART.heart()},{key:'cloud', correct:false, label:'更困了', svg:ART.cloud()},{key:'wind', correct:false, label:'更冷了', svg:ART.wind()}]}},
@@ -683,7 +683,7 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'monkey',x:14,y:46,w:84},{k:'fire',x:120,y:58,w:58},{k:'bear',x:200,y:48,w:78}]), text:'小猴趴在锅边，鼻子闻呀闻：熟了吗？熊奶奶说，还要等一等。'},
      {scene:sceneSVG('day',[{k:'monkey',x:12,y:46,w:82},{k:'jar',x:118,y:58,w:60},{k:'grass',x:202,y:66,w:62}]), text:'等一等做什么呢？小猴把桌子擦了，碗摆好，还洗了三根小葱。'},
      {scene:sceneSVG('day',[{k:'monkey',x:14,y:48,w:80},{k:'fire',x:118,y:56,w:60},{k:'note',x:204,y:8,w:60}]), text:'小猴唱了一首歌，又拍了一段手。锅里的水咕噜咕噜，声音越来越大。'},
-     {scene:sceneSVG('day',[{k:'bear',x:12,y:46,w:84},{k:'fire',x:118,y:58,w:58},{k:'jar',x:200,y:52,w:72}]), text:'熊奶奶数到三十，就把火拿开。它说，急不得，火太小不熟，火太大要糊。'},
+     {scene:sceneSVG('day',[{k:'bear',x:12,y:46,w:84},{k:'fire',x:118,y:58,w:58},{k:'jar',x:200,y:52,w:72}]), text:'熊奶奶数到三十，把锅端下火。她说：急不得，火太小不熟，火太大要糊。'},
      {scene:sceneSVG('day',[{k:'monkey',x:12,y:48,w:82},{k:'bread',x:118,y:56,w:64},{k:'star',x:206,y:8,w:58}]), text:'揭开锅盖，白汽呼地涌上来，两个小馒头胖胖地躺着，香得小猴咽口水。'},
      {scene:sceneSVG('day',[{k:'monkey',x:12,y:48,w:78},{k:'bread',x:116,y:56,w:60},{k:'bear',x:200,y:48,w:78}]), text:'小猴咬一口，甜甜软软。它说：等来的东西最好吃，下次我还帮忙摆碗。'}],
    quiz:{prompt:'锅里煮的是什么？', opts:[{key:'bread', correct:true, label:'小馒头', svg:ART.bread()},{key:'peach', correct:false, label:'桃子', svg:ART.peach()},{key:'corn', correct:false, label:'玉米', svg:ART.corn()}]},
@@ -691,19 +691,19 @@ const STORIES = [
   {id:'nightlight', title:'不怕黑的小灯', cover:'rabbit',
    pages:[
      {scene:sceneSVG('night',[{k:'rabbit',x:14,y:48,w:84},{k:'moon',x:118,y:4,w:60},{k:'star',x:206,y:12,w:52}]), text:'天黑了，风在窗缝里呜呜。小白兔的房间黑黑的，连拖鞋也看不见。'},
-     {scene:sceneSVG('night',[{k:'rabbit',x:14,y:46,w:82},{k:'star',x:118,y:8,w:54},{k:'moon',x:204,y:4,w:58}]), text:'小白兔把被子拉高，只露出两只耳朵。它心里有一个大大的问号。'},
+     {scene:sceneSVG('night',[{k:'rabbit',x:14,y:46,w:82},{k:'star',x:118,y:8,w:54},{k:'moon',x:204,y:4,w:58}]), text:'小白兔把被子拉高，只露出两只耳朵。它在被窝里，一动也不敢动。'},
      {scene:sceneSVG('night',[{k:'rabbit',x:12,y:46,w:82},{k:'shape',x:118,y:50,w:64},{k:'star',x:208,y:10,w:54}]), text:'妈妈拿来一盏小夜灯，按下开关，房间亮起一圈橘色的光。'},
      {scene:sceneSVG('night',[{k:'rabbit',x:12,y:48,w:80},{k:'shape',x:118,y:48,w:62},{k:'house',x:204,y:30,w:80}]), text:'光一点点铺开。影子还在，可影子变小了，缩到墙角，一动不动。'},
      {scene:sceneSVG('night',[{k:'rabbit',x:12,y:46,w:80},{k:'eye',x:118,y:56,w:64},{k:'hand',x:208,y:56,w:62}]), text:'小白兔睁开眼，看清了椅子、小筐，还有掉在地上的那只红袜子。'},
      {scene:sceneSVG('night',[{k:'rabbit',x:14,y:46,w:80},{k:'water',x:120,y:56,w:62},{k:'moon',x:206,y:4,w:58}]), text:'它下床去喝水，一步一步走得很稳。原来黑房间一直都在，只是刚才没看清。'},
-     {scene:sceneSVG('night',[{k:'rabbit',x:14,y:48,w:82},{k:'shape',x:120,y:50,w:60},{k:'moon',x:206,y:6,w:56}]), text:'小夜灯亮着，小白兔抱着耳朵睡着了。明天晚上，它想试试自己按开关。'}],
+     {scene:sceneSVG('night',[{k:'rabbit',x:14,y:48,w:82},{k:'shape',x:120,y:50,w:60},{k:'moon',x:206,y:6,w:56}]), text:'小夜灯亮着，小白兔抱着被子睡着了。明天晚上，它想自己按开关。'}],
    quiz:{prompt:'妈妈拿来了一盏什么？', opts:[{key:'shape', correct:true, label:'小夜灯', svg:ART.shape()},{key:'sun', correct:false, label:'大太阳', svg:ART.sun()},{key:'balloon', correct:false, label:'小气球', svg:ART.balloon()}]},
    quiz2:{prompt:'看清房间以后怎么样？', opts:[{key:'star', correct:true, label:'不怕了', svg:ART.star()},{key:'cloud', correct:false, label:'更害怕', svg:ART.cloud()},{key:'wind', correct:false, label:'哭了', svg:ART.wind()}]}},
   {id:'tapwater', title:'水龙头的话', cover:'duck',
    pages:[
      {scene:sceneSVG('day',[{k:'duck',x:14,y:48,w:82},{k:'water',x:120,y:40,w:72},{k:'rain',x:208,y:4,w:66}]), text:'小鸭子洗完手，忘了关水龙头。水哗哗哗地流，流了好多好多水。'},
      {scene:sceneSVG('day',[{k:'mouse',x:14,y:56,w:68},{k:'water',x:118,y:40,w:76},{k:'duck',x:208,y:50,w:72}]), text:'小老鼠路过，踮着脚也够不到把手。它着急地喊：小鸭，水还在流呀！'},
-     {scene:sceneSVG('day',[{k:'duck',x:14,y:48,w:80},{k:'water',x:120,y:42,w:72},{k:'grass',x:208,y:60,w:62}]), text:'小鸭跑回来，拧呀拧，可是把手太紧了，拧不动。它急得摇尾巴。'},
+     {scene:sceneSVG('day',[{k:'duck',x:14,y:48,w:80},{k:'water',x:120,y:42,w:72},{k:'grass',x:208,y:60,w:62}]), text:'小鸭跑回来，拧呀拧，可是把手太紧，拧不动。它急得直拍翅膀。'},
      {scene:sceneSVG('day',[{k:'bear',x:12,y:44,w:86},{k:'water',x:122,y:46,w:74},{k:'duck',x:208,y:52,w:70}]), text:'小熊走过来，两只手包住把手，轻轻一拧，咔哒，水流停住了。'},
      {scene:sceneSVG('day',[{k:'duck',x:14,y:48,w:80},{k:'water',x:120,y:60,w:60},{k:'grass',x:204,y:62,w:64}]), text:'小鸭看着地上的水洼，有点难过：那么多水，白白跑掉了，一滴也没留下。'},
      {scene:sceneSVG('day',[{k:'duck',x:12,y:46,w:78},{k:'flower',x:118,y:52,w:66},{k:'bear',x:200,y:44,w:78}]), text:'三个小伙伴想出一个办法。在水龙头旁边贴一朵小红花，关了水才准走。'},
@@ -717,14 +717,14 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'ant',x:14,y:58,w:64},{k:'grass',x:110,y:58,w:66},{k:'bridge',x:196,y:40,w:84}]), text:'它记住：先过大草丛，再过小石子，最后过一座小小的桥。'},
      {scene:sceneSVG('day',[{k:'ant',x:16,y:58,w:66},{k:'grass',x:112,y:56,w:70},{k:'stones',x:208,y:64,w:64}]), text:'送完米，往回走。咦，前面两个草丛长得一模一样，小蚂蚁转了两圈。'},
      {scene:sceneSVG('day',[{k:'ant',x:16,y:58,w:64},{k:'grass',x:110,y:58,w:68},{k:'stones',x:202,y:66,w:62}]), text:'有点着急，可是它没有乱跑。它站住，回想那棵歪歪树的样子。'},
-     {scene:sceneSVG('day',[{k:'ant',x:16,y:56,w:66},{k:'tree',x:108,y:6,w:100},{k:'hills',x:212,y:40,w:74}]), text:'往左边一看，树皮上有一个小白疤！就是它，歪歪树在这里等着呢。'},
+     {scene:sceneSVG('day',[{k:'ant',x:16,y:56,w:66},{k:'tree',x:108,y:6,w:100},{k:'hills',x:212,y:40,w:74}]), text:'往左边一看，树皮上那个小白疤还在！歪歪树在这里等着呢。'},
      {scene:sceneSVG('day',[{k:'ant',x:14,y:58,w:64},{k:'tree',x:110,y:10,w:90},{k:'house',x:206,y:28,w:80}]), text:'顺着歪歪树走，过草丛，过石子，过小桥，家就在前面。小蚂蚁挥挥手。'}],
    quiz:{prompt:'小蚂蚁要到哪里去送米？', opts:[{key:'bridge', correct:true, label:'河那边', svg:ART.bridge()},{key:'bed', correct:false, label:'回家睡', svg:ART.bed()},{key:'well', correct:false, label:'水井边', svg:ART.well()}]},
    quiz2:{prompt:'找不到路时小蚂蚁怎么做？', opts:[{key:'tree', correct:true, label:'想记号', svg:ART.tree()},{key:'wind', correct:false, label:'一直跑', svg:ART.wind()},{key:'cloud', correct:false, label:'哭一场', svg:ART.cloud()}]}},
   {id:'mouseparty', title:'小老鼠的生日会', cover:'mouse',
    pages:[
      {scene:sceneSVG('day',[{k:'mouse',x:14,y:52,w:78},{k:'house',x:114,y:20,w:92},{k:'flag',x:212,y:40,w:72}]), text:'今天是小老鼠的生日。它把小房子扫了一遍，又在门上插了一面小旗。'},
-     {scene:sceneSVG('day',[{k:'mouse',x:14,y:48,w:80},{k:'bread',x:118,y:56,w:66},{k:'gift',x:206,y:50,w:70}]), text:'桌上摆着一个大面包，边上放着三份小礼物。小老鼠围着桌子转了三圈。'},
+     {scene:sceneSVG('day',[{k:'mouse',x:14,y:48,w:80},{k:'bread',x:118,y:56,w:66},{k:'gift',x:206,y:50,w:70}]), text:'桌上摆着一个大面包，边上放着两份小礼物。小老鼠围着桌子转了三圈。'},
      {scene:sceneSVG('day',[{k:'duck',x:12,y:52,w:76},{k:'mouse',x:112,y:54,w:74},{k:'door',x:202,y:20,w:76}]), text:'咚，门响了。小鸭第一个到，嘴里唱着：祝你生日快乐，祝你生日快乐。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:12,y:48,w:80},{k:'mouse',x:116,y:52,w:76},{k:'carrot',x:206,y:60,w:62}]), text:'小白兔也来了，捧着一根小胡萝卜。小老鼠说：我不吃胡萝卜呀。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:10,y:48,w:78},{k:'mouse',x:112,y:52,w:74},{k:'heart',x:202,y:6,w:60}]), text:'大家笑成一团。小兔改口：那就插在窗台上，当一束花，天天看得见。'},
@@ -761,7 +761,7 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'cat',x:12,y:46,w:82},{k:'dog',x:116,y:48,w:80},{k:'brick',x:208,y:60,w:62}]), text:'小猫和小狗一起搭城堡。一块红，一块蓝，垒得比自己的耳朵还高。'},
      {scene:sceneSVG('day',[{k:'dog',x:12,y:46,w:82},{k:'brick',x:118,y:20,w:70},{k:'cat',x:202,y:48,w:76}]), text:'小狗伸手去拿最后一块，胳膊一撞，哗啦，城堡塌了一半。'},
      {scene:sceneSVG('day',[{k:'cat',x:12,y:46,w:82},{k:'dog',x:118,y:48,w:78},{k:'mouth',x:206,y:58,w:62}]), text:'小猫气得胡子都翘起来：我再也不跟你玩了！小狗低着头，爪子抠地板。'},
-     {scene:sceneSVG('day',[{k:'cat',x:12,y:48,w:78},{k:'shape',x:114,y:20,w:60},{k:'dog',x:200,y:50,w:76}]), text:'两个人背对背，谁也不说话。房间里安静得能听见挂钟滴答滴答。'},
+     {scene:sceneSVG('day',[{k:'cat',x:12,y:48,w:78},{k:'shape',x:114,y:20,w:60},{k:'dog',x:200,y:50,w:76}]), text:'两个小伙伴背对背，谁也不说话。屋里安静得能听见挂钟滴答滴答。'},
      {scene:sceneSVG('day',[{k:'dog',x:12,y:48,w:80},{k:'brick',x:118,y:58,w:62},{k:'cat',x:204,y:48,w:74}]), text:'小狗把塌下来的积木一块一块摆好，回头小声说：我们重新搭，搭个大城门。'},
      {scene:sceneSVG('day',[{k:'cat',x:12,y:48,w:78},{k:'dog',x:114,y:50,w:76},{k:'brick',x:208,y:58,w:60}]), text:'小猫的胡子慢慢放下来。它接过一块蓝积木，轻轻放在最上面。'},
      {scene:sceneSVG('day',[{k:'cat',x:10,y:46,w:78},{k:'dog',x:110,y:48,w:76},{k:'brick',x:200,y:14,w:66}]), text:'新城堡比原来的还高。两个好朋友说：塌了不要紧，再搭一次就好。'}],
@@ -773,7 +773,7 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'rabbit',x:14,y:46,w:84},{k:'carrot',x:120,y:58,w:64},{k:'grass',x:206,y:64,w:60}]), text:'筐比它的肚子还宽。小白兔两只手抱住，走了三步，晃了一下。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:12,y:46,w:82},{k:'carrot',x:118,y:58,w:62},{k:'ant',x:202,y:64,w:56}]), text:'小蚂蚁看见了，喊：我来给你擦汗，你走慢一点，不要着急。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:12,y:48,w:80},{k:'tree',x:116,y:10,w:92},{k:'carrot',x:214,y:58,w:62}]), text:'走到歪歪树旁边，筐底卡住了一根小树枝。小白兔蹲下来，轻轻抽掉树枝。'},
-     {scene:sceneSVG('day',[{k:'rabbit',x:14,y:46,w:82},{k:'carrot',x:120,y:58,w:62},{k:'sun',x:206,y:4,w:62}]), text:'一步，一步，一步。耳朵上的汗滴下来，筐终于搬到了晾衣绳旁边。'},
+     {scene:sceneSVG('day',[{k:'rabbit',x:14,y:46,w:82},{k:'carrot',x:120,y:58,w:62},{k:'sun',x:206,y:4,w:62}]), text:'一步，一步，一步。耳朵上的汗滴下来，筐终于搬到了兔妈妈身边。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:12,y:48,w:78},{k:'carrot',x:118,y:58,w:62},{k:'grass',x:206,y:62,w:60}]), text:'兔妈妈把萝卜一个一个拿出来，笑着说：我的小白兔真有力气。'},
      {scene:sceneSVG('day',[{k:'rabbit',x:14,y:48,w:80},{k:'carrot',x:120,y:58,w:60},{k:'heart',x:204,y:8,w:58}]), text:'晚上小白兔的胳膊有点酸，可是心里甜甜的。帮大人拿东西，明天还要帮。'}],
    quiz:{prompt:'小白兔帮妈妈搬什么？', opts:[{key:'carrot', correct:true, label:'一筐萝卜', svg:ART.carrot()},{key:'brick', correct:false, label:'一筐积木', svg:ART.brick()},{key:'peach', correct:false, label:'一筐桃子', svg:ART.peach()}]},
@@ -794,7 +794,7 @@ const STORIES = [
      {scene:sceneSVG('night',[{k:'cat',x:14,y:50,w:82},{k:'moon',x:118,y:6,w:60},{k:'star',x:206,y:12,w:54}]), text:'晚饭后，小猫躺在院子里的小垫子上。天上一颗星星，两颗星星。'},
      {scene:sceneSVG('night',[{k:'cat',x:14,y:50,w:80},{k:'star',x:118,y:6,w:54},{k:'star',x:200,y:16,w:52}]), text:'三颗，四颗，五颗。星星实在太多了，小猫数到八就忘了数到几。'},
      {scene:sceneSVG('night',[{k:'cat',x:14,y:48,w:80},{k:'moon',x:118,y:4,w:62},{k:'star',x:206,y:14,w:52}]), text:'月亮笑它：你可以用爪子指着一颗一颗数呀，指一颗，数一颗。'},
-     {scene:sceneSVG('night',[{k:'cat',x:14,y:48,w:82},{k:'hand',x:118,y:56,w:62},{k:'star',x:206,y:8,w:56}]), text:'小猫举起小爪子，指一颗，一！指两颗，二！爪子在天上慢慢走。'},
+     {scene:sceneSVG('night',[{k:'cat',x:14,y:48,w:82},{k:'hand',x:118,y:56,w:62},{k:'star',x:206,y:8,w:56}]), text:'小猫举起小爪子，指一颗，数一颗：一、二、三！爪子在天上慢慢走。'},
      {scene:sceneSVG('night',[{k:'cat',x:14,y:50,w:80},{k:'hand',x:118,y:58,w:60},{k:'star',x:204,y:6,w:58}]), text:'从三数到十，一二三四五六七八九十。小猫喘了一口气，爪子都酸了。'},
      {scene:sceneSVG('night',[{k:'cat',x:14,y:48,w:80},{k:'cloud',x:118,y:6,w:66},{k:'moon',x:206,y:14,w:58}]), text:'一朵云飘过来，遮住了几颗星星。小猫急了：哎呀，我的星星藏起来了。'},
      {scene:sceneSVG('night',[{k:'cat',x:14,y:48,w:82},{k:'star',x:120,y:6,w:56},{k:'moon',x:208,y:12,w:56}]), text:'云走掉了，星星又一颗一颗露出来。小猫从头再数，数到二十才打呵欠。'}],
@@ -809,18 +809,18 @@ const STORIES = [
      {scene:sceneSVG('day',[{k:'monkey',x:12,y:46,w:78},{k:'bird',x:112,y:10,w:60},{k:'fish',x:196,y:58,w:68}]), text:'比了半天，谁也服不了谁。三个小伙伴坐在石头上，谁也不说话。'},
      {scene:sceneSVG('day',[{k:'duck',x:14,y:54,w:76},{k:'grass',x:112,y:48,w:72},{k:'water',x:200,y:56,w:70}]), text:'这时候，一只小鸭子踩进水草，脚被缠住了，站在浅水里走不动。'},
      {scene:sceneSVG('water',[{k:'monkey',x:12,y:40,w:78},{k:'duck',x:112,y:54,w:70},{k:'bird',x:200,y:10,w:62}]), text:'小猴子用尾巴勾开芦苇，小鸟啄断水草，小鱼在旁边顶住小鸭。'},
-     {scene:sceneSVG('day',[{k:'monkey',x:12,y:46,w:78},{k:'duck',x:112,y:54,w:70},{k:'bird',x:198,y:10,w:62}]), text:'小鸭游出来了，三个好朋友笑了。原来每根尾巴不一样，各有各的本领。'}],
+     {scene:sceneSVG('day',[{k:'monkey',x:12,y:46,w:78},{k:'duck',x:112,y:54,w:70},{k:'bird',x:198,y:10,w:62}]), text:'小鸭游出来了，三个好朋友都笑了。原来大家的尾巴不一样，各有各的本领。'}],
    quiz:{prompt:'谁的尾巴能倒挂起来？', opts:[{key:'monkey', correct:true, label:'小猴子', svg:ART.monkey()},{key:'bird', correct:false, label:'小鸟', svg:ART.bird()},{key:'fish', correct:false, label:'小鱼', svg:ART.fish()}]},
    quiz2:{prompt:'为什么三个一起救小鸭？', opts:[{key:'heart', correct:true, label:'各有本领', svg:ART.heart()},{key:'water', correct:false, label:'水太深', svg:ART.water()},{key:'grass', correct:false, label:'草太多', svg:ART.grass()}]}},
-  {id:'pushcart', title:'帮山羊爷爷推车', cover:'sheep',
+  {id:'pushcart', title:'帮山羊爷爷推车', cover:'goat',
    pages:[
-     {scene:sceneSVG('day',[{k:'sheep',x:14,y:46,w:78},{k:'hills',x:116,y:16,w:92},{k:'grass',x:214,y:60,w:62}]), text:'山羊爷爷的小车装满了青草，走到半路，坡太高，怎么也推不动。'},
-     {scene:sceneSVG('day',[{k:'dog',x:12,y:48,w:82},{k:'sheep',x:116,y:46,w:78},{k:'grass',x:206,y:62,w:60}]), text:'小狗正好路过，跑过来：爷爷，我在后面推，你在前面拉，好不好？'},
-     {scene:sceneSVG('day',[{k:'sheep',x:12,y:44,w:80},{k:'dog',x:116,y:48,w:76},{k:'hills',x:204,y:12,w:80}]), text:'两个一起用力，车轮转了一圈，又转了一圈。吱呀，吱呀，上坡了。'},
-     {scene:sceneSVG('day',[{k:'duck',x:14,y:54,w:74},{k:'dog',x:114,y:48,w:76},{k:'sheep',x:200,y:46,w:78}]), text:'小鸭看见，也把小翅膀贴在车尾。三个一起推，车走得更稳了。'},
-     {scene:sceneSVG('day',[{k:'sheep',x:12,y:44,w:78},{k:'dog',x:112,y:48,w:76},{k:'duck',x:200,y:54,w:74}]), text:'上坡路有点滑，小狗的脚往后退。山羊爷爷喊：一、二、三，一起使劲！'},
-     {scene:sceneSVG('day',[{k:'hills',x:12,y:10,w:100},{k:'sheep',x:118,y:46,w:78},{k:'dog',x:204,y:50,w:72}]), text:'呼！小车爬上了坡顶，停在平地上。四个一起坐下来，喘气，然后笑了。'},
-     {scene:sceneSVG('day',[{k:'sheep',x:12,y:46,w:78},{k:'dog',x:114,y:50,w:74},{k:'grass',x:206,y:60,w:64}]), text:'山羊爷爷从车里挑出一大把青草，送给三个小帮手。叶子又嫩又香。'}],
+     {scene:sceneSVG('day',[{k:'goat',x:14,y:46,w:78},{k:'hills',x:116,y:16,w:92},{k:'grass',x:214,y:60,w:62}]), text:'山羊爷爷的小车装满了青草，走到半路，坡太高，怎么也推不动。'},
+     {scene:sceneSVG('day',[{k:'dog',x:12,y:48,w:82},{k:'goat',x:116,y:46,w:78},{k:'grass',x:206,y:62,w:60}]), text:'小狗正好路过，跑过来：爷爷，我在后面推，你在前面拉，好不好？'},
+     {scene:sceneSVG('day',[{k:'goat',x:12,y:44,w:80},{k:'dog',x:116,y:48,w:76},{k:'hills',x:204,y:12,w:80}]), text:'两个一起用力，车轮转了一圈，又转了一圈。吱呀，吱呀，上坡了。'},
+     {scene:sceneSVG('day',[{k:'duck',x:14,y:54,w:74},{k:'dog',x:114,y:48,w:76},{k:'goat',x:200,y:46,w:78}]), text:'小鸭看见，也把小翅膀贴在车尾。三个一起推，车走得更稳了。'},
+     {scene:sceneSVG('day',[{k:'goat',x:12,y:44,w:78},{k:'dog',x:112,y:48,w:76},{k:'duck',x:200,y:54,w:74}]), text:'上坡路有点滑，小狗的脚往后退。山羊爷爷喊：一、二、三，一起使劲！'},
+     {scene:sceneSVG('day',[{k:'hills',x:12,y:10,w:100},{k:'goat',x:118,y:46,w:78},{k:'dog',x:204,y:50,w:72}]), text:'呼！小车爬上了坡顶，停在平地上。三个一起坐下来，喘气，然后笑了。'},
+     {scene:sceneSVG('day',[{k:'goat',x:12,y:46,w:78},{k:'dog',x:114,y:50,w:74},{k:'grass',x:206,y:60,w:64}]), text:'山羊爷爷从车里挑出一大把青草，送给两个小帮手。叶子又嫩又香。'}],
    quiz:{prompt:'小车上装的是什么？', opts:[{key:'grass', correct:true, label:'青草', svg:ART.grass()},{key:'corn', correct:false, label:'玉米', svg:ART.corn()},{key:'brick', correct:false, label:'石头', svg:ART.brick()}]},
    quiz2:{prompt:'小车为什么上了坡？', opts:[{key:'heart', correct:true, label:'一起用力', svg:ART.heart()},{key:'wind', correct:false, label:'风吹的', svg:ART.wind()},{key:'sun', correct:false, label:'太阳晒的', svg:ART.sun()}]}}
 ];

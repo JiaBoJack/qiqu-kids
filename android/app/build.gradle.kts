@@ -7,12 +7,18 @@ android {
     namespace = "com.qiqu.kids"
     compileSdk = 34
 
+    // 版本号只有一个来源：js/core.js 里的 APP_VER（家长屏底部显示的就是它）。
+    // 1.0.NN 直接当 versionCode，省得改了一处忘了另一处，出现「屏幕上写的和装的包不一致」
+    val appVer = Regex("""APP_VER = '([\d.]+)'""")
+        .find(rootProject.file("../js/core.js").takeIf { it.exists() }?.readText() ?: "")
+        ?.groupValues?.get(1) ?: "1.0.0"
+
     defaultConfig {
         applicationId = "com.qiqu.kids"
         minSdk = 26
         targetSdk = 34
-        versionCode = 33
-        versionName = "1.0.32"
+        versionCode = appVer.split(".").last().toIntOrNull() ?: 1
+        versionName = appVer
     }
 
     buildTypes {
