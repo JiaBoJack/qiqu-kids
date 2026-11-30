@@ -826,12 +826,12 @@ function renderStoryList(){
   $('#wrap-story').classList.remove('is-quiz');
   $('#wrap-story').classList.add('is-list');
   const list = ageList(STORIES,'story');
-  $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，跟着画面听'+randBtn('story')+'</div>'+
+  $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，一路听到答问题'+randBtn('story')+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
     todayBox('story', list, '--grass', '听')+
     list.map(st=>'<button class="learn-card" type="button" data-story="'+st.id+'" style="--c:var(--grass);--cd:var(--grass-d)">'+
       (S.learned.story.includes(st.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+st.title+'</b><i>'+st.pages.length+' 页 · '+(st.quiz2?'听完答两题':'听完答一题')+(isHard('story',st.id)?' · 进阶':'')+'</i></span>'+
+      '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+st.title+'</b><i>'+st.pages.length+' 段 · '+(st.quiz2?'听完答两题':'听完答一题')+(isHard('story',st.id)?' · 进阶':'')+'</i></span>'+
       '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
   $('#wrap-story').onclick = e=>{
     const rb = e.target.closest('[data-rand]');
@@ -841,8 +841,8 @@ function renderStoryList(){
   };
   speak(nm('{n}，点一个故事。'));
 }
-function openStory(id){ Story.id=id; Story.page=0; Story.done=false; Story.playing=false; $('#wrap-story').classList.remove('is-list','is-quiz'); renderStoryPage(); }
-// 大按钮跟着状态走：正在念就是暂停，停下来了就是继续，最后一章念完才变成读完啦
+function openStory(id){ Story.id=id; Story.page=0; Story.done=false; Story.playing=false; $('#wrap-story').classList.remove('is-list','is-quiz'); renderStory(); }
+// 大按钮跟着状态走：正在念就是暂停，停下来了就是继续，整篇念完才变成读完啦
 function storyBtn(){
   return Story.playing ? icon('pause',24)+'暂停'
     : Story.done ? icon('check',24)+'读完啦'
@@ -852,53 +852,74 @@ function paintStoryBtn(){
   const b = $('#wrap-story [data-action="s-next"]');
   if(b) b.innerHTML = storyBtn();
 }
-// 念完一页自己接下一页：一页一页点太累，孩子的手小还老按空
-// 不给 speakThen 传估算时长，它会用音频元数据里的真实长度接力，估错也不会把句子拦腰掐断
-function storySpeak(){
+// 整篇摊开在屏幕上，念到哪段亮哪段：一页一页翻，孩子的手小老按空，也看不出故事还剩几段
+function renderStory(){
   const st = STORIES.find(x=>x.id===Story.id);
-  const p = st.pages[Story.page];
-  const last = Story.page===st.pages.length-1;
-  const seq = ++Story.seq;
-  Story.playing = true; Story.done = false; paintStoryBtn();
-  speakThen(p.text, 's_'+st.id+'_'+(Story.page+1), ()=>{
-    if(seq!==Story.seq) return;
-    if(last){ Story.playing = false; Story.done = true; paintStoryBtn(); return; }
-    // 翻页前那一拍还算「正在念」：这时候按钮是大按钮暂停，不然孩子会以为已经停了
-    later(()=>{ if(seq!==Story.seq) return; Story.page++; renderStoryPage(); }, 900);
-  });
-}
-function renderStoryPage(){
-  const st = STORIES.find(x=>x.id===Story.id);
-  const p = st.pages[Story.page];
   const wrap = $('#wrap-story');
   wrap.innerHTML =
-    '<div class="read-scene">'+p.scene+'</div>'+
-    '<div class="read-text">'+p.text+'</div>'+
-    '<div class="read-dots">'+st.pages.map((_,i)=>'<i class="'+(i<=Story.page?'on':'')+'"></i>').join('')+'</div>'+
+    '<div class="read-title">'+st.title+'</div>'+
+    '<div class="read-scene" id="storyScene">'+st.pages[0].scene+'</div>'+
+    '<div class="story-lines">'+st.pages.map((p,i)=>'<div class="story-line" data-sline="'+i+'">'+p.text+'</div>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
       '<button class="m-btn pri-btn" type="button" data-action="s-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+storyBtn()+'</button>'+
       '<div class="pri-sub">'+
-        '<button class="m-btn" type="button" data-action="s-replay" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('soundOn',20)+'再听一遍</button>'+
+        '<button class="m-btn" type="button" data-action="s-replay" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('refresh',20)+'从头听</button>'+
         '<button class="m-btn" type="button" data-action="s-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换故事</button>'+
       '</div>'+
     '</div>';
   wrap.onclick = e=>{
     const a = e.target.closest('[data-action]');
-    if(!a) return;
-    AudioFX.click();
-    if(a.dataset.action==='s-replay'){ storySpeak(); return; }
-    if(a.dataset.action==='s-list'){ renderStoryList(); return; }
-    if(a.dataset.action==='s-next'){
-      if(Story.playing){ Story.seq++; hush(); Story.playing=false; paintStoryBtn(); return; }
-      if(Story.done){
-        Story.seq++;
-        const finish = ()=>{ markLearned('story',Story.id); completeGame('story', Story.id); };
-        if(st.quiz2) showQuiz(wrap, st.quiz, ()=>showQuiz(wrap, st.quiz2, finish));
-        else showQuiz(wrap, st.quiz, finish);
-        return;
+    if(a){
+      AudioFX.click();
+      if(a.dataset.action==='s-replay'){ Story.page=0; storySpeak(); return; }
+      if(a.dataset.action==='s-list'){ renderStoryList(); return; }
+      if(a.dataset.action==='s-next'){
+        if(Story.playing){ Story.seq++; hush(); Story.playing=false; paintStoryBtn(); return; }
+        if(Story.done){
+          Story.seq++;
+          const finish = ()=>{ markLearned('story',Story.id); completeGame('story', Story.id); };
+          if(st.quiz2) showQuiz(wrap, st.quiz, ()=>showQuiz(wrap, st.quiz2, finish));
+          else showQuiz(wrap, st.quiz, finish);
+          return;
+        }
+        storySpeak();
       }
-      storySpeak();
+      return;
+    }
+    // 想重听哪段就点哪段：点完链条停在这儿，按继续从这段接着往下念
+    const ln = e.target.closest('[data-sline]');
+    if(ln){
+      const i = +ln.dataset.sline;
+      Story.seq++; hush();
+      Story.playing = false; Story.done = false; Story.page = i;
+      paintStoryBtn(); paintStory();
+      speak(st.pages[i].text, 's_'+st.id+'_'+(i+1));
     }
   };
   storySpeak();
+}
+// 高亮当前段 + 把画面换成这一段的那张图，只改这两处，不整屏重渲染
+function paintStory(){
+  const st = STORIES.find(x=>x.id===Story.id);
+  const i = Math.min(Story.page, st.pages.length-1);
+  const lines = document.querySelectorAll('#wrap-story .story-line');
+  lines.forEach((el,j)=>{ el.classList.toggle('on', j===i); el.classList.toggle('done', j<i); });
+  const sc = $('#storyScene');
+  if(sc && st.pages[i]) sc.innerHTML = st.pages[i].scene;
+  const cur = lines[i];
+  if(cur && cur.scrollIntoView){ try{ cur.scrollIntoView({block:'nearest', behavior: REDUCED?'auto':'smooth'}); }catch(e){} }
+}
+// 念完一段自己接下一段，整篇一路念到底，中间不用点
+// 不给 speakThen 传估算时长，它会用音频元数据里的真实长度接力，估错也不会把句子拦腰掐断
+function storySpeak(){
+  const st = STORIES.find(x=>x.id===Story.id);
+  const last = Story.page >= st.pages.length-1;
+  const seq = ++Story.seq;
+  Story.playing = true; Story.done = false; paintStoryBtn(); paintStory();
+  speakThen(st.pages[Story.page].text, 's_'+st.id+'_'+(Story.page+1), ()=>{
+    if(seq!==Story.seq) return;
+    if(last){ Story.playing = false; Story.done = true; paintStoryBtn(); return; }
+    // 段间那一拍还算「正在念」：这时候按钮还是暂停，不然孩子会以为已经停了
+    later(()=>{ if(seq!==Story.seq) return; Story.page++; storySpeak(); }, 700);
+  });
 }

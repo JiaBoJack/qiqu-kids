@@ -569,11 +569,6 @@ svg{display:block}
 /* ---------- 朗读阅读器 ---------- */
 .read-scene{border-radius:24px;border:4px solid var(--ink);overflow:hidden;flex:none;background:#CDEFFF;box-shadow:var(--shadow)}
 .read-scene svg{width:100%;height:auto}
-.read-text{background:var(--paper);border:3px solid var(--ink);border-bottom-width:6px;border-radius:20px;
-  padding:12px 14px;font-size:clamp(16px,4.6vw,19px);font-weight:900;line-height:1.6;text-align:center}
-.read-dots{display:flex;justify-content:center;gap:7px}
-.read-dots i{width:12px;height:12px;border-radius:50%;border:2.5px solid var(--ink);background:var(--sand)}
-.read-dots i.on{background:var(--sunny)}
 .read-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 /* 故事屋翻页：主按钮单独一行、大到拇指一按就中，还会轻轻上下招；另外两个退成副行 */
 .pri-btns{flex-direction:column;align-items:center;gap:9px}
@@ -584,7 +579,7 @@ svg{display:block}
 .pri-sub{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 @keyframes priNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
 /* 竖屏：歌词/诗句这一坨可以被压小并自己滚动，这样下面那排按钮永远留在屏幕里（孩子不会翻页，按钮看不见就等于没有） */
-#wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+#wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines,#wrap-story .story-lines{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .read-title{text-align:center;font-size:clamp(20px,6vw,26px);font-weight:900;letter-spacing:3px}
 .read-author{text-align:center;font-size:13px;font-weight:700;color:var(--ink-soft);margin-top:-6px}
 .poem-lines{display:flex;flex-direction:column;gap:8px}
@@ -610,6 +605,12 @@ svg{display:block}
   font-size:clamp(15px,4.4vw,18px);font-weight:900;text-align:center;letter-spacing:1px;transition:all .2s}
 .rhyme-line.on{background:var(--pink);color:#fff;transform:scale(1.04);box-shadow:0 4px 0 var(--pink-d)}
 .rhyme-line.done{background:#FFE3EE}
+/* 故事屋整篇摊开：句子比诗句长，只换底色不缩放，不然一段两三行会一跳一跳 */
+.story-lines{display:flex;flex-direction:column;gap:8px}
+.story-line{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:9px 13px;
+  font-size:clamp(14px,4vw,17px);font-weight:700;line-height:1.55;text-align:left;transition:all .2s}
+.story-line.on{background:var(--sunny);font-weight:900;box-shadow:0 4px 0 var(--sunny-d)}
+.story-line.done{opacity:.55}
 
 /* ---------- 汉字岛 ---------- */
 .hanzi-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
@@ -844,7 +845,6 @@ svg{display:block}
   #wrap-story.is-quiz .opt-grid,#wrap-poem.is-quiz .opt-grid,#wrap-rhyme.is-quiz .opt-grid,#wrap-hanzi.is-quiz .opt-grid{
     grid-template-columns:repeat(auto-fit,minmax(130px,170px));justify-content:center;align-content:center}
   .read-scene{border-radius:18px;border-width:3px}
-  .read-text{font-size:15px;padding:9px 12px}
   .read-title{font-size:18px;letter-spacing:2px}
   .read-author{font-size:12px;margin-top:-4px}
   .poem-lines{gap:5px}
@@ -856,6 +856,10 @@ svg{display:block}
   #wrap-poem .poem-line{letter-spacing:1px}
   /* 横屏右栏很挤：歌词这块限高自己滚，换出 45px 让下面那排按钮留在屏幕里 */
   #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{max-height:min(112px,30vh);overscroll-behavior:contain}
+  /* 故事整篇摊开，右栏给它多留点地方（能看见 3 段左右），再高就把下面按钮挤出屏幕了 */
+  #wrap-story .story-lines{max-height:min(126px,38vh);overscroll-behavior:contain}
+  .story-lines{gap:4px}
+  .story-line{padding:5px 10px;font-size:12.5px;line-height:1.45;border-radius:12px;border-width:2.5px}
   .rhyme-lines{gap:4px}
   #wrap-rhyme .rhyme-lines{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:4px}
   .rhyme-line{padding:4px 9px;font-size:13.5px;border-radius:11px}
