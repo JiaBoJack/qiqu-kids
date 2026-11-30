@@ -181,26 +181,72 @@ $('#gatePad').addEventListener('click', e=>{
 $('#gateCancel').addEventListener('click', ()=>{ AudioFX.click(); closeGate(); });
 
 /* ================= 休息屏 ================= */
-let restActive = false;
+let restActive = false, restFrom = '', restCeleb = false;
 function showRest(){
   if(restActive) return;
   restActive = true;
+  restFrom = current;
+  restCeleb = $('#celebrate').classList.contains('show');
+  $('#celebrate').classList.remove('show');   // 庆祝屏压在休息屏上面，先收起来，解锁再放回去
   clearTimers();
-  Poem.seq++; Poem.playing=false; Story.seq++; Story.playing=false; Rhyme.playing = false;
+  Poem.seq++; Poem.playing=false; Story.seq++; Story.playing=false;
+  Hanzi.playing = false;   // 「变一变」那条 7.6s 的定时器也掐了，不清掉这个标记按钮就再也按不动
+  if(current==='music') stopAuto();   // 自动弹那串定时器同理，顺手把按钮退回「自动弹」
+  if(current==='rhyme') stopRhyme(); else Rhyme.playing = false;
   hush();
   paintPoemBtn(); paintStoryBtn();
-  $('#celebrate').classList.remove('show');
   $('#rest').classList.add('show');
   speak(nm('{n}，该休息啦。'));
 }
 function hideRest(){ restActive=false; $('#rest').classList.remove('show'); }
+// 到点休息时 clearTimers 把「下一题 / 下一段 / 翻回那两张牌」全掐了，locked 标记却留在原地，
+// 解锁回到那一屏就是满屏按钮按什么都没反应。这里按屏型把断掉的那一步补完，让娃接着玩下去。
+function resumeAfterRest(){
+  if(restCeleb){ $('#celebrate').classList.add('show'); return; }   // 星星已经入账，只把庆祝屏重新亮出来
+  if(restFrom!==current) return;                                    // 家长已经把孩子带回首页了
+  // 正在答题或还停在列表页时别插嘴：那两态各自有按钮，念回正文会把孩子刚看的题目盖掉
+  const reading = w => { const el=$(w); return el && !el.classList.contains('is-list') && !el.classList.contains('is-quiz'); };
+  if(quizPending){ const f=quizPending; quizPending=null; f(); return; }
+  if(current==='story'){
+    if(Story.id && !Story.done && !Story.playing && reading('#wrap-story')) storySpeak();
+    return;
+  }
+  if(current==='poem'){
+    const p = POEMS.find(x=>x.id===Poem.id);
+    if(p && !Poem.done && !Poem.playing && reading('#wrap-poem')) poemRead(p, Poem.at);   // 接着被掐断那一句念，不从头再来
+    return;
+  }
+  if(current==='memory'){
+    if(Memory.open.length===2){
+      const a=Memory.open[0], b=Memory.open[1];
+      if(a.k===b.k){ a.done=b.done=true; Memory.matched++; recordSkill('memory',true); award(1,null); }
+      a.up=b.up=false; Memory.open=[];
+    }
+    Memory.lock=false;
+    renderMemory();   // 顺手把「先看一眼」的倒计时接上（peeking 时它自己会重跑）
+    if(Memory.matched>=Memory.pairs) later(()=>completeGame('memory'), 700);
+    save();
+    return;
+  }
+  if(current==='feed'){
+    feedDrag = null;
+    if(Feed.locked){ Feed.round++; if(Feed.round>=Feed.total) completeGame('feed'); else feedRound(); }
+    return;
+  }
+  if(current==='puzzle'){
+    if(Puzzle.locked){ Puzzle.round++; if(Puzzle.round>=Puzzle.total) completeGame('puzzle'); else puzzleRound(); }
+    return;
+  }
+  if(GAME_IDS.includes(current) && Round.game===current && Round.locked && Round.i<Round.total) nextRound();
+}
 $('#restUnlock').addEventListener('click', ()=>{
   AudioFX.click();
   openGate(()=>{
     hideRest();
     S.extraMin += 5; save();
+    resumeAfterRest();
+    // 不再另外播「再继续玩 5 分钟吧」：接回去的那一屏自己会开口，两句叠在一起孩子分不清在听哪个
     toast('已延长 5 分钟，回到刚才的内容');
-    speak(nm('{n}，再继续玩 5 分钟吧。'));
   });
 });
 $('#restParent').addEventListener('click', ()=>{

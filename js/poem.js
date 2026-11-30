@@ -715,7 +715,7 @@ const POEM_TALK = {
 // 每条朗读音频的时长（毫秒，按 24kbps 体积反推）：这是整段长度，接力时由 sound.js 的 sayCut 刨掉头尾静音；
 // 某些 WebView 不派 ended 事件，音频元数据也没到之前就先靠它兜底
 const PD = {goose:[3220,2690,2380,2310,2290],moon:[3220,2290,2290,2190,2290],farm:[2910,2240,2380,2360,2310],spring:[3320,2330,2290,2240,2290],village:[3580,2210,2310,2290,2190],jiangnan:[3130,2410,2410,2290,2210,2290,2290,2240],painting:[2810,2290,2260,2210,2190],tower:[3700,2240,2360,2240,2240],pool:[3250,2290,2310,2290,2260],plum:[3270,2260,2310,2290,2210],rooster:[3050,2600,2770,2690,2670],cottage:[3050,2810,2740,2740,2740],jiangxue:[3290,2450,2210,2210,2310],luzhai:[3030,2240,2170,2360,2360],xiangsi:[3130,2360,2330,2430,2310],xunyin:[3700,2380,2290,2290,2240],jueju:[3030,2650,2690,2910,2650],waterfall:[3610,2790,2810,2810,2740],baidi:[3610,2670,2740,2550,2790],willow:[3270,2600,2810,2770,2740],xiaochi:[3270,2810,2810,2810,2690],shanxing:[3010,2860,2650,2810,2740],wind:[2840,2240,2190,2360,2410],wanglun:[3200,2770,2740,2930,2670],youzi:[3220,2310,2310,2310,2240,2380,2260],langyue:[3410,2210,2290,2260,2290],leyoub:[3700,2290,2310,2240,2290],jingting:[3680,2260,2240,2240,2190],niaomin:[3250,2330,2360,2290,2410],fengqiao:[3560,2740,2770,2790,2890],tianmen:[3490,2810,2790,2810,2690],yinhu:[4250,2840,2840,2740,2810],huichong:[4060,2740,2890,2690,2810],xilin:[3510,2810,2600,2650,2740],bee:[2910,2600,2740,2690,2860],xiaoer:[3680,2840,2860,2670,2500],yuanri:[3270,2810,2840,2770,2910],chile:[3440,1780,1830,2090,2090,1830,1760,2810],jiangpan:[4010,2770,2690,2740,2810],yesu:[3460,2290,2450,2170,2290],suojian:[3130,2240,2260,2190,2240],cao:[3030,2260,2260,2240,2310],huixiang:[3730,2720,2790,2840,2790],qingming:[2910,2740,2720,2670,2770],mujiang:[3460,2670,2810,2650,2720],dongting:[3490,2810,2810,2860,2620],zhouye:[3990,2190,2170,2290,2360],zhulig:[3200,2290,2380,2310,2210],chiri:[3750,2310,2330,2290,2380],farming:[2910,2240,2360,2360,2290],chunye:[3530,3770,3870,3850,3870],yujie:[3200,2290,2290,2380,2240],jiangkou:[3650,2210,2360,2310,2360],chidao:[4110,2650,2690,2910,2650],fengxue:[4640,2360,2360,2260,2330],shanseng:[3990,2380,2330,2290,2310],duojingmen:[3650,2190,2330,2380,2290,2310,2360],shanzhong:[3460,2570,2690,2770,2690],zashi:[3030,2310,2290,2360,2240],guoqinzhuang:[3560,2240,2240,2360,2380],beigu:[3650,2240,2410,2310,2310],fengrjsh:[3560,2550,2720,2740,2740],biedongda:[3220,2720,2770,2740,2810],liangzhou:[3530,2770,2740,2840,2570],qiuci:[3290,2810,2930,2690,2670],mashi:[3030,2360,2310,2290,2290],qibu:[3290,2190,2240,2310,2260,2210,2430],chusai:[3270,2740,2740,2740,2670],manxing:[3080,2860,2650,2690,2860],jianke:[3080,2290,2380,2210,2190],jiande:[3730,2310,2260,2310,2240],tianyuan:[3250,2500,2480,2500,2500],xijian:[3650,2770,2810,2770,2690],shange:[3580,2190,2210,2310,2330],jinling:[3870,2790,2770,2740,2690],ci_yujiaao:[4280,2810,2810,2910,1810,2770,2720],ci_manjianghong:[4060,2050,3170,3200,2070,2720,2690],ci_niannujiao:[4640,2050,3530,2020,2000,2380,2090],ci_yongyule:[5450,2120,3410,2140,2120,2550,3750],ci_moyuer:[4060,3100,2570,2860,2500,1880,3700],ci_zhuyingtai:[4490,4400,3490,3800,1850,4160,3510],ci_pozhen:[6460,2450,2600,2670,2690,4210,2240],ci_chounuer:[5240,2690,2070,2050,2910,2770,3920],ci_busuano:[4930,3800,4280,3850,2720,2380],ci_nanxizi:[5770,2290,2720,2770,1610,2810],ci_suzhongqing:[5240,2770,2310,2530,2290,1850,2930],ci_xiachun:[4640,4230,3730,3970,2930,3340],ci_nanggezi:[4950,2260,2430,2310,2170,1830],ci_rulangui:[4010,4280,4450,2810,2240,4370],ci_jianzi:[4640,3940,3940,3920,4090],ci_yjn:[3460,3290,4780,2090],ci_yug:[3490,4900,2840,2720],ci_cunju:[4370,3580,4160,3920,4110],ci_rumeng:[5190,4330,3970,4710],ci_xijiangyue:[5310,4280,4330,4130,4470],ci_huanxisha:[5170,4710,2690,4850,2840],ci_linjiangxian:[5360,4570,2840,3800],ci_shuidiao:[5090,4230,4110,4210,3680],ci_yongmei:[4450,3700,4060,3530,4130],ci_xingxiangzi:[4520,3410,3850,3390,3820],ci_qingpine2:[4850,4060,4370,4780,4130],ci_changxiangsi:[4850,4830,2290,4780,2240],ci_lanmei:[5360,4850,2860,5170,2840]};
-const Poem = {id:null, playing:false, done:false, seq:0, filter:'all'};
+const Poem = {id:null, playing:false, done:false, seq:0, filter:'all', at:0};
 function poemPool(){
   const base = Poem.filter==='ci' ? POEMS.filter(p=>p.kind==='ci') : Poem.filter==='shi' ? POEMS.filter(p=>p.kind!=='ci') : POEMS;
   return ageList(base,'poem');
@@ -746,7 +746,9 @@ function renderPoemList(){
   };
   speak(nm('{n}，点一首诗。'));
 }
-function openPoem(id){ Poem.id=id; Poem.playing=false; Poem.done=false; Poem.seq++; $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
+function openPoem(id){ Poem.id=id; Poem.playing=false; Poem.done=false; Poem.seq++; Poem.at=0; $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
+// 停下正在念的诗：连系统语音一起停，不然它会把这一句念完
+function stopPoem(){ Poem.seq++; Poem.playing=false; clearTimers(); hush(); paintPoemBtn(); }
 function poemBtnHTML(){
   return Poem.playing ? icon('pause',20)+'暂停' : icon('soundOn',20)+(Poem.done?'再听一遍':'听一遍');
 }
@@ -788,39 +790,41 @@ function renderPoem(){
       '</div>'+
     '</div>'+
     (tk?'<div class="poem-talk" id="poemTalk" hidden><h4>写作背景</h4><p>'+esc(tk[0])+'</p><h4>诗句意思</h4><p>'+esc(tk[1])+'</p></div>':'');
-  const stopAll=()=>{ Poem.seq++; Poem.playing=false; clearTimers(); hush(); paintPoemBtn(); };
   wrap.onclick = e=>{
     const line = e.target.closest('[data-pline]');
-    if(line){ AudioFX.click(); stopAll(); const i=+line.dataset.pline; highlightPoem(i); speak(p.lines[i], 'p_'+p.id+'_'+(i+1)); return; }
+    if(line){ AudioFX.click(); stopPoem(); const i=+line.dataset.pline; highlightPoem(i); speak(p.lines[i], 'p_'+p.id+'_'+(i+1)); return; }
     const a = e.target.closest('[data-action]');
     if(!a) return;
     AudioFX.click();
-    if(a.dataset.action==='p-list'){ stopAll(); renderPoemList(); }
-    if(a.dataset.action==='p-quiz'){ stopAll(); showQuiz(wrap, p.quiz, ()=>{ markLearned('poem',Poem.id); completeGame('poem', Poem.id); }); }
+    if(a.dataset.action==='p-list'){ stopPoem(); renderPoemList(); }
+    if(a.dataset.action==='p-quiz'){ stopPoem(); showQuiz(wrap, p.quiz, ()=>{ markLearned('poem',Poem.id); completeGame('poem', Poem.id); }); }
     if(a.dataset.action==='p-talk'){
       const panel = $('#poemTalk');
       if(!panel) return;
       const open = panel.hidden;
       panel.hidden = !open;
-      if(open){ stopAll(); highlightPoem(-1); speak(tk[0]+' '+tk[1], 'x_'+p.id); later(()=>panel.scrollIntoView({block:'nearest', behavior:'smooth'}), 80); }
+      if(open){ stopPoem(); highlightPoem(-1); speak(tk[0]+' '+tk[1], 'x_'+p.id); later(()=>panel.scrollIntoView({block:'nearest', behavior:'smooth'}), 80); }
       return;
     }
-    if(a.dataset.action==='p-read'){ poemRead(p, stopAll); }
+    if(a.dataset.action==='p-read'){ poemRead(p); }
   };
   // 进去就先念一遍：以前要孩子自己去按「听一遍」，她站在屏幕前等
-  poemRead(p, stopAll);
+  poemRead(p);
 }
 // 从头连着念到最后一句；大按钮在念的时候是暂停，停下来是接着念
-function poemRead(p, stopAll){
-  if(Poem.playing){ stopAll(); return; }   // 暂停：连系统语音一起停，不然它会把这一句念完
+// from：从第几句开始（0 是先报题目）——休息屏解锁后要接着刚才那句念，不能从头再来
+function poemRead(p, from){
+  if(Poem.playing){ stopPoem(); return; }   // 暂停：连系统语音一起停，不然它会把这一句念完
   Poem.playing = true; Poem.done = false; paintPoemBtn();
   const seq = ++Poem.seq;
   const small = S.age==='small';
+  const i0 = Math.max(0, Math.min(p.lines.length, from||0));
   // 句间空白按标点走：上句（逗号）那一口气接得稍快，联末（句号问号）才真正停住——大人念诗就是这么断的。
   // 这里写的数约等于孩子听到的空白（音频头尾的静音已经在 sayCut 里刨掉了，探针量到再多加约 85ms）
   const gapOf = txt => (/[，、]$/.test(txt) ? 430 : 670) + (small ? 90 : 0);
   const step=i=>{
     if(seq!==Poem.seq) return;
+    Poem.at = i;
     if(i>p.lines.length){ Poem.playing=false; Poem.done=true; paintPoemBtn(); highlightPoem(p.lines.length); return; }
     if(i===0){
       highlightPoem(-1);
@@ -832,5 +836,5 @@ function poemRead(p, stopAll){
     const txt = p.lines[i-1];
     speakThen(txt, 'p_'+p.id+'_'+i, ()=>later(()=>step(i+1), gapOf(txt)), dur(p.id,i));
   };
-  step(0);
+  step(i0);
 }

@@ -3,6 +3,9 @@
 function markLearned(type, id){
   if(!S.learned[type].includes(id)){ S.learned[type].push(id); save(); }
 }
+// 答对之后那 950ms 的接力是定时器，休息屏一清就没了，locked 又把选项全锁死；
+// 把待办的那一步留一份在外面，解锁时 resumeAfterRest 补上，孩子那一题不白答
+let quizPending = null;
 function showQuiz(wrap, quiz, cb){
   wrap.classList.remove('is-list'); wrap.classList.add('is-quiz');
   wrap.innerHTML = promptHTML(quiz.prompt)+(quiz.head||'')+
@@ -10,6 +13,7 @@ function showQuiz(wrap, quiz, cb){
   speak(quiz.speak||quiz.prompt);
   const skillId = wrap.id.replace('wrap-','');
   let attempts=0, locked=false;
+  quizPending = null;
   wrap.onclick = e=>{
     if(e.target.closest('[data-action="replay"]')){ AudioFX.click(); speak(quiz.speak||quiz.prompt); return; }
     const b = e.target.closest('[data-correct]');
@@ -18,7 +22,8 @@ function showQuiz(wrap, quiz, cb){
       locked=true; b.classList.add('correct');
       AudioFX.success(); FX.burstAt(b,26,1); award(1,b);
       S.today.correct++; recordSkill(skillId, true); save();
-      later(cb, 950);
+      quizPending = ()=>{ locked=false; cb(); };
+      later(()=>{ quizPending=null; cb(); }, 950);
     }else{
       attempts++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
       recordSkill(skillId, false); save();
