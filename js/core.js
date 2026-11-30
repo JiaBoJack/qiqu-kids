@@ -45,13 +45,15 @@ function applyTheme(){
 let saveTimer = 0, saveBlocked = false;
 const GAME_IDS = ['animals','colors','counting','shapes','pattern','compare','shadow','mix','order','listen','feed','puzzle','music','memory','story','poem','rhyme','hanzi'];
 function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,items:[],per}; }
-let S = {
+const LIMITS = [10,15,20,30,0];
+function defaults(){ return {
   stars:0, earned:0, stickers:[], age:'small', sound:true, limitMin:15, extraMin:0, orient:'auto-landscape',
   name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
   today:freshToday()
-};
+}; }
+let S = defaults();
 function archiveDay(){
   const t = S.today;
   if(t && t.date){
@@ -69,29 +71,63 @@ function streakDays(){
   while(days.has(ymd(d))){ n++; d.setDate(d.getDate()-1); }
   return n;
 }
-try{
-  const raw = localStorage.getItem('qiqu-v1');
-  if(raw){ const d = JSON.parse(raw); S = Object.assign(S,d);
-    if(!Array.isArray(S.history)) S.history = [];
-    if(!S.today || S.today.date !== todayStr()){
-      if(S.today && S.today.date) archiveDay();
-      else { S.today = freshToday(); S.extraMin = 0; }
-    }
-    if(typeof S.today.bonus!=='boolean') S.today.bonus = false;
-    if(!Array.isArray(S.today.items)) S.today.items = [];
-    if(!S.learned) S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};
-    ['story','poem','rhyme','hanzi'].forEach(k=>{ if(!Array.isArray(S.learned[k])) S.learned[k]=[]; });
-    if(!S.skill || typeof S.skill!=='object') S.skill = {};
-    if(typeof S.earned!=='number') S.earned = S.stars||0;
-    if(!Array.isArray(S.themes)) S.themes = ['cream'];
-    S.themes = S.themes.filter(id=>THEMES.some(t=>t.id===id));
-    if(!S.themes.includes('cream')) S.themes.unshift('cream');
-    if(!S.themes.includes(S.theme)) S.theme = 'cream';
-    if(!S.ach || typeof S.ach!=='object') S.ach = {};
-    if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
-    GAME_IDS.forEach(id => { if(!S.today.per[id]) S.today.per[id]={sec:0,correct:0,done:0}; });
+// 存档是逐版长大的，字段缺一个就整个界面白屏，所以逐个兜底；实在读不懂的整套退回全新进度
+function normalize(){
+  if(!S.history || !Array.isArray(S.history)) S.history = [];
+  S.history = S.history.filter(h=>h && typeof h==='object' && typeof h.date==='string')
+    .map(h=>({date:h.date, sec:num(h.sec), correct:num(h.correct), done:num(h.done), skill:h.skill&&typeof h.skill==='object'?h.skill:{}}));
+  if(S.history.length>90) S.history = S.history.slice(-90);
+  S.stars = num(S.stars);
+  S.earned = Math.max(num(S.earned), S.stars);
+  S.extraMin = num(S.extraMin);
+  // 只挡垃圾值；老版本可能存过 5/25/60 这种不在快捷按钮里的分钟数，别偷偷给人改掉
+  if(typeof S.limitMin!=='number' || !isFinite(S.limitMin) || S.limitMin<0) S.limitMin = 15;
+  if(!Array.isArray(S.stickers)) S.stickers = [];
+  S.stickers = S.stickers.filter(k=>typeof k==='string');
+  if(S.age!=='big' && S.age!=='small') S.age = 'small';
+  if(typeof S.sound!=='boolean') S.sound = true;
+  let t = S.today;
+  if(!t || typeof t!=='object' || typeof t.date!=='string' || !t.date){
+    S.today = freshToday(); S.extraMin = 0;
+  }else{
+    t.seconds = num(t.seconds); t.correct = num(t.correct); t.completions = num(t.completions);
+    if(typeof t.bonus!=='boolean') t.bonus = false;
+    if(!Array.isArray(t.items)) t.items = [];
+    t.items = t.items.filter(k=>typeof k==='string');
+    if(!t.per || typeof t.per!=='object') t.per = {};
+    GAME_IDS.forEach(id => {
+      const p = t.per[id];
+      t.per[id] = (!p || typeof p!=='object') ? {sec:0,correct:0,done:0}
+        : {sec:num(p.sec), correct:num(p.correct), done:num(p.done)};
+    });
+    // 跨天了：先把昨天归档，再拿新的一天继续
+    if(t.date !== todayStr()) archiveDay();
   }
-}catch(e){}
+  t = S.today;
+  if(!S.learned || typeof S.learned!=='object') S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};
+  ['story','poem','rhyme','hanzi'].forEach(k=>{ if(!Array.isArray(S.learned[k])) S.learned[k]=[]; S.learned[k]=S.learned[k].filter(x=>typeof x==='string'); });
+  if(!S.skill || typeof S.skill!=='object') S.skill = {};
+  if(!S.ach || typeof S.ach!=='object') S.ach = {};
+  if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
+  if(!Array.isArray(S.themes)) S.themes = ['cream'];
+  S.themes = S.themes.filter(id=>THEMES.some(x=>x.id===id));
+  if(!S.themes.includes('cream')) S.themes.unshift('cream');
+  if(!S.themes.includes(S.theme)) S.theme = 'cream';
+}
+function num(v){ return typeof v==='number' && isFinite(v) && v>=0 ? v : 0; }
+let rawSave = '';
+try{
+  rawSave = localStorage.getItem('qiqu-v1') || '';
+  if(rawSave){
+    const d = JSON.parse(rawSave);
+    if(!d || typeof d!=='object' || Array.isArray(d)) throw new Error('存档不是对象');
+    S = Object.assign(defaults(), d);
+    normalize();
+  }
+}catch(e){
+  try{ localStorage.setItem('qiqu-v1-broken', rawSave); }catch(x){}
+  S = defaults();
+}
 function writeSave(){
   if(saveBlocked) return;
   try{ localStorage.setItem('qiqu-v1', JSON.stringify(S)); }catch(e){}

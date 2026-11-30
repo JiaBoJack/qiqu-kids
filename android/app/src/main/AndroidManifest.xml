@@ -15,9 +15,10 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.QiQu">
 
+        <!-- 转屏/分屏/系统字体大小/夜间模式都不重建 Activity：重建会把 WebView 整个重载，宝宝那一局就白玩了 -->
         <activity
             android:name=".MainActivity"
-            android:configChanges="orientation|screenSize|keyboardHidden"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|density|uiMode"
             android:windowSoftInputMode="stateUnchanged|adjustResize"
             android:exported="true"
             android:screenOrientation="fullSensor">

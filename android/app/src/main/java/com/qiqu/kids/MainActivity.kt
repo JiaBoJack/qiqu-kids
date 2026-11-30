@@ -75,6 +75,9 @@ class MainActivity : Activity() {
 
     override fun onPause() {
         tts.cancel()
+        // 网页里的存档是 200ms 防抖写的，onPause 会直接冻住 JS：先把这一笔冲下去再暂停，
+        // 否则宝宝刚赚的星星和这几秒用时会在锁屏后丢掉
+        web.evaluateJavascript("if(window.saveNow)saveNow();", null)
         web.onPause()
         super.onPause()
     }

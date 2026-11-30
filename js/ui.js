@@ -27,7 +27,7 @@ function updateStars(bump){
   $('#starCount').textContent = S.stars;
   if(bump){ const p=$('#starPill'); p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); }
 }
-function flyStar(fromEl){
+function flyStar(fromEl, last){
   const a = app.getBoundingClientRect();
   const r1 = fromEl ? fromEl.getBoundingClientRect() : {left:a.left+a.width/2, top:a.top+a.height/2, width:0, height:0};
   const r2 = $('#starPill').getBoundingClientRect();
@@ -38,14 +38,20 @@ function flyStar(fromEl){
   app.appendChild(el);
   const dx = (r2.left-a.left+r2.width/2) - (r1.left-a.left+r1.width/2);
   const dy = (r2.top-a.top+r2.height/2) - (r1.top-a.top+r1.height/2);
-  el.animate([
+  const land = ()=>{ el.remove(); AudioFX.star(); if(last) updateStars(true); };
+  // 动画只是彩头：锁屏、切页、旧 WebView 都可能让它不结束，星星不能靠它入账
+  if(!el.animate){ land(); return; }
+  const an = el.animate([
     {transform:'translate(0,0) scale(1)',opacity:1},
     {transform:'translate('+dx*.5+'px,'+(dy*.5-60)+'px) scale(1.35)',opacity:1,offset:.55},
     {transform:'translate('+dx+'px,'+dy+'px) scale(.4)',opacity:.9}
-  ],{duration:650,easing:'cubic-bezier(.3,.7,.4,1)'}).onfinish = ()=>{
-    el.remove(); S.stars++; S.earned++; updateStars(true); AudioFX.star(); save();
-  };
+  ],{duration:650,easing:'cubic-bezier(.3,.7,.4,1)'});
+  an.onfinish = land;
+  an.oncancel = ()=>el.remove();
+  setTimeout(()=>{ if(el.parentNode) land(); }, 1400);
 }
+// 先记账再飞：家长中心「已经花掉的星星」= 累计-余额，漏记一次就对不上账
 function award(n, fromEl){
-  for(let i=0;i<n;i++) setTimeout(()=>flyStar(fromEl), i*140);
+  S.stars += n; S.earned += n; updateStars(); save();
+  for(let i=0;i<n;i++) setTimeout(()=>flyStar(fromEl, i===n-1), i*140);
 }

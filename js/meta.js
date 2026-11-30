@@ -87,9 +87,9 @@ function completeGame(id, item){
   const bonus = !repeat && S.today.completions>=3 && !S.today.bonus;
   if(bonus) S.today.bonus = true;
   const st = repeat ? null : unlockSticker();
-  const newAch = checkAch();
   const gain = repeat ? 1 : (bonus ? 5 : 3);
-  award(gain, null);
+  award(gain, null);   // 先入账，这一局的星星才算得进「累计 50 颗」那类成就
+  const newAch = checkAch();
   AudioFX.fanfare();
   $('#celebrateMascot').innerHTML = ART.bear('cheer');
   $('#celebrateSub').textContent = nm(repeat ? '{n}又复习了一遍「'+TITLES[id]+'」，换个新的试试吧' : '{n}完成了「'+TITLES[id]+'」的全部挑战');
@@ -276,7 +276,7 @@ function renderParent(){
       '<div style="height:12px"></div>'+chartHTML+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('clock',22)+'屏幕时间管理</h3>'+
-      '<div class="limit-chips">'+[10,15,20,30,0].map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+
+      '<div class="limit-chips">'+LIMITS.map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+
       '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
       '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
       '<div class="parent-actions">'+

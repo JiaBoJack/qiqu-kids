@@ -232,7 +232,8 @@ function speakThen(text, key, onEnd, ms){
   const arm=mm=>{ if(h) clearTimeout(h); h=later(fin, mm); };
   const off=()=>{ voiceEl.onended = voiceEl.onerror = voiceEl.onloadedmetadata = null; };
   const back=()=>{ off(); speakTts(text); arm(sayMs(text)); };
-  if(!S.sound){ arm(150); return; }
+  // 静音也要按真实朗读时长走，否则整首诗半秒一句刷完，孩子来不及看也来不及跟
+  if(!S.sound){ arm(ms ? ms+140 : sayMs(text)); return; }
   if(key){
     try{
       if(!voiceEl) voiceEl = new Audio();
