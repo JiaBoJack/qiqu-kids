@@ -106,6 +106,8 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 - **改过已经录过的句子，`audio-manifest` 看不见**（文件在就不列），得先跑 `node tools/stale-audio.mjs`：
   它拿 `git show HEAD:js/story.js` 和工作区逐句对比，打印哪几页文字变了、念出来会不一样；
   加 `--write` 就把这些条写进 `_manifest.json`，只重录这几十条，不用重跑全部 365 条
+- 故事屋进故事先报标题再念第一段（键 `s_<id>_0`，文本由 `js/story.js` 的 `storyIntro()` 拼）；
+  `tools/audio-manifest.mjs` 里也照同一句拼。两处措辞改了要一起改，不然念的还是老话
 - 故事里点名的角色，画面 `{k:'…'}` 必须画的是同一种：鸭妈妈不能拿鹅的图、山羊不能拿绵羊的图、
   小虾不能用蚯蚓的图。查一遍 `node tools/species-check.mjs`（正文动物词 vs 该页图形键），缺图形就往 `js/art.js` 里补一个
   （`duckMama` 成年鸭 / `goat` 山羊 / `shrimp` 小虾都是这样补的）；只换图形不用重录音频

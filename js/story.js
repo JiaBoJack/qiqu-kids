@@ -916,16 +916,26 @@ function paintStory(){
 }
 // 念完一段自己接下一段，整篇一路念到底，中间不用点
 // 不给 speakThen 传估算时长，它会用音频元数据里的真实长度接力，估错也不会把句子拦腰掐断
+// 标题那声「故事，小鸭学游泳」只在第一页前念：屏幕上那行字孩子还不认识，光听见正文第一句，
+// 不知道自己正在听哪一个故事（诗词堂那句「咏鹅，唐，骆宾王」是同一个路子）
+function storyIntro(st){ return '故事，'+st.title+'。'; }
 function storySpeak(){
   const st = STORIES.find(x=>x.id===Story.id);
-  const last = Story.page >= st.pages.length-1;
   const seq = ++Story.seq;
   Story.playing = true; Story.done = false; paintStoryBtn(); paintStory();
+  if(Story.page > 0){ storyLine(seq, st); return; }
+  speakThen(storyIntro(st), 's_'+st.id+'_0', ()=>{
+    if(seq!==Story.seq) return;
+    later(()=>{ if(seq!==Story.seq) return; storyLine(seq, st); }, 450);
+  });
+}
+function storyLine(seq, st){
+  const last = Story.page >= st.pages.length-1;
   speakThen(st.pages[Story.page].text, 's_'+st.id+'_'+(Story.page+1), ()=>{
     if(seq!==Story.seq) return;
     if(last){ Story.playing = false; Story.done = true; paintStoryBtn(); return; }
     // 段间那一拍还算「正在念」：这时候按钮还是暂停，不然孩子会以为已经停了
     // 700 是老值——那时音频尾巴近一秒的静音没刨掉，两段之间实际空了一秒八
-    later(()=>{ if(seq!==Story.seq) return; Story.page++; storySpeak(); }, 450);
+    later(()=>{ if(seq!==Story.seq) return; Story.page++; storyLine(seq, st); }, 450);
   });
 }

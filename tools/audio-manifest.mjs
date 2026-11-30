@@ -25,6 +25,9 @@ const todo = [];
 const have = new Set(fs.readdirSync(path.join(ROOT, 'audio')));
 
 items(storySrc, 'STORIES').forEach(st => {
+  // 标题那句（s_<id>_0）要和 js/story.js 的 storyIntro() 一字不差，音色也跟正文同一条
+  const tkey = `s_${st.id}_0`;
+  if(!have.has(tkey + '.mp3')) todo.push({key: tkey, text: '故事，'+st.title+'。', voice: 'zh-CN-XiaoyiNeural', rate: '-12%'});
   const texts = [...st.seg.matchAll(/text:'([^']+)'/g)].map(m => m[1]);
   texts.forEach((t, i) => {
     const key = `s_${st.id}_${i+1}`;
