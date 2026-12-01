@@ -911,8 +911,7 @@ function paintStory(){
   lines.forEach((el,j)=>{ el.classList.toggle('on', j===i); el.classList.toggle('done', j<i); });
   const sc = $('#storyScene');
   if(sc && st.pages[i]) sc.innerHTML = st.pages[i].scene;
-  const cur = lines[i];
-  if(cur && cur.scrollIntoView){ try{ cur.scrollIntoView({block:'nearest', behavior: REDUCED?'auto':'smooth'}); }catch(e){} }
+  revealNextLine(lines[i], $('#wrap-story .story-lines'));
 }
 // 念完一段自己接下一段，整篇一路念到底，中间不用点
 // 不给 speakThen 传估算时长，它会用音频元数据里的真实长度接力，估错也不会把句子拦腰掐断

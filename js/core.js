@@ -8,7 +8,7 @@ const PALETTE = ['#FF6B6B','#FF9F1C','#FFC53D','#6BCB3D','#4CC9F0','#4361EE','#9
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const INK = '#4A3B32';
 // 装了哪个包一眼要能认出来：这里改了，sw.js 的 CACHE 也要跟着加一号（android 的 gradle 会自动读这里）
-const APP_VER = '1.0.38';
+const APP_VER = '1.0.39';
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -144,6 +144,15 @@ function nick(){ const n = (S.name||'柠檬').trim().slice(0,6); return n || '�
 function nm(t){ return String(t).replace(/\{n\}/g, nick()); }
 // 名字是家长手输的，进 HTML 前必须转义
 function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+// 一句句念的时候跟着往下滚：下一句还完整露着就不动（省得开头白白晃一下），
+// 等它被容器底边挡住时，把当前这句滚到正中 —— 下一句会露出一半，孩子知道还没念完。
+// 诗词堂横屏是「4 行一栏、往右分栏」，下一句在右边不在下面，不适用这套，那边仍用就近滚动。
+function revealNextLine(cur, box){
+  if(!cur || !box) return;
+  const nx = cur.nextElementSibling || cur;
+  if(nx.getBoundingClientRect().bottom <= box.getBoundingClientRect().bottom - 2) return;
+  try{ cur.scrollIntoView({block:'center', behavior: REDUCED?'auto':'smooth'}); }catch(e){}
+}
 const PRAISE = ['{n}真棒！','对啦！','{n}厉害！','找到了！'];
 const ENCOURAGE = ['再试试。','再找找。','{n}再看看。'];
 function skillOf(id){ return S.skill[id]==null ? .6 : S.skill[id]; }

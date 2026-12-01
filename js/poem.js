@@ -760,7 +760,7 @@ function highlightPoem(i){
   document.querySelectorAll('#wrap-poem .poem-line').forEach((el,j)=>{
     el.classList.toggle('on', j===i);
     el.classList.toggle('done', j<i);
-    if(j===i) el.scrollIntoView({block:'nearest'});
+    if(j===i) el.scrollIntoView({block:'nearest'});   // 横屏诗词是分栏往右排的，下一句在右边，只能就近滚，别居中
   });
 }
 // 念题目和作者：诗名里的（节选）不念，词牌和题目中间断一下

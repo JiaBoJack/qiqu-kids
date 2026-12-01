@@ -76,6 +76,7 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 `sceneSVG(kind,[items])` 的 `kind` 决定地平线：`day` 地面在 y=122、`water` 水面 y=104、`field` y=104、`night` y=132，所以摆东西要按 `y + w` 落在这条线附近，别让它悬在天上；画面里自己摆了 `sun`/`moon` 的话背景那颗会自动去掉。
 查一遍 `node tools/_scene-check.mjs`（正文名词 vs 画面键），批量换键/补主体用 `node tools/_scene-fix.cjs`（先试运行看清单，再加 `--write`），拼长图验收用 `node tools/_scene-sheet.mjs`，故事拼图用 `N=页数 node tools/_story-sheet.mjs 故事id,故事id`，单看图形画风用 `node tools/_art-sheet.mjs`。换图形只动画面，不用重录音频。
 构图是否落地用 `node tools/_float-check.mjs js/poem.js js/story.js js/rhyme.js` 查（底边悬在地平线上方 20px 以上、或超出画布 170 被裁掉的都会列出来）；批量往下挪到地平线用 `node tools/_ground-fix.cjs js/story.js`（同样先试运行），只改个别坐标用 `node tools/_line-fix.cjs tools/_fixN.json`——表里每条 `find` 必须恰好命中一次，命中数不对会打印出来不写入。
+跟读滚动：故事一句句念时用 `revealNextLine(当前句, 列表容器)`（core.js）——下一句还完整露着就不滚，等它被底边挡住才把当前句滚到列表正中，这样下一句会先露出一半。诗词横屏是「4 行一栏往右分栏」，下一句在右边，不适用，仍用就近滚动。查这个行为用 `node tools/_scroll-check.mjs 横|竖`（打印每句的居中偏移和下一句露出多少 px），`P=句序 node tools/_scroll-check.mjs 横 png` 出截图。
 
 ## 语音（已内置 1014 条）
 
