@@ -421,6 +421,14 @@ Object.assign(ART, {
     '<rect x="53" y="86" width="14" height="20" rx="4" fill="#B07B4F" '+ST+' stroke-width="4"/>'+
     '<path d="M10 106 H110" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
   );},
+  sword(){ return svgWrap(   // 剑：冷白的剑身加护手、剑柄，「霜刃未曾试」就是它
+    '<path d="M60 8 L74 30 V78 H46 V30 Z" fill="#DFF6FF" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 20 V76" stroke="#8FD3FF" stroke-width="4" stroke-linecap="round"/>'+
+    '<rect x="32" y="76" width="56" height="13" rx="6" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<rect x="50" y="89" width="20" height="20" rx="6" fill="#B07B4F" '+ST+' stroke-width="4"/>'+
+    '<circle cx="60" cy="113" r="7" fill="#FF9F1C" '+ST+' stroke-width="4"/>'+
+    '<path d="M36 84 Q22 96 26 112 M36 84 Q16 92 14 106" fill="none" stroke="#FF6B6B" stroke-width="4" stroke-linecap="round"/>'
+  );},
   snow(){ return svgWrap(   // 积雪：厚厚一道雪堆，上面飘着三片雪花
     '<path d="M4 106 Q22 62 48 82 Q64 52 88 74 Q104 64 116 106 Z" fill="#FFF8F0" '+ST+'/>'+
     '<path d="M18 96 Q34 84 50 94" fill="none" stroke="#DCEBFF" stroke-width="5" stroke-linecap="round"/>'+
@@ -702,7 +710,6 @@ Object.assign(ART, {
     '<path d="M6 98 L38 40 L70 98 Z" fill="#8FD45F" '+ST+'/>'+
     '<path d="M40 98 L72 26 L104 98 Z" fill="#6BCB3D" '+ST+'/>'+
     '<path d="M62 46 L72 26 L82 46 L76 42 L70 48 L66 42 Z" fill="#FFF8F0" '+ST+' stroke-width="3.5"/>'+
-    '<circle cx="98" cy="22" r="10" fill="#FFC53D" stroke="#D99E1B" stroke-width="4"/>'+
     '<path d="M4 98 H116" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
   );},
   water(){ return svgWrap(

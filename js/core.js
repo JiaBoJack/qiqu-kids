@@ -8,7 +8,7 @@ const PALETTE = ['#FF6B6B','#FF9F1C','#FFC53D','#6BCB3D','#4CC9F0','#4361EE','#9
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const INK = '#4A3B32';
 // 装了哪个包一眼要能认出来：这里改了，sw.js 的 CACHE 也要跟着加一号（android 的 gradle 会自动读这里）
-const APP_VER = '1.0.37';
+const APP_VER = '1.0.38';
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };

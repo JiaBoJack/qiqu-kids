@@ -31,3 +31,5 @@ _*.mjs
 _*.py
 _*.json
 _*.txt
+_*.cjs
+_*.log

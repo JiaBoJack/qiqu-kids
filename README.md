@@ -74,7 +74,8 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 儿歌的音名只允许 `C D E F G A B C5 G3 A3 B3`，时值只用 `1 / 0.5 / 2 / 3`，图形键必须是 `ART` 里已有的键——不合规脚本会直接报错不写文件。
 画面里摆的图形必须是正文点名的东西：诗里写莲花就不能用那朵通用 `flower`，写柳树就不能用圆树冠的 `tree`，正文里没出现的东西（比如《所见》天上那只鸟）不要留着凑景。
 `sceneSVG(kind,[items])` 的 `kind` 决定地平线：`day` 地面在 y=122、`water` 水面 y=104、`field` y=104、`night` y=132，所以摆东西要按 `y + w` 落在这条线附近，别让它悬在天上；画面里自己摆了 `sun`/`moon` 的话背景那颗会自动去掉。
-查一遍 `node tools/_scene-check.mjs`（正文名词 vs 画面键），批量换键/补主体用 `node tools/_scene-fix.cjs`（先试运行看清单，再加 `--write`），拼长图验收用 `node tools/_scene-sheet.mjs`，单看图形画风用 `node tools/_art-sheet.mjs`。换图形只动画面，不用重录音频。
+查一遍 `node tools/_scene-check.mjs`（正文名词 vs 画面键），批量换键/补主体用 `node tools/_scene-fix.cjs`（先试运行看清单，再加 `--write`），拼长图验收用 `node tools/_scene-sheet.mjs`，故事拼图用 `N=页数 node tools/_story-sheet.mjs 故事id,故事id`，单看图形画风用 `node tools/_art-sheet.mjs`。换图形只动画面，不用重录音频。
+构图是否落地用 `node tools/_float-check.mjs js/poem.js js/story.js js/rhyme.js` 查（底边悬在地平线上方 20px 以上、或超出画布 170 被裁掉的都会列出来）；批量往下挪到地平线用 `node tools/_ground-fix.cjs js/story.js`（同样先试运行），只改个别坐标用 `node tools/_line-fix.cjs tools/_fixN.json`——表里每条 `find` 必须恰好命中一次，命中数不对会打印出来不写入。
 
 ## 语音（已内置 1014 条）
 

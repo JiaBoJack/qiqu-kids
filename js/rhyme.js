@@ -82,7 +82,7 @@ const RHYMES = [
      {text:'滚下来', notes:[[N.G,1],[N.E,1],[N.C,2]]}
    ]},
   {id:'lullaby', title:'摇啊摇', cover:'moon',
-   scene:sceneSVG('night',[{k:'bed',x:70,y:74,w:110},{k:'moon',x:220,y:14,w:52},{k:'star',x:40,y:24,w:34}]),
+   scene:sceneSVG('night',[{k:'bed',x:70,y:58,w:110},{k:'moon',x:220,y:14,w:52},{k:'star',x:40,y:24,w:34}]),
    lines:[
      {text:'摇啊摇', notes:[[N.G,1],[N.E,1],[N.G,2]]},
      {text:'摇啊摇', notes:[[N.G,1],[N.E,1],[N.G,2]]},
@@ -174,7 +174,7 @@ const RHYMES = [
      {text:'走进城门瞧一瞧', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
    ]},
   {id:'pai', title:'排排坐', cover:'peach',
-   scene:sceneSVG('day',[{k:'peach',x:126,y:26,w:60},{k:'cat',x:40,y:62,w:76},{k:'rabbit',x:180,y:64,w:74}]),
+   scene:sceneSVG('day',[{k:'peach',x:126,y:62,w:60},{k:'cat',x:40,y:62,w:76},{k:'rabbit',x:180,y:64,w:74}]),
    lines:[
      {text:'排排坐', notes:[[N.C,1],[N.C,1],[N.G,2]]},
      {text:'吃果果', notes:[[N.G,1],[N.G,1],[N.E,2]]},
@@ -252,7 +252,7 @@ const RHYMES = [
      {text:'它的毛儿雪白', notes:[[N.E,1],[N.D,1],[N.D,1],[N.E,1],[N.D,1],[N.C,2]]}
    ]},
   {id:'boat', title:'划小船', cover:'boat',
-   scene:sceneSVG('water',[{k:'sun',x:190,y:8,w:48},{k:'boat',x:70,y:58,w:115},{k:'duck',x:25,y:80,w:55}]),
+   scene:sceneSVG('water',[{k:'sun',x:190,y:8,w:48},{k:'boat',x:70,y:54,w:115},{k:'duck',x:25,y:80,w:55}]),
    lines:[
      {text:'划呀划小船', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,2]]},
      {text:'河水慢慢流', notes:[[N.E,1],[N.D,1],[N.E,1],[N.F,1],[N.G,2]]},
@@ -263,7 +263,7 @@ const RHYMES = [
      {text:'水上真好玩', notes:[[N.G,1],[N.F,1],[N.E,1],[N.D,1],[N.C,3]]}
    ]},
   {id:'newyear', title:'新年好', cover:'flag',
-   scene:sceneSVG('day',[{k:'flag',x:25,y:25,w:50},{k:'gift',x:150,y:62,w:60},{k:'star',x:105,y:10,w:40}]),
+   scene:sceneSVG('day',[{k:'flag',x:25,y:72,w:50},{k:'gift',x:150,y:62,w:60},{k:'star',x:105,y:10,w:40}]),
    lines:[
      {text:'新年好呀', notes:[[N.C,1],[N.C,1],[N.G,1],[N.G,1]]},
      {text:'新年好', notes:[[N.A,1],[N.A,1],[N.G,3]]},
@@ -297,7 +297,7 @@ const RHYMES = [
      {text:'天大亮', notes:[[N.C,1],[N.G,1],[N.C,2]]}
    ]},
   {id:'maibao', title:'卖报歌', cover:'person',
-   scene:sceneSVG('day',[{k:'sun',x:20,y:10,w:45},{k:'person',x:90,y:52,w:70},{k:'hills',x:155,y:68,w:120}]),
+   scene:sceneSVG('day',[{k:'sun',x:20,y:10,w:45},{k:'person',x:90,y:52,w:70},{k:'hills',x:155,y:50,w:120}]),
    lines:[
      {text:'啦啦啦 啦啦啦', notes:[[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,2]]},
      {text:'我是小小歌唱家', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.G,2]]},
