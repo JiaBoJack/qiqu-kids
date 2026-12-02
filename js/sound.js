@@ -318,7 +318,9 @@ const CN_MEAS = '个次天分秒行列块本张只条款页遍双对份碗朵辆
 function cnText(t){
   return String(t).replace(/ *\d+ */g, m=>cnNum(+m)).replace(/二/g, (m,i,s)=>{
     const prev = i ? s[i-1] : '', next = s[i+1] || '';
-    return (!prev || '第十百千万'.indexOf(prev)<0) && CN_MEAS.indexOf(next)>=0 ? '两' : m;
+    // next 必须真是量词：空字符串的 indexOf 是 0，整句只有一个「二」字时会被误判成「两」，
+    // 数数就念成了「一、两、三」
+    return next && (!prev || '第十百千万'.indexOf(prev)<0) && CN_MEAS.indexOf(next)>=0 ? '两' : m;
   });
 }
 // 数字念成中文，气泡里仍写阿拉伯数字（家长看得清楚，孩子听的是音）

@@ -850,8 +850,12 @@ svg{display:block}
   .read-title{font-size:18px;letter-spacing:2px}
   .read-author{font-size:12px;margin-top:-4px}
   .poem-lines{gap:5px}
-  #wrap-poem .poem-lines{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:5px}
+  /* 横屏排成两句一行、从左往右：第 2 句在第 1 行第 2 列。原来是 4 行一栏往下灌，
+     第 2 句跑到第 2 行第 1 列，念的顺序在屏幕上跳来跳去，孩子跟不上。 */
+  #wrap-poem .poem-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:5px}
   .poem-line{min-height:36px;padding:4px 10px;font-size:15px;border-radius:12px}
+  /* 高亮格原来放大 1.04，横屏右栏那格会顶出容器、冒出一条横向滚动条；这里不放大，底色+阴影已经够显眼 */
+  #wrap-poem .poem-line.on,#wrap-rhyme .rhyme-line.on{transform:none}
   #wrap-poem .poem-talk{padding:7px 9px}
   #wrap-poem .poem-talk p{font-size:12.5px;line-height:1.5;margin-bottom:5px}
   #wrap-poem .poem-talk h4{font-size:10.5px}
@@ -863,7 +867,7 @@ svg{display:block}
   .story-lines{gap:4px}
   .story-line{padding:5px 10px;font-size:12.5px;line-height:1.45;border-radius:12px;border-width:2.5px}
   .rhyme-lines{gap:4px}
-  #wrap-rhyme .rhyme-lines{display:grid;grid-auto-flow:column;grid-template-rows:repeat(4,auto);gap:4px}
+  #wrap-rhyme .rhyme-lines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-flow:row;gap:4px}
   .rhyme-line{padding:4px 9px;font-size:13.5px;border-radius:11px}
   .hz-stage{padding:6px 3px 5px;border-radius:15px}
   .hz-stage svg{width:44px;height:44px}

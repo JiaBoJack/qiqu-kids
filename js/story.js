@@ -932,7 +932,9 @@ function storyLine(seq, st){
   const last = Story.page >= st.pages.length-1;
   speakThen(st.pages[Story.page].text, 's_'+st.id+'_'+(Story.page+1), ()=>{
     if(seq!==Story.seq) return;
-    if(last){ Story.playing = false; Story.done = true; paintStoryBtn(); return; }
+    // 整篇念完就算「听过」：答对题才给星星，但「今天听这 3 个」那排得马上变成听过，
+    // 不然听完了还挂着「没听过」，明天的一批也换不掉这几个
+    if(last){ Story.playing = false; Story.done = true; markLearned('story', st.id); paintStoryBtn(); return; }
     // 段间那一拍还算「正在念」：这时候按钮还是暂停，不然孩子会以为已经停了
     // 700 是老值——那时音频尾巴近一秒的静音没刨掉，两段之间实际空了一秒八
     later(()=>{ if(seq!==Story.seq) return; Story.page++; storyLine(seq, st); }, 450);

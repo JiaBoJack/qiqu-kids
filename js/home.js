@@ -34,6 +34,9 @@ function dailyPick(){
 }
 // 池子大了不能天天只听那几个：按日期固定挑三个，优先没听过的，第二天自己换一批
 function todayPicks(pool, kind){
+  if(!S.today.picks) S.today.picks = {};
+  const kept = (S.today.picks[kind]||[]).map(id=>pool.filter(x=>x.id===id)[0]).filter(Boolean);
+  if(kept.length >= 2) return kept;   // 今天已经定过这批就一直是这批，听过的那个不会当场被顶替掉
   const day = S.today.date || '';
   let h = 13;
   for(let i=0;i<day.length;i++) h = (h*131 + day.charCodeAt(i))>>>0;
@@ -43,7 +46,9 @@ function todayPicks(pool, kind){
   const base = fresh.length >= 3 ? fresh : pool;
   if(base.length < 2) return [];
   const from = h % base.length;
-  return base.slice(from).concat(base.slice(0, from)).slice(0, 3);
+  const tp = base.slice(from).concat(base.slice(0, from)).slice(0, 3);
+  S.today.picks[kind] = tp.map(x=>x.id); save();
+  return tp;
 }
 function todayBox(kind, list, cvar, verb){
   const tp = todayPicks(list, kind);

@@ -162,14 +162,16 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       const slots = document.querySelectorAll('#wrap-counting .bubble-slot');
-      const gap = 520;
+      // 520ms 隔开不够：speak 是 QUEUE_FLUSH，后一个数字会把前一个拦腰掐掉，一串数下来就是含混的一片
+      const gap = S.age==='small' ? 780 : 660;
       slots.forEach((b,i)=>{
-        // 手点一个、口数一个，两边对上才是真的会数
-        later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); speak(cnNum(i+1)); }, i*gap);
+        // 手点一个、口数一个，两边对上才是真的会数；语音比爆破音晚一点起，别被音效盖住
+        // 带量词念「一条、两条」而不是孤零零一个「一」：单音节太短，系统语音常常起头就吞掉
+        later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); later(()=>speak((i+1)+'条'), 120); }, i*gap);
       });
       const say = '一共 '+r.answer+' 条。';
-      later(()=>{ speakCn(say); AudioFX.success(); }, slots.length*gap+150);
-      later(next, slots.length*gap+150+sayMs(say));
+      later(()=>{ speakCn(say); AudioFX.success(); }, slots.length*gap+260);
+      later(next, slots.length*gap+260+sayMs(say));
     }
   },
   shapes:{

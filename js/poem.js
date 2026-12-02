@@ -825,7 +825,7 @@ function poemRead(p, from){
   const step=i=>{
     if(seq!==Poem.seq) return;
     Poem.at = i;
-    if(i>p.lines.length){ Poem.playing=false; Poem.done=true; paintPoemBtn(); highlightPoem(p.lines.length); return; }
+    if(i>p.lines.length){ Poem.playing=false; Poem.done=true; markLearned('poem', p.id); paintPoemBtn(); highlightPoem(p.lines.length); return; }   // 念完就算听过，不用等答题
     if(i===0){
       highlightPoem(-1);
       const g = small ? 690 : 600;   // 报完题目停一下，孩子才知道正文要开始了
