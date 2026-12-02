@@ -22,9 +22,23 @@ const AudioFX = (() => {
     g.gain.setValueAtTime(0.0001, t);
     g.gain.linearRampToValueAtTime(o.vol||.4, t+(o.attack||.012));
     g.gain.exponentialRampToValueAtTime(.001, t+(o.dur||.2));
-    let out = null;
-    if(o.lp){ out = c.createBiquadFilter(); out.type='lowpass'; out.frequency.value = o.lp; }
-    if(out){ osc.connect(out); out.connect(g); } else osc.connect(g);
+    const chain = [];
+    const mk = (type,f,q,g)=>{ const n=c.createBiquadFilter(); n.type=type; n.frequency.value=f; if(q!=null) n.Q.value=q; if(g!=null) n.gain.value=g; return n; };
+    if(o.lp) chain.push(mk('lowpass',o.lp,o.q));
+    // fm：共振峰提升（鼻音、喉音的"像"靠它）。原先用 bandpass 做，能量被整段切掉——实测鸭叫的峰值只剩
+    // 设定音量的四分之一，各动物响度差到 10 倍，手机上就是熊炸耳朵、鹅听不见。peaking 只顶中心频点，整体电平保得住
+    if(o.fm) chain.push(mk('peaking',o.fm,o.q==null?2:o.q,o.fmg==null?12:o.fmg));
+    else if(o.bp) chain.push(mk('bandpass',o.bp,o.q==null?4:o.q));
+    if(chain.length){ chain.forEach((n,i)=>{ (i?chain[i-1]:osc).connect(n); }); chain[chain.length-1].connect(g); }
+    else osc.connect(g);
+    // trem：吼/咆哮的"颤抖"。一条匀速下滑的音调听着像马达，加上二三十赫兹的幅度抖动才像喉咙里出来的
+    if(o.trem){
+      const l = c.createOscillator(), lg = c.createGain();
+      l.type = 'sine'; l.frequency.value = o.trem;
+      lg.gain.value = (o.vol||.4)*(o.tremd||.3);
+      l.connect(lg); lg.connect(g.gain);
+      l.start(t); l.stop(t+(o.dur||.2)+.06);
+    }
     g.connect(master);
     osc.start(t); osc.stop(t+(o.dur||.2)+.06);
   }
@@ -164,6 +178,65 @@ const AudioFX = (() => {
     }
     return {starts, total};
   }
+  // 动物叫声的配方表。键是 ANIMALS[].sound，值是一段声的先后顺序（n:1 的是噪声层，其余走 tone）。
+  // 仿声的两个要点：① **主体必须有音高**——一条下滑的锯齿波像喉咙，一段白噪声只像嘶嘶，所以噪声一律
+  // 降到 .08 以下当毛刺；② **各动物要一样响**，vol 是按 tools/_animal.mjs 离线渲染量出来的峰值调平的
+  // （全部落在 .2~.28，原来鹅只有猫的 1/7、熊却是猫的 2 倍）。吼类加 trem 做颤抖，鼻音加 fm 顶共振峰。
+  // 整段不超过 .8 秒；animal() 返回这声有多长，调用方拿它决定什么时候开口念句子。
+  const CALLS = {
+    cat: [
+      {f:640,f2:940,type:'sine',dur:.2,vol:.22,attack:.04},
+      {f:940,f2:430,type:'sine',dur:.32,vol:.2,attack:.02,delay:.2},
+      {f:1300,f2:1900,type:'sine',dur:.18,vol:.05,attack:.05},
+    ],
+    dog: [
+      {f:250,f2:130,type:'sawtooth',dur:.13,vol:.15,fm:780,q:2.5,fmg:14},
+      {f:230,f2:120,type:'sawtooth',dur:.15,vol:.14,fm:720,q:2.5,fmg:14,delay:.19},
+      {n:1,dur:.07,vol:.07,f:1500,f2:520},
+      {n:1,dur:.08,vol:.06,f:1400,f2:480,delay:.19},
+    ],
+    duck: [0,.15,.3].map(d=>({f:540,f2:300,type:'sawtooth',dur:.11,vol:.11,fm:950,q:2,fmg:16,delay:d})),
+    cow: [
+      {f:190,f2:120,type:'sawtooth',dur:.66,vol:.11,attack:.06,lp:900,trem:7,tremd:.25},
+      {f:95,f2:62,type:'sine',dur:.68,vol:.12,attack:.06},
+      {f:380,f2:250,type:'sine',dur:.46,vol:.03,attack:.08,delay:.05},
+    ],
+    frog: [0,.07,.14,.21,.29].map((d,i)=>({f:i%2?185:140,type:'square',dur:.055,vol:.12,fm:430,q:3,fmg:12,delay:d})),
+    lion: [
+      {f:122,f2:64,type:'sawtooth',dur:.72,vol:.16,attack:.07,lp:700,trem:26,tremd:.4},
+      {f:62,f2:45,type:'sine',dur:.76,vol:.14,attack:.08},
+      {n:1,dur:.42,vol:.05,f:620,f2:180,delay:.1,ftype:'bandpass',q:1.2},
+    ],
+    bear: [
+      {f:150,f2:80,type:'square',dur:.56,vol:.1,attack:.05,lp:520,trem:18,tremd:.45},
+      {f:76,f2:54,type:'sine',dur:.58,vol:.1,attack:.06},
+      {n:1,dur:.26,vol:.04,f:520,f2:170,delay:.05},
+    ],
+    tiger: [
+      {f:235,f2:96,type:'sawtooth',dur:.58,vol:.12,attack:.04,lp:1100,trem:32,tremd:.5},
+      {f:118,f2:62,type:'sine',dur:.58,vol:.09,attack:.05},
+      {n:1,dur:.34,vol:.05,f:1200,f2:280,delay:.04,ftype:'bandpass',q:.8},
+    ],
+    bird: [0,.09,.19].map((d,i)=>({f:i%2?2600:2150,f2:i%2?1900:2950,type:'sine',dur:.07,vol:.24,delay:d})),
+    goose: [0,.22].map(d=>({f:385,f2:300,type:'square',dur:.17,vol:.11,fm:660,q:2.5,fmg:16,trem:14,tremd:.3,delay:d})),
+    rabbit: [
+      {f:1150,f2:1550,type:'sine',dur:.06,vol:.22},
+      {f:1450,f2:1000,type:'sine',dur:.07,vol:.2,delay:.11},
+    ],
+    fish: [0,.11,.22].map((d,i)=>({f:260+i*90,f2:440+i*70,type:'sine',dur:.09,vol:.24,attack:.006,delay:d})),
+    monkey: [0,.08,.17,.27].map((d,i)=>({f:620+i*140,f2:1000+i*200,type:'sawtooth',dur:.07,vol:.12,fm:1400,q:2.5,fmg:14,delay:d})),
+    horse: [
+      {f:420,f2:760,type:'sawtooth',dur:.2,vol:.17,fm:1200,q:2.5,fmg:12,attack:.02},
+      {f:760,f2:280,type:'sawtooth',dur:.38,vol:.15,fm:1100,q:2.5,fmg:12,delay:.2,trem:34,tremd:.4},
+      {n:1,dur:.1,vol:.07,f:900,f2:300,delay:.58},
+    ],
+    pig: [
+      {f:205,f2:132,type:'sawtooth',dur:.14,vol:.14,fm:540,q:2.5,fmg:14,trem:40,tremd:.5},
+      {f:190,f2:126,type:'sawtooth',dur:.15,vol:.13,fm:520,q:2.5,fmg:14,trem:40,tremd:.5,delay:.23},
+      {n:1,dur:.1,vol:.07,f:820,f2:280},
+      {n:1,dur:.1,vol:.06,f:780,f2:260,delay:.23},
+    ],
+  };
   return {
     unlock(){ ensure(); },
     arrange, endSong,
@@ -180,22 +253,14 @@ const AudioFX = (() => {
       tone({f:f*.5,type:'sine',dur:1,vol:.05,attack:.01});
       noise({dur:.02,vol:.03,f:6000});
     },
+    // 动物叫声是**现场合成的仿声**，不是录音（audio/ 里没有动物声音频）。每张表最后的 n:1 是噪声层，
+    // 只用来加一点"毛刺"，主体必须是带音高的滑音——早先狗/狮/虎/熊几乎全靠白噪声滤波，手机上放出来
+    // 就是嘶嘶一片，谁都听不出是什么动物。这里统一压到峰值 .26 以下，免得撞 maxing 的总线和音效糊成一团。
+    // 返回整段有多长（秒）：调用方要等叫完再开口念句子，否则「狮子！」头两个字会被吼声盖掉。
     animal(name){
-      if(name==='cat'){ tone({f:520,f2:880,type:'sine',dur:.2,vol:.35}); tone({f:880,f2:430,type:'sine',dur:.32,vol:.3,delay:.2}); tone({f:1040,f2:1760,type:'sine',dur:.3,vol:.08,delay:.2}); }
-      if(name==='dog'){ [0,.2].forEach(d=>{ noise({dur:.1,vol:.4,f:1100,f2:400,delay:d}); tone({f:210,f2:130,type:'square',dur:.1,vol:.16,delay:d}); }); }
-      if(name==='duck'){ [0,.17,.34].forEach(d=>tone({f:500,f2:290,type:'sawtooth',dur:.12,vol:.16,delay:d})); }
-      if(name==='cow'){ tone({f:170,f2:115,type:'sawtooth',dur:.7,vol:.22}); tone({f:85,f2:60,type:'sine',dur:.7,vol:.25}); tone({f:340,f2:230,type:'sine',dur:.5,vol:.08,delay:.05}); }
-      if(name==='frog'){ [0,.08,.16,.26,.34,.42].forEach((d,i)=>tone({f:i%2?175:130,type:'square',dur:.06,vol:.18,delay:d})); }
-      if(name==='lion'){ noise({dur:.85,vol:.4,f:500,f2:140}); tone({f:95,f2:58,type:'sawtooth',dur:.85,vol:.22}); }
-      if(name==='bear'){ tone({f:130,f2:70,type:'sawtooth',dur:.6,vol:.2}); noise({dur:.4,vol:.12,f:600,f2:200}); }
-      if(name==='tiger'){ noise({dur:.7,vol:.25,f:900,f2:180}); tone({f:240,f2:90,type:'sawtooth',dur:.7,vol:.2}); }
-      if(name==='bird'){ [0,.1,.2].forEach((d,i)=>tone({f:i%2?2000:1500,f2:i%2?1600:2200,type:'sine',dur:.1,vol:.15,delay:d})); }
-      if(name==='goose'){ [0,.24].forEach(d=>tone({f:430,f2:300,type:'square',dur:.16,vol:.14,delay:d})); }
-      if(name==='rabbit'){ [0,.12].forEach(d=>tone({f:900,f2:700,type:'sine',dur:.07,vol:.18,delay:d})); }
-      if(name==='fish'){ [0,.12,.24].forEach((d,i)=>tone({f:260+i*80,f2:420+i*60,type:'sine',dur:.08,vol:.16,delay:d})); }
-      if(name==='monkey'){ [0,.1,.22].forEach((d,i)=>tone({f:640+i*160,f2:1080+i*220,type:'sine',dur:.08,vol:.16,delay:d})); }
-      if(name==='horse'){ tone({f:430,f2:170,type:'sawtooth',dur:.42,vol:.2}); noise({dur:.22,vol:.1,f:900,f2:300,delay:.06}); tone({f:250,f2:120,type:'square',dur:.14,vol:.1,delay:.32}); }
-      if(name==='pig'){ [0,.24].forEach(d=>{ tone({f:190,f2:115,type:'sawtooth',dur:.13,vol:.22,delay:d}); noise({dur:.09,vol:.1,f:700,f2:300,delay:d}); }); }
+      const seq = CALLS[name]; if(!seq) return 0;
+      seq.forEach(o=>{ if(o.n) noise(o); else tone(o); });
+      return seq.reduce((m,o)=>Math.max(m,(o.delay||0)+(o.dur||(o.n?.15:.2))+.06),0);
     }
   };
 })();
@@ -280,7 +345,7 @@ function speakThen(text, key, onEnd, ms){
   arm(sayMs(text));
 }
 function speakTts(text){
-  text = cnText(text);   // 不管调用方有没有先转，进合成引擎前都换成汉字数字
+  text = ttsPoly(cnText(text));   // 数字换成汉字、多音字换成同音单音字，都是进引擎前这一步
   // 系统语音不会自己去动 <audio>：正在念的 mp3 和正在唱的歌都得先停下，否则两句并一句
   stopVoice();
   if(window.AndroidTts){ try{ window.AndroidTts.speak(text); return; }catch(e){} }
@@ -291,6 +356,22 @@ function speakTts(text){
     u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
     u.rate = S.age==='small' ? .85 : .95; u.pitch = 1.25; u.volume = 1;
     speechSynthesis.speak(u);
+  }catch(e){}
+}
+// 连着报一串（数鱼「一条、两条、三条」）要用排队，不能用 speakTts：安卓那边是 QUEUE_FLUSH，
+// 后一句会把前一句拦腰掐掉。一句要念多久随字数和语速变，JS 里算的间隔开多大都总会撞上一次的
+// 「尾巴还没念完」，听着就是「条」字只念一半。排队交给引擎自己接，间隔只管和动画对齐，
+// 念得比动画慢也只是整体往后拖一点，不会切字。暂停/换页调的 cancel 会连队列一起清掉。
+function speakSeq(text){
+  if(!S.sound) return;
+  text = ttsPoly(cnText(text));
+  if(window.AndroidTts && window.AndroidTts.enqueue){ try{ window.AndroidTts.enqueue(text); return; }catch(e){} }
+  if(!('speechSynthesis' in window)) return;
+  try{
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
+    u.rate = S.age==='small' ? .85 : .95; u.pitch = 1.25; u.volume = 1;
+    speechSynthesis.speak(u);   // 不 cancel，浏览器自己会排着念完
   }catch(e){}
 }
 // 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够
@@ -325,6 +406,52 @@ function cnText(t){
 }
 // 数字念成中文，气泡里仍写阿拉伯数字（家长看得清楚，孩子听的是音）
 function speakCn(text){ speak(cnText(text)); }
+/* 多音字纠音。系统中文引擎认不出「一个动作、一个名物」两读的字：实测把「数星星数到几」
+   第二个数念成 shù（四声），孩子跟着学就把音学错了。做法是进引擎前把该念某个音的那个字，
+   换成**同音且只有一个读音**的字（数→鼠、朝→招、还→环…），屏幕上仍是原字，只有语音受影响；
+   字字等长，sayMs 的估时也不变。
+   规则只写「这个搭配在这本内容里基本不可能有第二种读法」的，宁可漏掉也别改错——改错是把本来
+   念对的那句念坏。所以每条都盯死上下文（数后跟「到/星/不…」才算动词，「数字」「两位数」不动）。
+   注意：故事/诗词的正文走的是 audio/ 里的成品录音，纠音表管不到已经合成好的那 1014 条。 */
+const TTS_POLY = [
+  // 数 shǔ＝清点；数字、数据、两位数、计数器还是 shù，不进表
+  [/数(?=[星一到来不完过清颗去呀啊])/g, '鼠'],
+  [/鼠一数/g, '鼠一鼠'],
+  [/(再|要|去|头|没|的)数(?=$|[，。！？、；：])/g, '$1鼠'],
+  // 朝 zhāo＝清晨；朝向、都朝它挥手还是 cháo
+  [/朝([辞日露烟发])/g, '招$1'],
+  [/春朝(?=$|[，。！？])/g, '春招'],
+  // 还 huán＝回来；还在、还有、还是、欲说还休都是 hái
+  [/([一未])还(?=$|[，。！？])/g, '$1环'],
+  // 种 zhòng＝栽；种子、三种、每种还是 zhǒng
+  [/种(?=[下地田瓜豆树菜花粮一])/g, '众'],
+  // 重 chóng＝又、层；太重、花重锦官城还是 zhòng
+  [/重(?=[复新来逢叠])/g, '虫'],
+  [/万重/g, '万虫'],
+  // 少 shào＝年少；多少、减少还是 shǎo
+  [/少(?=[年小壮])/g, '绍'],
+  // 长 zhǎng＝生长、辈分；很长、长江、长城还是 cháng
+  [/长(?=[大辈出高])/g, '掌'],
+  [/成长/g, '成掌'],
+  // 乐 yuè＝音乐；快乐、乐园、朝日乐相乐还是 lè
+  [/音乐/g, '音月'],
+  [/乐([府曲器谱])/g, '月$1'],
+  // 曲 qū＝弯；歌曲、一曲新词还是 qǔ。先吃叠词，否则「弯弯曲曲」会被下面的规则咬掉中间两字
+  [/弯弯曲曲/g, '弯湾区区'],
+  [/弯曲/g, '湾区'],
+  [/曲项/g, '区项'],
+  // 行 háng＝队列；不行、行走、运行还是 xíng
+  [/一行白/g, '一杭白'],
+  // 零星几处：磨坊 mò、声声不应人 yìng、牙齿结实 jiē
+  [/磨坊/g, '默坊'],
+  [/不应人/g, '不硬人'],
+  [/结实/g, '接实'],
+];
+function ttsPoly(t){
+  t = String(t);
+  for(const [re,to] of TTS_POLY) t = t.replace(re,to);
+  return t;
+}
 function stopVoice(){
   if(voiceEl){ try{ voiceEl.pause(); }catch(e){} }
   if(songEl){ try{ songEl.pause(); }catch(e){} }

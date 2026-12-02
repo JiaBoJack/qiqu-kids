@@ -141,9 +141,20 @@ class TtsBridge(context: Context) : TextToSpeech.OnInitListener {
         main.post { engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "qiqu") }
     }
 
+    private fun add(text: String) {
+        main.post { engine?.speak(text, TextToSpeech.QUEUE_ADD, null, "qiqu") }
+    }
+
     @JavascriptInterface
     fun speak(text: String) {
         if (ready) say(text) else pending = text
+    }
+
+    // 连着报一串数字时排队念：speak 是 QUEUE_FLUSH，下一句会把上一句的尾巴掐掉，
+    // 「一条、两条」就念成了「一条、两」——JS 那边算不准一句要念多久，交给引擎自己接
+    @JavascriptInterface
+    fun enqueue(text: String) {
+        if (ready) add(text) else pending = text
     }
 
     @JavascriptInterface

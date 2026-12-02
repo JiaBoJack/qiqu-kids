@@ -112,11 +112,13 @@ const GAME_CFG = {
     },
     body(r){ return '<div class="opt-grid">'+r.opts.map(o=>optHTML(o)).join('')+'</div>'; },
     onCorrect(el, r, next){
-      AudioFX.animal(r.target.sound);
+      // 先叫完再夸：叫声和句子同时开口时，「狮子」的头两个字整个埋在吼声里，
+      // 听起来像音效本身坏了。AudioFX.animal 返回这声有多长（秒），拿它当开口的延迟
+      const howl = Math.round(AudioFX.animal(r.target.sound)*1000);
       FX.burstAt(el, 30, 1.1);
       const say = r.target.name+'！'+r.target.fact;
-      speakCn(say);
-      sayNext(next, say, 1250);
+      later(()=>speakCn(say), howl+60);
+      sayNext(next, say, howl+1250);
     }
   },
   colors:{
@@ -162,16 +164,21 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       const slots = document.querySelectorAll('#wrap-counting .bubble-slot');
-      // 520ms 隔开不够：speak 是 QUEUE_FLUSH，后一个数字会把前一个拦腰掐掉，一串数下来就是含混的一片
-      const gap = S.age==='small' ? 780 : 660;
+      // 这里的间隔只管和泡泡爆破对齐：念白走 speakSeq 排队，不会被后一句掐掉，
+      // 引擎念得比动画慢也只是整串往后拖，所以间隔敢收紧一点（原来靠加大间隔防切字，防不住）
+      const gap = S.age==='small' ? 820 : 720;
       slots.forEach((b,i)=>{
         // 手点一个、口数一个，两边对上才是真的会数；语音比爆破音晚一点起，别被音效盖住
         // 带量词念「一条、两条」而不是孤零零一个「一」：单音节太短，系统语音常常起头就吞掉
-        later(()=>{ b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7); later(()=>speak((i+1)+'条'), 120); }, i*gap);
+        later(()=>{
+          b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7);
+          later(()=>{ if(i) speakSeq((i+1)+'条'); else speak((i+1)+'条'); }, 120);   // 第一个掐掉还没念完的题干，往后的全排队
+        }, i*gap);
       });
       const say = '一共 '+r.answer+' 条。';
-      later(()=>{ speakCn(say); AudioFX.success(); }, slots.length*gap+260);
-      later(next, slots.length*gap+260+sayMs(say));
+      later(()=>{ speakSeq(say); AudioFX.success(); }, slots.length*gap+200);
+      // 队列可能整串往后拖，收尾这句多留一点，别被 next 的 hush 削掉尾巴
+      later(next, slots.length*gap+200+sayMs(say)+600);
     }
   },
   shapes:{
@@ -1040,17 +1047,18 @@ function feedTry(key){
   if(key === Feed.pair.food){
     Feed.locked = true; Feed.sel = null;
     if(drop) drop.classList.add('nom');
-    AudioFX.animal(Feed.pair.sound);
+    // 同动物乐园：叫完再念，不然「小猫吃鱼」的开头被叫声盖住
+    const howl = Math.round(AudioFX.animal(Feed.pair.sound)*1000);
     FX.burstAt(drop || $('#wrap-feed'), 26, 1.1);
     const say = Feed.pair.name+'吃'+FOODS[key].name+'。'+Feed.pair.why;
-    speakCn(say);
+    later(()=>speakCn(say), howl+60);
     S.today.correct++; S.today.per.feed.correct++;
     recordSkill('feed', true); award(1, drop); save();
     later(()=>{
       Feed.round++;
       if(Feed.round >= Feed.total) completeGame('feed');
       else feedRound();
-    }, Math.max(1400, sayMs(say)));
+    }, Math.max(1400, howl+sayMs(say)));
   }else{
     recordSkill('feed', false); save();
     AudioFX.gentle();
