@@ -332,10 +332,14 @@ function renderRhymeList(){
 }
 function openRhyme(id){ Rhyme.id=id; Rhyme.playing=false; $('#wrap-rhyme').classList.remove('is-list','is-quiz'); renderRhyme(); }
 function highlightRhyme(i){
-  document.querySelectorAll('#wrap-rhyme .rhyme-line').forEach((el,j)=>{
+  const els = document.querySelectorAll('#wrap-rhyme .rhyme-line');
+  els.forEach((el,j)=>{
     el.classList.toggle('on', j===i);
     el.classList.toggle('done', j<i);
   });
+  // 亮词必须跟着滚进视野：儿歌八句在竖屏一屏装不下，不滚的话唱到后半首
+  // 高亮已经在容器外面，孩子跟着唱却不知道在唱哪一句
+  revealNextLine(els[i], $('#wrap-rhyme .rhyme-lines'));
 }
 function probeSong(id){
   const btn = ()=>document.querySelector('#wrap-rhyme [data-action="r-song"]');
@@ -382,12 +386,17 @@ function renderRhyme(){
       Rhyme.playing=true;
       a.innerHTML = icon('soundOff',20)+'停止';
       if(!songEl) songEl = new Audio();
-      songEl.onended = ()=>{ stopRhyme(); markLearned('rhyme',Rhyme.id); completeGame('rhyme', Rhyme.id); };
+      // 结算原来只挂在 ended 事件上：某些 WebView 不派 ended，唱完就永远不记「已学」、
+      // 不结星星。跟唱那条走的是定时器，这条也补一根保险丝（离开这一屏时定时器会被掐掉，
+      // 没听完不该结算，正好）
+      const settle = ()=>{ if(!Rhyme.playing) return; stopRhyme(); markLearned('rhyme',Rhyme.id); completeGame('rhyme', Rhyme.id); };
+      songEl.onended = settle;
       songEl.onerror = ()=>{ stopRhyme(); };
       songEl.src = 'audio/r_'+r.id+'.mp3';
       const startSong = ()=>{
         const total = isFinite(songEl.duration) && songEl.duration>0 ? songEl.duration*1000 : r.lines.length*2600;
         const per = total/r.lines.length;
+        later(settle, 150 + total + 2500);
         r.lines.forEach((ln,li)=>later(()=>{ if(Rhyme.playing) highlightRhyme(li); }, 150+li*per));
       };
       if(isFinite(songEl.duration) && songEl.duration>0) startSong();

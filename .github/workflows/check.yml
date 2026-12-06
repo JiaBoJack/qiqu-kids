@@ -1,0 +1,72 @@
+name: 一键体检
+
+# 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
+# 判据只在 tools/_selfcheck.mjs 的 CHECKS 里，这个文件不新增任何判定，只负责跑和留证据。
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  selfcheck:
+    name: 盖章门（全组）
+    runs-on: ubuntu-latest
+    steps:
+      - name: 取代码
+        uses: actions/checkout@v4
+
+      - name: 装 Node 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: 装中文字体（探针要量文字宽度，没字体结果不可信）
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
+
+      - name: 装 Chrome（Google 官方 deb，不依赖第三方 action）
+        run: |
+          set -euo pipefail
+          curl -fsSL -o "$RUNNER_TEMP/chrome.deb" https://dl.google.com/linux/direct/google-chrome-stable_current_amd64.deb
+          sudo apt-get install -y "$RUNNER_TEMP/chrome.deb"
+          BIN="$(command -v google-chrome-stable || command -v google-chrome || echo /opt/google/chrome/chrome)"
+          "$BIN" --version
+          # tools/*.mjs 找浏览器的顺序：CHROME_BIN → 常见安装位置 → PATH 里的 chrome
+          echo "CHROME_BIN=$BIN" >> "$GITHUB_ENV"
+
+      - name: 跑盖章门
+        # 注意：不能写成 `node ... | tee`，那样步骤的退出码是 tee 的 0，门永远绿。
+        run: |
+          set +e
+          node tools/_selfcheck.mjs > tools/_selfcheck-ci.log 2>&1
+          ec=$?
+          cat tools/_selfcheck-ci.log
+          echo "盖章门退出码 = $ec（0 才合格）"
+          exit $ec
+
+      - name: 跑深链路探针（只留日志，不新增判定）
+        if: always()
+        run: |
+          for s in _edge _walk _math-check _ach-check _hz-new _narrow; do
+            [ -f "tools/$s.mjs" ] || continue
+            echo "===== tools/$s.mjs ====="
+            timeout 900 node "tools/$s.mjs" 2>&1 | tail -40 || echo "（$s 跑到一半被截断，看上传的完整日志）"
+          done
+
+      - name: 上传完整日志
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: selfcheck-log
+          path: |
+            tools/_selfcheck-ci.log
+            tools/_selfcheck-last.log
+            tools/_walk.txt
+            tools/_edge.log
+          if-no-files-found: warn

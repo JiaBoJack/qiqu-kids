@@ -71,6 +71,50 @@ const EXTRA_ITEMS = [
   {key:'balloon', name:'气球', art:()=>ART.balloon('#FF70A6'), fact:'一吹就鼓起来，松手就飞走。'}
 ];
 function itemArt(it){ return it.art ? it.art() : ART[it.key](); }
+/* 「分一分」的素材池。只收孩子已经叫得出名字、且**只属于一个筐**的东西：
+   骨头、竹子、羽毛这类「给谁吃的/算什么」两头都说得通的没收进来——放哪边都对，
+   判错就是冤枉孩子。全部复用别处画好的图，没有新画。
+   fly 是给「会飞的」那一档属性题用的：y 会飞、n 不会飞、不写=说不清（鸭和鹅真能扑腾一段，
+   气球风筝扔上去也会飘），说不清的一律不进属性题。 */
+const SORT_CATS = [
+  {key:'animal', name:'小动物', hex:'#6BCB3D', items:[
+    {key:'cat',name:'小猫',fly:'n'},{key:'dog',name:'小狗',fly:'n'},{key:'duck',name:'小鸭'},{key:'cow',name:'奶牛',fly:'n'},
+    {key:'frog',name:'青蛙',fly:'n'},{key:'lion',name:'狮子',fly:'n'},{key:'bear',name:'小熊',fly:'n'},{key:'rabbit',name:'小兔',fly:'n'},
+    {key:'tiger',name:'老虎',fly:'n'},{key:'bird',name:'小鸟',fly:'y'},{key:'goose',name:'大白鹅'},{key:'fish',name:'小鱼',fly:'n'},
+    {key:'horse',name:'小马',fly:'n'},{key:'sheep',name:'绵羊',fly:'n'},{key:'pig',name:'小猪',fly:'n'},{key:'monkey',name:'猴子',fly:'n'},
+    {key:'turtle',name:'乌龟',fly:'n'},{key:'butterfly',name:'蝴蝶',fly:'y'},{key:'bee',name:'蜜蜂',fly:'y'},
+    {key:'dragonfly',name:'蜻蜓',fly:'y'},{key:'firefly',name:'萤火虫',fly:'y'},{key:'swallow',name:'小燕子',fly:'y'},
+    {key:'oriole',name:'黄鹂',fly:'y'},{key:'crane',name:'白鹤',fly:'y'},{key:'crow',name:'乌鸦',fly:'y'},{key:'cicada',name:'蝉',fly:'y'},
+    {key:'goat',name:'山羊',fly:'n'},{key:'deer',name:'小鹿',fly:'n'},{key:'mouse',name:'小老鼠',fly:'n'},
+    {key:'ant',name:'蚂蚁',fly:'n'},{key:'worm',name:'蚯蚓',fly:'n'},{key:'shrimp',name:'小虾',fly:'n'}]},
+  {key:'food', name:'好吃的', hex:'#FF9F1C', items:[
+    {key:'apple',name:'苹果',fly:'n'},{key:'peach',name:'桃子',fly:'n'},{key:'carrot',name:'胡萝卜',fly:'n'},{key:'corn',name:'玉米',fly:'n'},
+    {key:'pumpkin',name:'南瓜',fly:'n'},{key:'bread',name:'面包',fly:'n'},{key:'honey',name:'蜂蜜',fly:'n'}]},
+  {key:'toy', name:'玩具', hex:'#9B5DE5', items:[
+    {key:'ball',name:'皮球'},{key:'balloon',name:'气球'},{key:'kite',name:'风筝'},{key:'boat',name:'小船'}]},
+  // 属性筐不另立门户：东西从前三个池子里按 fly 挑，下面两行填好 items/away
+  {key:'fly', name:'会飞的', hex:'#4CC9F0', attr:'y', neg:'不会飞', tail:'会飞', items:[], away:[]}
+];
+// 摊平一遍：属性题要跨池子取，答错时还得说清这东西原本归哪个筐
+const SORT_FLAT = [];
+SORT_CATS.forEach(c=>{ if(c.items) c.items.forEach(x=>SORT_FLAT.push({key:x.key, name:x.name, fly:x.fly, cat:c.name})); });
+SORT_CATS[3].items = SORT_FLAT.filter(x=>x.fly==='y');
+SORT_CATS[3].away = SORT_FLAT.filter(x=>x.fly==='n');
+const SORT_POOL = SORT_CATS.filter(c=>!c.attr);   // 宝宝档只出具体筐，属性题留给 4-5 岁
+// 不用 bagPick：玩具一筐只有 4 样，一局要连挑 3 样，袋子见底重排会连着出同一件。
+// 改成按偏移轮转，一局内不重复，两局之间也不回头
+const SORT_CUR = {};
+function sortDraw(cat, n){
+  const cur = SORT_CUR[cat.key] || 0, out = [];
+  for(let i=0;i<n;i++) out.push(cat.items[(cur+i)%cat.items.length]);
+  SORT_CUR[cat.key] = (cur+n)%cat.items.length;
+  return out;
+}
+// 「算一算」的道具：只挑画得圆滚滚、一颗一颗数得清的，全部复用现成图，没有新画
+const MATH_ITEMS = [
+  {key:'apple',name:'苹果'},{key:'fish',name:'小鱼'},{key:'duck',name:'小鸭'},{key:'carrot',name:'胡萝卜'},
+  {key:'balloon',name:'气球'},{key:'star',name:'星星'},{key:'bird',name:'小鸟'},{key:'butterfly',name:'蝴蝶'}
+];
 // 剪影相似度是实测出来的（把每个图标压成黑块渲染 60x60，逐对算像素重合率），不是手写猜的：
 // SAME = 重合 >70%，一起出题等于给两个一样大的影子，永不同框；NEAR = 55-70%，最高难度才当考点。
 const SHADOW_SAME = {
@@ -212,7 +256,10 @@ const GAME_CFG = {
       clone.animate([
         {transform:'translate(0,0) scale(1) rotate(0deg)'},
         {transform:'translate('+dx+'px,'+dy+'px) scale('+sc+') rotate(360deg)'}
-      ],{duration:600,easing:'cubic-bezier(.34,1.3,.64,1)'}).onfinish = ()=>{
+      ],{duration:600,easing:'cubic-bezier(.34,1.3,.64,1)'});
+      // 动画只负责「飞」，落位和下一题交给定时器：锁屏、切页、旧 WebView 都可能让
+      // onfinish 永远不来，挂在那上面就是 Round.locked 一直锁着，屏幕只剩「重听」能按
+      const fin = ()=>{
         clone.remove();
         hole.classList.add('filled');
         hole.innerHTML = ART.shape(r.target.key, r.target.hex);
@@ -222,6 +269,7 @@ const GAME_CFG = {
         el.classList.add('correct');
         sayNext(next, say, 1150);
       };
+      later(fin, 620);
     }
   },
   pattern:{
@@ -445,12 +493,98 @@ const GAME_CFG = {
         '<button class="opt listen-opt" type="button" data-listen="'+o.key+'" aria-label="'+o.label+'">'+o.svg+'<span class="opt-label">'+o.label+'</span></button>'
       ).join('')+'</div>';
     }
+  },
+  sort:{
+    make(){
+      const small = S.age==='small', lv = levelOf('sort');
+      // 属性题（会飞的）只在 4-5 岁且练到第二档以后才掺进来，宝宝档永远按「是什么」分
+      const cats = (!small && lv>=1) ? SORT_CATS : SORT_POOL;
+      const cat = bagPick('sortCat', cats);
+      const need = small ? 2 : (lv===2?3:2);
+      const n = small ? (lv===2?4:3) : (lv===0?4 : lv===2?6:5);
+      const belongs = sortDraw(cat, need).map(x=>({key:x.key, name:x.name, cat:x.cat, fly:x.fly, belong:true}));
+      // 具体筐的干扰项=别的筐全收；属性筐的干扰项=只收写明「不会飞」的，说不清的不许上屏
+      const away = (cat.away||[]).slice();
+      if(!cat.attr) SORT_POOL.forEach(c=>{ if(c.key!==cat.key) c.items.forEach(x=>away.push({key:x.key, name:x.name, cat:c.name, fly:x.fly})); });
+      const picks = shuffle(away.filter(x=>!belongs.some(b=>b.key===x.key))).slice(0, Math.max(1, n-need));
+      return {
+        prompt:'把'+cat.name+'放进筐里。', speak:'找一找，把'+cat.name+'放进筐里。',
+        cat, belongN:need, step:0, got:{},
+        items:shuffle(belongs.concat(picks)).map(x=>({
+          key:x.key, name:x.name, cat:x.cat, fly:x.fly, belong:!!x.belong, svg:itemArt(x)
+        }))
+      };
+    },
+    body(r){
+      return '<div class="sort-row"><div class="sort-basket" id="sortBasket">'+
+          '<div class="sort-hold"></div>'+ART.basket(r.cat.hex)+
+          '<span class="sort-cat">'+r.cat.name+'</span></div></div>'+
+        '<div class="opt-grid">'+r.items.map(x=>
+          '<button class="opt sort-opt" type="button" data-sort="'+x.key+'" aria-label="'+x.name+'">'+
+            x.svg+'<span class="opt-label">'+x.name+'</span></button>').join('')+'</div>';
+    }
+  },
+  math:{
+    make(){
+      const small = S.age==='small', lv = levelOf('math');
+      // 宝宝档只算「合起来」，和不超过 3；减法要看得懂「划掉」，等大档练到第二档再掺
+      const sub = !small && lv>=1 && Math.random()<0.4;
+      const cap = small ? 3 : (lv===0 ? 5 : 8);
+      const it = bagPick('mathItem', MATH_ITEMS);
+      const n = adapt('math').opts;
+      let a, b, ans, prompt, ask, tell;
+      if(sub){
+        ans = 1 + Math.floor(Math.random()*(cap-2));
+        b   = 1 + Math.floor(Math.random()*Math.min(3, cap-ans));
+        a   = ans + b;
+        prompt = '还剩几个？';
+        ask = '原来有 '+a+' 个'+it.name+'，拿走了 '+b+' 个，还剩几个？';
+        tell = a+' 减 '+b+' 等于 '+ans+'！';
+      }else{
+        a = 1 + Math.floor(Math.random()*(small ? 1 : Math.min(4, cap-2)));
+        b = 1 + Math.floor(Math.random()*Math.min(3, cap-a));
+        ans = a + b;
+        prompt = '一共几个？';
+        ask = '这边有 '+a+' 个'+it.name+'，这边有 '+b+' 个，一共几个？';
+        tell = a+' 加 '+b+' 等于 '+ans+'！';
+      }
+      // 干扰项就取相邻的数：这个游戏的考点是数量，不是认字，选项离答案太远就成了瞎蒙
+      const wrongs = [];
+      [ans+1, ans-1, ans+2, ans-2].forEach(v=>{
+        if(v>0 && v<=10 && wrongs.indexOf(v)<0 && wrongs.length<n-1) wrongs.push(v);
+      });
+      while(wrongs.length<n-1){ const v = 1+Math.floor(Math.random()*cap); if(v!==ans && wrongs.indexOf(v)<0) wrongs.push(v); }
+      const opts = shuffle([ans].concat(wrongs)).map(v=>({
+        v, key:String(v), correct:v===ans, label:v+' 个'
+      }));
+      return {prompt, speak:ask, it, a, b, ans, sub, tell, opts};
+    },
+    body(r){
+      const row = (n, goneFrom) => '<div class="math-group">'+Array.apply(null,Array(n)).map((x,i)=>
+        '<span'+(goneFrom!=null && i>=goneFrom ? ' class="gone"' : '')+'>'+itemArt(r.it)+'</span>').join('')+'</div>';
+      const left = r.sub ? row(r.a, r.a-r.b)
+                         : row(r.a)+'<div class="math-op">+</div>'+row(r.b);
+      return '<div class="math-row">'+left+'<div class="math-op">=</div><div class="math-ask">?</div></div>'+
+        '<div class="opt-grid">'+r.opts.map(o=>
+          '<button class="opt math-opt" type="button" data-correct="'+(o.correct?1:0)+'" data-key="'+o.key+'" aria-label="'+o.label+'">'+
+            '<b>'+o.v+'</b><span class="dots">'+dotsHTML(o.v)+'</span></button>').join('')+'</div>';
+    },
+    onCorrect(el, r, next){
+      AudioFX.success(); FX.burstAt(el,28,1.1);
+      const say = teach(r.tell);
+      speakCn(say);
+      sayNext(next, say, 1300);
+    },
+    onWrong(el, r){
+      speak(r.sub ? '数数划掉的还剩几个。' : '把两边的个数合起来数一数。');
+    }
   }
 };
 function enterGame(id){
   const lv = levelOf(id);
   Round.game=id; Round.i=0;
-  Round.total = (id==='order'||id==='listen') ? (lv===0?4:5) : (lv===0?5:(lv===2?7:6));
+  // 分一分只有三个筐，局数排太多就是同一筐反复，孩子会开始乱点
+  Round.total = (id==='order'||id==='listen'||id==='sort') ? (lv===0?4:5) : (lv===0?5:(lv===2?7:6));
   Round.locked=false; Round.attempts=0;
   go(id);
   renderRound();
@@ -559,19 +693,60 @@ function listenTap(btn){
     }
   }
 }
-['order','listen'].forEach(id=>{
+['order','listen','sort'].forEach(id=>{
   $('#wrap-'+id).addEventListener('click', e=>{
     if(Round.game !== id) return;
     if(e.target.closest('[data-action="replay"]')) return;
     if(id==='order'){
       const b = e.target.closest('[data-slot]');
       if(b) orderTap(b);
-    }else{
+    }else if(id==='listen'){
       const b = e.target.closest('[data-listen]');
       if(b) listenTap(b);
+    }else{
+      const b = e.target.closest('[data-sort]');
+      if(b) sortTap(b);
     }
   });
 });
+function sortTap(btn){
+  if(Round.game!=='sort' || !Round.data || Round.locked) return;
+  const r = Round.data, it = r.items.find(x=>x.key===btn.dataset.sort);
+  // 同一件点两下不算两个：不挡的话连点三次就能骗完整一局
+  if(!it || r.got[it.key]) return;
+  if(it.belong){
+    r.got[it.key] = 1; r.step++;
+    btn.classList.add('done');
+    AudioFX.pop(); FX.burstAt(btn, 12, .8);
+    // 缩略图塞进筐（画在筐沿后面，看着像掉进去了）。整块在换局时随 wrap 重建，
+    // 不挂 app/body，所以不会像拖拽 ghost 那样漏在屏幕上
+    const hold = document.querySelector('#sortBasket .sort-hold');
+    if(hold) hold.insertAdjacentHTML('beforeend', '<span class="sort-in">'+it.svg+'</span>');
+    const bask = $('#sortBasket');
+    if(bask){ bask.classList.remove('drop'); void bask.offsetWidth; bask.classList.add('drop'); }
+    if(r.step >= r.belongN){
+      const names = r.items.filter(x=>x.belong).map(x=>x.name);
+      // 属性筐说「都会飞」，说「都是会飞的」像在念筐名，孩子听不出这是在讲什么
+      finishCustom('sort', btn, teach('都进筐啦！'+names.join('、')+(r.cat.tail ? '都'+r.cat.tail+'。' : '都是'+r.cat.name+'。')));
+    }else{
+      speakCn(it.name+(r.cat.tail ? '，'+r.cat.tail : '，是'+r.cat.name)+'！还有 '+(r.belongN-r.step)+' 个。');
+    }
+  }else{
+    Round.attempts++;
+    recordSkill('sort', false); save();
+    btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
+    AudioFX.gentle();
+    // 光说「不对」孩子不知道错在哪，得说清这东西真正的归属
+    speak(r.cat.neg ? it.name+r.cat.neg+'，筐里要放'+r.cat.name+'。'
+                    : it.name+'是'+it.cat+'，筐里要放'+r.cat.name+'。');
+    if(Round.attempts >= 2){
+      $('#wrap-sort').querySelectorAll('.sort-opt').forEach(b=>{
+        const x = r.items.find(i=>i.key===b.dataset.sort);
+        if(x && x.belong && !r.got[x.key]) b.classList.add('hint');
+      });
+    }
+  }
+}
 
 /* ================= 音乐琴键 ================= */
 const KEYS = [
@@ -650,6 +825,9 @@ function updateSongUI(){
 /* 自动弹：把这首曲子从头放一遍，亮哪个键就是哪个音，孩子先看一遍再自己上手。
    用 later 排队，所以离开这一页时 go() 里的 clearTimers 会一起停掉 */
 let autoOn = false;
+// 弹完整首曲子的「发星星」那一笔：只挂在定时器上的话，中途到点休息或换屏都会被 clearTimers 掐掉，
+// 孩子明明弹对了却什么都没得到，进度条还永久停在满格。留个槽，休息解锁和换屏时补跑
+let musicPending = null;
 const AUTO_BEAT = 480;
 function stopAuto(){
   if(!autoOn) return;
@@ -698,7 +876,8 @@ function pressKey(idx){
         const txt = $('#musicTxt');
         if(txt) txt.textContent = done;
         speakCn(done);
-        later(()=>completeGame('music'), sayMs(done));
+        musicPending = ()=>{ musicPending=null; completeGame('music'); };
+        later(musicPending, sayMs(done));
       }
     }else if(el){
       el.classList.remove('wrong'); void el.offsetWidth; el.classList.add('wrong');
@@ -970,6 +1149,8 @@ function feedRound(){
   if(lv===2 && n>=3) distract[0] = 'balloon';
   Feed.pair = pair;
   Feed.foods = shuffle([pair.food].concat(distract));
+  // ghost 挂在 body 上，重建 #wrap-feed 清不掉它；先把引用用完就摘掉，别等 feedDrag 置空后再也找不到
+  document.querySelectorAll('.feed-ghost').forEach(n=>n.remove());
   Feed.locked = false; Feed.sel = null; feedDrag = null;
   $('#wrap-feed').innerHTML = pipsHTML(Feed.round, Feed.total)+
     promptHTML('喂一喂，'+pair.name+'吃什么？')+
@@ -1069,7 +1250,11 @@ function feedTry(key){
 }
 $('#wrap-feed').addEventListener('click', e=>{
   if(e.target.closest('[data-action="replay"]')){ AudioFX.click(); if(Feed.pair) speak(Feed.pair.name+'吃什么？'); return; }
-  if(e.target.closest('#feedDrop') && Feed.sel) feedTry(Feed.sel);
+  if(!e.target.closest('#feedDrop')) return;
+  // 两岁孩子的第一反应是去点那张大动物脸。没有选食物时原来什么都不发生也不出声，
+  // 他会以为程序坏了；这里改成告诉他先拿一个吃的
+  if(!Feed.sel){ AudioFX.gentle(); speak(Feed.pair ? '先点一个吃的，再喂给'+Feed.pair.name+'。' : '先点一个吃的。'); return; }
+  feedTry(Feed.sel);
 });
 
 /* ================= 拼一拼 ================= */

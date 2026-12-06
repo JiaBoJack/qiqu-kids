@@ -310,7 +310,7 @@ function speak(text, key){
 }
 // 整首连着放时用音频真实时长接力：按字数估会把句间拖出长空白，宝宝就走了神
 // 合成音频两头是静音：诗词那条声音尾巴 0.63~0.69s、故事那条 0.90~0.98s，开头还各有约 0.2s
-// （1014 条实测，脚本 tools/audio-silence.mjs）。接力时刻得把这截静音刨掉，调用方给的间隔才
+// （1064 条实测，脚本 tools/audio-silence.mjs）。接力时刻得把这截静音刨掉，调用方给的间隔才
 // 等于孩子真正听到的空白。扣掉的数按最短的几条取，宁可多空一点也不削掉尾字。
 const SAY_MUTE = { s:1000, d:810 };
 function sayCut(key, full){
@@ -323,8 +323,9 @@ function speakThen(text, key, onEnd, ms){
   const arm=mm=>{ if(h) clearTimeout(h); h=later(fin, mm); };
   const off=offVoice;
   const back=()=>{ off(); speakTts(text); arm(sayMs(text)); };
-  // 静音也要按真实朗读时长走，否则整首诗半秒一句刷完，孩子来不及看也来不及跟
-  if(!S.sound){ arm(ms ? sayCut(key,ms) : sayMs(text)); return; }
+  // 静音也要按真实朗读时长走，否则整首诗半秒一句刷完，孩子来不及看也来不及跟。
+  // 这里等的是"这句话本来该念多久"，不是引擎倍速下的时长，所以用不除 rate 的那个数
+  if(!S.sound){ arm(ms ? sayCut(key,ms) : sayMsBase(text)); return; }
   // 这里是"往下走"的接力，同一句只可能是孩子按了暂停又马上按继续，那种情况要重念而不是被拦掉
   hush();
   if(key){
@@ -374,8 +375,16 @@ function speakSeq(text){
     speechSynthesis.speak(u);   // 不 cancel，浏览器自己会排着念完
   }catch(e){}
 }
-// 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够
-function sayMs(text){ return Math.round(700 + text.length*260); }
+// 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够。
+// 引擎是按年龄压过速的（small .85 / big .95），估时得同样除回来：不补偿的话 2-3 岁档
+// 每句都短估约 18%，下一句正好压在上一句的尾巴上，「一条、两条」就念成「一条、两」
+function sayMsTts(text){ return Math.round(sayMsBase(text) / (S.age==='small' ? .85 : .95)); }
+// 合成录音是按 Edge 的 -12% 做的，跟 S.age 那个倍速没关系。仓库里 PD 表实测 291 条正文句：
+// 真实时长和 sayMsBase 的平均差 0.5%，除上倍速就多算 17.6%，静音档会让每页多站两秒
+function sayMsBase(text){ return 700 + text.length*260; }
+// 静音时根本没有任何声音要等（speak/speakSeq 直接 return），除倍速就是白等：small 档一句 12 字的
+// 夸奖要多站约 670ms，答题、汉字岛、音乐结算全都受影响。所以这里跟着开关走，别指望每个调用点自己记得
+function sayMs(text){ return Math.round(S.sound ? sayMsTts(text) : sayMsBase(text)); }
 function sayNext(next, text, min){ later(next, Math.max(min||0, sayMs(text))); }
 // 答对以后不只夸一句，要把"为什么对"写在气泡上，孩子听得见也看得见（语音由调用方负责，别念两遍）
 function teach(text){
@@ -412,10 +421,12 @@ function speakCn(text){ speak(cnText(text)); }
    字字等长，sayMs 的估时也不变。
    规则只写「这个搭配在这本内容里基本不可能有第二种读法」的，宁可漏掉也别改错——改错是把本来
    念对的那句念坏。所以每条都盯死上下文（数后跟「到/星/不…」才算动词，「数字」「两位数」不动）。
-   注意：故事/诗词的正文走的是 audio/ 里的成品录音，纠音表管不到已经合成好的那 1014 条。 */
+   注意：故事/诗词的正文走的是 audio/ 里的成品录音，纠音表管不到已经合成好的那 1064 条。 */
 const TTS_POLY = [
   // 数 shǔ＝清点；数字、数据、两位数、计数器还是 shù，不进表
-  [/数(?=[星一到来不完过清颗去呀啊])/g, '鼠'],
+  // 补的三个：鸭/蛤是《数鸭子》《数蛤蟆》两个标题（走 TTS，念成 shù 就成名词了），
+  // 着是「数着自己的脚步」「数着小星星」两句故事正文（缺录音回退 TTS 时才会用到）
+  [/数(?=[星一到来不完过清颗去呀啊鸭蛤着什越])/g, '鼠'],
   [/鼠一数/g, '鼠一鼠'],
   [/(再|要|去|头|没|的)数(?=$|[，。！？、；：])/g, '$1鼠'],
   // 朝 zhāo＝清晨；朝向、都朝它挥手还是 cháo

@@ -24,7 +24,7 @@ const POEMS = [
    ]}},
   {id:'spring', title:'春晓', author:'唐 · 孟浩然', cover:'bird',
    lines:['春眠不觉晓，','处处闻啼鸟。','夜来风雨声，','花落知多少。'],
-   scene:sceneSVG('day',[{k:'bird',x:52,y:30,w:62},{k:'flower',x:150,y:62,w:66},{k:'tree',x:224,y:34,w:80},{k:'wind',x:116,y:2,w:52},{k:'rain',x:176,y:10,w:50}]),
+   scene:sceneSVG('day',[{k:'bird',x:52,y:30,w:62},{k:'flower',x:150,y:62,w:66},{k:'tree',x:220,y:34,w:80},{k:'wind',x:116,y:2,w:52},{k:'rain',x:176,y:10,w:50}]),
    quiz:{prompt:'处处闻啼鸟，叫的是谁？', opts:[
      {key:'bird', correct:true, label:'小鸟', svg:ART.bird()},
      {key:'cat', correct:false, label:'小猫', svg:ART.cat()}
@@ -247,7 +247,7 @@ const POEMS = [
      {key:'bread', correct:false, label:'面包', svg:ART.bread()}
    ]}},
   {id:'xiaoer', title:'小儿垂钓', author:'唐 · 胡令能', cover:'fish',
-   lines:['蓬头稚子学垂纶，','侧坐莓苔草映身。','路人借问遥招手，','怕得鱼声不应人。'],
+   lines:['蓬头稚子学垂纶，','侧坐莓苔草映身。','路人借问遥招手，','怕得鱼惊不应人。'],
    scene:sceneSVG('field',[{k:'person',x:52,y:48,w:82},{k:'grass',x:176,y:80,w:62},{k:'fish',x:238,y:98,w:48},{k:'moss',x:36,y:104,w:56}]),
    quiz:{prompt:'小孩为什么不回答路人？', opts:[
      {key:'fish', correct:true, label:'怕吓跑小鱼', svg:ART.fish()},
@@ -578,7 +578,7 @@ const POEM_CI = [
    ]}},
   {id:'ci_xingxiangzi', kind:'ci', title:'行香子·树绕村庄', author:'宋 · 秦观', cover:'peachblossom',
    lines:['树绕村庄，水满陂塘。','桃花红，李花白，菜花黄。','远远围墙，隐隐茅堂。','莺儿啼，燕儿舞，蝶儿忙。'],
-   scene:sceneSVG('field',[{k:'tree',x:24,y:44,w:84},{k:'house',x:184,y:40,w:86},{k:'peachblossom',x:66,y:104,w:60},{k:'butterfly',x:140,y:96,w:52},{k:'water',x:210,y:112,w:56},{k:'oriole',x:130,y:16,w:52},{k:'swallow',x:250,y:16,w:52}]),
+   scene:sceneSVG('field',[{k:'tree',x:24,y:44,w:84},{k:'house',x:184,y:40,w:86},{k:'peachblossom',x:66,y:104,w:60},{k:'butterfly',x:140,y:96,w:52},{k:'water',x:210,y:112,w:56},{k:'oriole',x:130,y:16,w:52},{k:'swallow',x:248,y:16,w:52}]),
    quiz:{prompt:'黄花开的一片一片里，除了燕子，还有谁在忙着飞？', opts:[
      {key:'butterfly', correct:true, label:'花蝴蝶', svg:ART.butterfly()},
      {key:'cow', correct:false, label:'大奶牛', svg:ART.cow()}
@@ -722,6 +722,9 @@ function poemPool(){
 }
 function renderPoemList(){
   go('poem');
+  // 回列表这件事自己兜住停声：现在只有 p-list 按钮会先调 stopPoem，以后再加一个入口
+  // （随机、家长中心跳转）就会漏成「人已经在列表，上一首还在念」
+  stopPoem();
   $('#wrap-poem').classList.remove('is-quiz');
   $('#wrap-poem').classList.add('is-list');
   const list = poemPool();
@@ -757,11 +760,16 @@ function paintPoemBtn(){
   if(b) b.innerHTML = poemBtnHTML();
 }
 function highlightPoem(i){
-  document.querySelectorAll('#wrap-poem .poem-line').forEach((el,j)=>{
+  const els = document.querySelectorAll('#wrap-poem .poem-line');
+  els.forEach((el,j)=>{
     el.classList.toggle('on', j===i);
     el.classList.toggle('done', j<i);
     if(j===i) el.scrollIntoView({block:'nearest'});   // 横屏诗词是分栏往右排的，下一句在右边，只能就近滚，别居中
   });
+  // 就近滚动只保证「这一句露出来」，竖屏七八句一屏装不下时下一句只剩几像素，
+  // 看着像诗念完了。补一次跟读滚动。横屏实测：栏末句仍会多滚 3~38px（下一句在右栏，
+  // 底边照样可能压到容器下沿），但只动容器内位移，两栏几何与滚完后的可见性都没坏
+  revealNextLine(els[i], $('#wrap-poem .poem-lines'));
 }
 // 念题目和作者：诗名里的（节选）不念，词牌和题目中间断一下
 function poemIntro(p){
@@ -792,7 +800,11 @@ function renderPoem(){
     (tk?'<div class="poem-talk" id="poemTalk" hidden><h4>写作背景</h4><p>'+esc(tk[0])+'</p><h4>诗句意思</h4><p>'+esc(tk[1])+'</p></div>':'');
   wrap.onclick = e=>{
     const line = e.target.closest('[data-pline]');
-    if(line){ AudioFX.click(); stopPoem(); const i=+line.dataset.pline; highlightPoem(i); speak(p.lines[i], 'p_'+p.id+'_'+(i+1)); return; }
+    // 点句顺手把断点记下来：不然孩子手点第六句重听，休息屏一夹，解锁又从头第几句开始念，
+    // 刚听过的那段被倒回去（stopPoem 只断链，不动 Poem.at）
+    // pline 是 0 基的句号，而 Poem.at 的语义是「step(i) 里那个 i」：i=0 报题目、i=k 念第 k-1 句，
+    // 所以这里要 +1。原来直接写 i，解锁会倒退一句，点第一句时干脆回到报题目
+    if(line){ AudioFX.click(); stopPoem(); const i=+line.dataset.pline; Poem.at=i+1; highlightPoem(i); speak(p.lines[i], 'p_'+p.id+'_'+(i+1)); return; }
     const a = e.target.closest('[data-action]');
     if(!a) return;
     AudioFX.click();
@@ -804,6 +816,7 @@ function renderPoem(){
       const open = panel.hidden;
       panel.hidden = !open;
       if(open){ stopPoem(); highlightPoem(-1); speak(tk[0]+' '+tk[1], 'x_'+p.id); later(()=>panel.scrollIntoView({block:'nearest', behavior:'smooth'}), 80); }
+      else hush();   // 一条讲解十五到十八秒，不收声就是字藏起来了、声音还在念十几秒
       return;
     }
     if(a.dataset.action==='p-read'){ poemRead(p); }

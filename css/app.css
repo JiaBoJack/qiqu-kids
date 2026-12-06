@@ -302,6 +302,32 @@ svg{display:block}
   font-size:16px;font-weight:900;display:grid;place-items:center}
 .listen-opt{position:relative}
 
+/* ---------- 分一分 ---------- */
+.sort-row{display:flex;justify-content:center}
+.sort-basket{position:relative;width:min(132px,32vw);flex:none}
+.sort-basket>svg{display:block;width:100%;height:auto}
+/* 挑中的东西落在筐口那条缝里（筐身画在 .sort-hold 后面，等于盖住下半截） */
+/* 挑中的东西坐在筐口上：底边压在筐沿那条椭圆上（沿占 33%-53%），上半截露在外面，
+   孩子一眼看见「放进去了」。槽只留 22% 高的话缩略图就成 6px 的小点了 */
+.sort-hold{position:absolute;left:13%;right:13%;top:6%;height:40%;display:flex;align-items:flex-end;
+  justify-content:center;gap:1px;pointer-events:none}
+.sort-in{flex:none;width:33%;animation:popIn .4s cubic-bezier(.34,1.56,.64,1)}
+.sort-in svg{display:block;width:100%;height:auto}
+.sort-cat{position:absolute;left:50%;transform:translateX(-50%);bottom:15%;white-space:nowrap;
+  font-size:15px;font-weight:900;letter-spacing:1px;color:var(--ink);
+  background:rgba(255,253,247,.9);border:3px solid var(--ink);border-radius:12px;padding:2px 9px}
+.sort-basket.drop{animation:sortDrop .42s cubic-bezier(.34,1.56,.64,1)}
+@keyframes sortDrop{40%{transform:translateY(6px) scale(1.06,.93)}70%{transform:translateY(-3px) scale(.98,1.05)}}
+.sort-opt{min-height:100px;position:relative}
+.sort-opt svg{width:min(64px,17vw);height:min(64px,17vw)}
+.sort-opt .opt-label{font-size:15px}
+/* 竖屏 6 个选项走全局的 2 列 = 3 行，实测比屏幕下沿低 13px，把格子收一点 */
+#wrap-sort .opt-grid{gap:10px}
+.sort-opt.done{border-color:var(--success);opacity:.45}
+.sort-opt.done::after{content:'✓';position:absolute;top:8px;right:8px;width:26px;height:26px;
+  background:var(--success);color:#fff;border:3px solid var(--ink);border-radius:50%;
+  font-size:16px;font-weight:900;display:grid;place-items:center}
+
 /* ---------- 喂一喂 ---------- */
 .feed-board{display:flex;flex-direction:column;align-items:center;gap:14px}
 .feed-animal{width:min(190px,44vw);height:min(190px,44vw);border-radius:50%;border:4px dashed var(--ink);
@@ -679,6 +705,29 @@ svg{display:block}
 .cmp-car.engine::before{content:'';position:absolute;top:-10px;left:4px;width:8px;height:10px;
   border-radius:3px 3px 0 0;background:var(--ink)}
 
+/* ---------- 算一算 ---------- */
+.math-row{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;margin:2px 0 14px}
+.math-group{display:flex;flex-wrap:wrap;gap:3px;justify-content:center;align-content:center;flex:none;
+  width:clamp(96px,30vw,134px);min-height:clamp(76px,22vw,98px);padding:8px 6px;border-radius:20px;
+  border:3px solid var(--sand);background:var(--paper);box-shadow:var(--shadow)}
+.math-group>span{display:flex;flex:none}
+.math-group svg{width:clamp(26px,7vw,34px);height:clamp(26px,7vw,34px)}
+.math-group .gone{position:relative}
+/* 淡只能淡图形本身：整格一起降透明度，斜杠也跟着变淡，2-5 岁就看不出「拿走」了 */
+.math-group .gone svg{opacity:.26;filter:grayscale(1)}
+.math-group .gone::after{content:'';position:absolute;left:8%;right:8%;top:46%;height:4px;border-radius:3px;
+  background:var(--coral);transform:rotate(-26deg);opacity:.9}
+.math-op{font-size:clamp(26px,7.6vw,34px);font-weight:900;color:var(--ink-soft);line-height:1;flex:none}
+.math-ask{width:clamp(42px,12vw,54px);height:clamp(42px,12vw,54px);flex:none;border-radius:14px;
+  border:3.5px dashed var(--grape);background:#F3EBFF;color:var(--grape);display:flex;
+  align-items:center;justify-content:center;font-size:clamp(24px,7vw,30px);font-weight:900}
+.math-opt{min-height:96px;padding:10px 6px 9px;gap:5px}
+.math-opt b{font-size:clamp(30px,9vw,40px);font-weight:900;line-height:1}
+.math-opt .dots{display:flex;justify-content:center;align-items:center;gap:9px}
+.math-opt .dot-g{display:grid;grid-template-columns:repeat(3,6px);grid-template-rows:repeat(3,6px);gap:2px}
+.math-opt .dot-g i{width:6px;height:6px;border-radius:50%;background:var(--ink)}
+.math-opt .dot-g i.o{visibility:hidden}
+
 /* ---------- 星星小铺 ---------- */
 .shop-balance{display:flex;align-items:center;justify-content:center;gap:8px;background:var(--sunny);
   border:3.5px solid var(--ink);border-radius:999px;padding:9px 18px;font-size:18px;font-weight:900;flex:none;
@@ -807,6 +856,11 @@ svg{display:block}
   .cmp-row{gap:12px}
   .cmp-card{min-height:118px;border-radius:20px;border-bottom-width:7px;padding:10px 6px}
   .cmp-items{max-width:210px}
+  .math-row{gap:7px;margin-bottom:9px}
+  .math-group{width:clamp(86px,24vh,116px);min-height:clamp(56px,16vh,74px);padding:6px}
+  .math-group svg{width:clamp(22px,5.4vh,28px);height:clamp(22px,5.4vh,28px)}
+  .math-opt{min-height:72px}
+  .math-opt b{font-size:clamp(24px,6vh,32px)}
   .music-banner{padding:6px 10px;border-radius:16px}
   .keys{min-height:120px;max-height:none}
   .mem-grid{justify-content:center}
@@ -824,6 +878,16 @@ svg{display:block}
   .mix-opt svg{width:min(50px,12vh);height:min(50px,12vh)}
   .order-row{min-height:100px;padding:8px;border-radius:20px;gap:8px}
   .listen-opt{min-height:88px}
+  /* 横屏高度只有 360-400，筐和 6 个选项竖着排会被屏幕下沿切掉半排：
+     改成筐在左、选项在右（横屏多的是横向空间），选项 3 列 2 行 */
+  #wrap-sort .game-body{flex-direction:row;align-items:center;gap:12px}
+  #wrap-sort .opt-grid{flex:1;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+  .sort-row{flex:none}
+  .sort-basket{width:min(118px,30vh)}
+  .sort-cat{font-size:12px;padding:1px 6px;border-width:2.5px;border-radius:9px;bottom:14%}
+  .sort-opt{min-height:74px;padding:7px 4px 6px;gap:3px}
+  .sort-opt svg{width:min(44px,11vh);height:min(44px,11vh)}
+  .sort-opt .opt-label{font-size:12px}
   .feed-board{flex-direction:row;justify-content:center;align-items:center;gap:18px}
   .feed-animal{width:min(116px,30vh);height:min(116px,30vh)}
   .feed-food{width:74px;padding:6px 3px 4px;border-bottom-width:6px}

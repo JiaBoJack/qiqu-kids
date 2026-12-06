@@ -1,0 +1,20 @@
+{
+ "shell-keys": {
+  "n": 1,
+  "label": "有问题项组数",
+  "why": "不是 bug，是设计：js/rhyme.js:345 probeSong() 故意去请求 audio/r_<id>.mp3，onloadedmetadata 才把「跟唱」按钮亮出来（js/rhyme.js:349），这正是 README:91「放同名 mp3 就能换成家人声音」的机制。所以 30 首儿歌各探一次是必需的，_audit-shell-keys.mjs 把它算作「有问题项 1 组」属于误判。",
+  "at": "2026-12-03"
+ },
+ "scene": {
+  "n": 69,
+  "label": "图文对不上首数",
+  "why": "「画面只能摆正文点名的东西」是后定的规矩（README:75），103 首里 69 首仍是早期的通用 flower/tree 凑景。逐首要照诗重摆，属存量欠账；基线只挡新增，改好一首就 --bump 收紧。",
+  "at": "2026-12-03"
+ },
+ "audio-files": {
+  "n": 30,
+  "label": "儿歌缺演唱条数",
+  "why": "30 首儿歌一律不内置跟唱，走 WebAudio 现场编曲（README:90，audio/ 零增加），所以缺 r_* 是设计如此，不是漏录。孤儿 mp3 未计入：_audio-check.mjs 扫不到 's_'+st.id+'_'+n 这种动态拼键，判据本身有 bug。",
+  "at": "2026-12-03"
+ }
+}

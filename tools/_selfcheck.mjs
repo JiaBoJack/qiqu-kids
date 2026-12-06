@@ -1,0 +1,416 @@
+// 用法：node tools/_selfcheck.mjs [A B C D E]     跑指定分组；跑不全分组时不盖章（退出码 2）
+//       node tools/_selfcheck.mjs --list          只列清单不跑
+//       node tools/_selfcheck.mjs --bump          收紧棘轮：只许把存量数字往小写，永不放大
+//       SELFCHK_VERBOSE=1 node tools/_selfcheck.mjs   附上非 PASS 项的原始输出
+// 每次运行都会把完整输出写进 tools/_selfcheck-last.log，报告里给路径，人可以直接打开核对。
+// 判据写在下面 CHECKS 里。改判据等于改考卷：需用户同意并在 README 说明。
+import { execFileSync } from "child_process";
+import fs from "fs";
+import path from "path";
+
+const ROOT = path.join(import.meta.dirname, "..");
+const BF = path.join(import.meta.dirname, "_selfcheck-baseline.json");
+const LOG = path.join(import.meta.dirname, "_selfcheck-last.log");
+const base = fs.existsSync(BF) ? JSON.parse(fs.readFileSync(BF, "utf8")) : {};
+const GROUPS = ["A", "B", "C", "D", "E"];
+
+// 这些键是"举例用的样本列表"或"规模统计"，本身不代表问题；真正的问题计数由各自判据负责。
+const INFO_JSON = new Set(["主题表", "规模", "缺句例", "缺讲解例", "缺故事例", "孤儿例"]);
+// 内容规模下限（数字来自 node tools/_audio-check.mjs 的「规模」段）：
+// 删条目能让一堆检查同时变绿，所以条数缩水本身就是问题。往下调这些数＝改考卷，需用户同意。
+const FLOOR = { 诗: 103, 词: 28, 讲解: 103, 故事: 50, 儿歌: 30, "磁盘mp3": 1060 };
+
+function num(t, re) {
+  const m = t.match(re);
+  return m ? +m[1] : null;
+}
+function runScript(file, args, ms) {
+  const t0 = Date.now();
+  let out = "", code = 0;
+  try {
+    out = execFileSync("node", [path.join(ROOT, "tools", file), ...(args || [])], {
+      cwd: ROOT, encoding: "utf8", timeout: ms || 180000,
+      stdio: ["ignore", "pipe", "pipe"], maxBuffer: 64 << 20,
+    });
+  } catch (e) {
+    if (e.code === "ETIMEDOUT") return { text: "", code: -2, ms: Date.now() - t0 };
+    out = (e.stdout || "") + (e.stderr || "");
+    code = e.status == null ? -1 : e.status;
+  }
+  const text = out.split("\n")
+    .filter((l) => !/^\[\d+:\d+:\d+\//.test(l) && !/^(node:|npm ERR)/.test(l))
+    .join("\n");
+  return { text, code, ms: Date.now() - t0 };
+}
+function readJson(text) {
+  const s = text.indexOf("{"), e = text.lastIndexOf("}");
+  if (s < 0 || e <= s) return null;
+  try { return JSON.parse(text.slice(s, e + 1)); } catch { return null; }
+}
+// 递归到底：嵌套里的非空数组、非零数字、true、非空字符串都算问题信号。
+function jsonIssues(node, trail, skipped, out) {
+  if (Array.isArray(node)) { if (node.length) out.push(trail + " " + node.length + " 条→" + node.slice(0, 2).map((x) => typeof x === "object" ? "?" : x).join(",")); return; }
+  if (node && typeof node === "object") {
+    for (const [k, v] of Object.entries(node)) {
+      if (INFO_JSON.has(k)) { skipped.push(trail + k); continue; }
+      jsonIssues(v, trail ? trail + "." + k : k, skipped, out);
+    }
+    return;
+  }
+  if (typeof node === "number") { if (node) out.push(trail + "=" + node); return; }
+  if (typeof node === "boolean") { if (node) out.push(trail + "=true"); return; }
+  if (typeof node === "string") { if (node.trim()) out.push(trail + '="' + node.trim().slice(0, 40) + '"'); }
+}
+
+// 样本数：目标文件里到底有多少个图形，用来区分「查了没问题」和「压根没查到东西」
+function sceneItemCount(files) {
+  let n = 0;
+  for (const f of files) {
+    try { n += (fs.readFileSync(path.join(ROOT, f), "utf8").match(/\{k:'/g) || []).length; } catch { n = -1; }
+  }
+  return n;
+}
+
+// 场景图是嵌套 svg：<svg x=it.x y=it.y width=it.w height=it.w>（js/art.js:1087），
+// 所以 x+w 就是右边界。_float-check.mjs 只判底边，左右出界过去没人管，这里补上。
+// 画布尺寸从 js/art.js 的 viewBox 现读，画布改了判据跟着变，不写死。
+function edgeScan(c) {
+  let vb = null;
+  try {
+    const a = fs.readFileSync(path.join(ROOT, "js/art.js"), "utf8");
+    // 认 sceneSVG 自己那圈 viewBox，别抓图标/相框的（js/art.js:1094 是 "0 0 300 170"）
+    const at = a.indexOf("function sceneSVG(");
+    const seg = at < 0 ? "" : a.slice(at, at + 3000);
+    const m = seg.match(/viewBox="\s*0 0 (\d+)\s+(\d+)\s*"/);
+    vb = m ? [+m[1], +m[2]] : null;
+  } catch { vb = null; }
+  if (!vb) return { text: "画布尺寸:没读到\n样本:0\n出界:0", code: 0 };
+  const out = [];
+  let n = 0;
+  for (const f of c.args) {
+    let s = null;
+    try { s = fs.readFileSync(path.join(ROOT, f), "utf8"); } catch { out.push(f + " 读不到"); continue; }
+    const re = /\{k:'([^']+)'[^}]*?x:(-?\d+(?:\.\d+)?)[^}]*?w:(-?\d+(?:\.\d+)?)/g;
+    let m;
+    while ((m = re.exec(s))) {
+      n++;
+      const x = +m[2], w = +(m[3] || 70);
+      if (x < 0) out.push(m[1] + " x" + x + " 左边出界");
+      if (x + w > vb[0]) out.push(m[1] + " x" + x + " w" + w + "=" + (x + w) + " 超出画布宽 " + vb[0]);
+    }
+  }
+  return { text: "画布尺寸:" + vb[0] + "x" + vb[1] + "\n样本:" + n + "\n出界:" + out.length + "\n" + out.slice(0, 12).map((l) => "  " + l).join("\n"), code: 0 };
+}
+
+// 语法门：js/*.js 里任何一个解析不过，浏览器里那一整块功能都不执行，
+// 而真链路探针只会表现成"收到 0 句"这种看不出原因的 UNKNOWN。
+function syntaxScan() {
+  const bad = [];
+  let n = 0;
+  for (const f of fs.readdirSync(path.join(ROOT, "js")).filter((x) => x.endsWith(".js"))) {
+    n++;
+    try {
+      execFileSync("node", ["--check", path.join(ROOT, "js", f)], { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
+    } catch (e) {
+      const t = (e.stderr || "") + (e.stdout || "");
+      const why = (t.split("\n").find((l) => /Error:/.test(l)) || "解析失败").trim();
+      const where = (t.split("\n").find((l) => l.includes(path.join("js", f) + ":")) || "").trim().replace(ROOT + path.sep, "").replace(/\\/g, "/");
+      bad.push(f + " @ " + where + " → " + why);
+    }
+  }
+  return { text: "文件数:" + n + "\n语法错:" + bad.length + "\n" + bad.map((l) => "  " + l).join("\n"), code: 0 };
+}
+
+const AUDIT_EXPECT = ["图标", "data-action", "DOM id", "重复 id", "ART 键", "预缓存"];
+const CHECKS = [
+  {
+    id: "syntax", g: "A", name: "js/ 语法能否解析", local: syntaxScan,
+    judge: (t) => {
+      const n = num(t, /文件数:(\d+)/), bad = num(t, /语法错:(\d+)/);
+      if (!n) return { unknown: "js/ 目录里一个 .js 都没扫到，等于没查" };
+      if (bad == null) return { unknown: "没打印语法错计数" };
+      return bad ? { fail: bad + "/" + n + " 个文件解析不过，那一整块在手机上根本不跑：" + t.split("\n").filter((l) => /^\s{2}\S/.test(l)).slice(0, 2).map((l) => l.trim()).join(" / ") }
+        : { ok: n + " 个文件全部解析通过" };
+    },
+  },
+  {
+    id: "audit", g: "A", name: "静态体检（图标/动作/id/预缓存）", file: "_audit.mjs",
+    expect: ["图标", "data-action", "DOM id", "重复 id", "ART 键", "预缓存"],
+    judge: (t) => {
+      const miss = AUDIT_EXPECT.filter((k) => !t.includes(k));
+      if (miss.length) return { unknown: "少了结论行：" + miss.join("、") + "（脚本结构变了，判据得跟着改）" };
+      if (/★/.test(t)) return { fail: "有 ★：" + t.split("\n").filter((l) => /★/.test(l)).slice(0, 2).join(" | ") };
+      const susp = t.split("\n").filter((l) => /可疑赋值/.test(l));
+      if (susp.length) return { fail: "可疑赋值 " + susp.length + " 处：" + susp.slice(0, 2).map((l) => l.trim().slice(0, 70)).join(" / ") };
+      const bad = [...t.matchAll(/(?:缺失|没有分支处理的|两处都找不到的|重复 id：|磁盘上不存在)\s*(\d+)/g)].filter((m) => +m[1]);
+      return bad.length ? { fail: bad.map((m) => m[0].trim()).join(" / ") } : { ok: "6 项计数全 0" };
+    },
+  },
+  {
+    id: "shell-keys", g: "A", name: "音频键与内容侧表", file: "_audit-shell-keys.mjs",
+    judge: (t) => {
+      const n = num(t, /结论:\s*有问题项\s*(\d+)\s*组/);
+      if (n == null) return { unknown: "没打印「结论」行，脚本可能中途挂了" };
+      return { n, label: "有问题项组数" };
+    },
+  },
+  {
+    id: "content-audit", g: "A", name: "内容数组完整性", file: "_content-audit.mjs",
+    judge: (t) => {
+      const j = readJson(t);
+      if (!j) return { unknown: "输出里没解析到 JSON" };
+      const need = ["重复id", "PD不对数", "字段缺失数", "HARD失效", "缺容器"];
+      const miss = need.filter((k) => !(k in j));
+      if (miss.length) return { unknown: "少了字段：" + miss.join("、") + "（脚本结构变了，判据得跟着改）" };
+      const bad = [], skipped = [];
+      jsonIssues(j, "", skipped, bad);
+      return bad.length ? { fail: bad.slice(0, 5).join(" ; "), extra: "白名单跳过 " + skipped.length + " 项" }
+        : { ok: need.length + " 个必需字段齐全，无问题字段" };
+    },
+  },
+  {
+    id: "talk", g: "B", name: "赏析两栏重复度", file: "_talk.mjs",
+    judge: (t) => {
+      const n = num(t, /平均两栏二字重叠[：:]\s*([\d.]+)\s*%/);
+      if (n == null) return { unknown: "没读到重叠率数字" };
+      const cnt = num(t, /[「"]?条数[」"]?\s*:?\s*(\d+)/);
+      if (cnt != null && cnt < 50) return { unknown: "只量了 " + cnt + " 首（应有 100+），样本不对" };
+      return n > 10 ? { fail: "均值 " + n + "%，README 口径应在个位数" } : { ok: "均值 " + n + "%" };
+    },
+  },
+  {
+    id: "species", g: "B", name: "动物习性文案", file: "species-check.mjs",
+    judge: (t) => {
+      const n = num(t, /可疑\s*(\d+)\s*处/);
+      return n == null ? { unknown: "没打印「可疑 N 处」" } : n ? { fail: "可疑 " + n + " 处" } : { ok: "0 处" };
+    },
+  },
+  {
+    id: "stale-audio", g: "B", name: "录音文字是否还对得上", file: "stale-audio.mjs",
+    judge: (t) => {
+      const n = num(t, /文字变了\s*(\d+)\s*条/);
+      if (n == null) return { unknown: "没打印条数" };
+      if (n) return { fail: n + " 条 mp3 和正文不一致，要重录或删掉退回系统语音" };
+      return { ok: "全对上", extra: "此脚本只比 git HEAD 的 story.js，提交后差异归零，且不管诗词儿歌——覆盖面有洞" };
+    },
+  },
+  {
+    id: "poly-mp3", g: "B", name: "成品录音里多音字念错", file: "_poly.mjs", args: ["mp3"],
+    judge: (t) => {
+      const n = num(t, /命中纠音表的[：:]\s*(\d+)\s*条/);
+      if (n == null) return { unknown: "没打印命中条数" };
+      return { n, label: "录音命中纠音表条数" };
+    },
+  },
+  {
+    id: "scene", g: "C", name: "正文点名物 vs 画面图形", file: "_scene-check.mjs",
+    judge: (t) => {
+      const total = num(t, /诗\/词共\s*(\d+)\s*首/), n = num(t, /图文对不上的\s*(\d+)\s*首/);
+      if (n == null) return { unknown: "没打印「图文对不上的 N 首」" };
+      if (total == null || total < FLOOR.诗) return { unknown: "只扫了 " + total + " 首（应 " + FLOOR.诗 + " 首），数组结构可能改了" };
+      return { n, label: "图文对不上首数" };
+    },
+  },
+  {
+    id: "float", g: "C", name: "图形是否落地/出界", file: "_float-check.mjs", args: ["js/poem.js", "js/story.js", "js/rhyme.js"],
+    judge: (t, c) => {
+      const samples = sceneItemCount(c.args);
+      if (samples < 1) return { unknown: samples === -1 ? "目标文件读不到" : "三个文件里一个图形都没扫到，等于没查" };
+      // 认坐标行而不是认措辞：脚本把"没有悬空"改成别的说法也不会误判
+      const bad = t.split("\n").filter((l) => /x-?\d+\s+y-?\d+\s+w\d+/.test(l) && /悬空|超出|裁/.test(l));
+      return bad.length ? { fail: bad.length + " 个图形悬空或出界：" + bad.slice(0, 3).map((l) => l.trim().replace(/\s+/g, " ")).join(" / "), extra: "已扫 " + samples + " 个图形" }
+        : { ok: "无悬空、无出界", extra: "已扫 " + samples + " 个图形" };
+    },
+  },
+  {
+    id: "edge", g: "C", name: "图形左右出画布", local: edgeScan, args: ["js/poem.js", "js/story.js", "js/rhyme.js"],
+    judge: (t) => {
+      if (!/画布尺寸:300x170/.test(t)) return { unknown: t.split("\n")[0] + "（画布尺寸和 _float-check 假设的 300x170 不一致，判据得跟着改）" };
+      const n = num(t, /样本:(\d+)/), bad = num(t, /出界:(\d+)/);
+      if (!n) return { unknown: "一个图形都没解析到，等于没查（格式可能改了）" };
+      if (bad == null) return { unknown: "没打印出界数" };
+      if (!bad) return { ok: "左右都不出界", extra: "已扫 " + n + " 个图形" };
+      return { fail: bad + "/" + n + " 个图形出界：" + t.split("\n").filter((l) => /^\s{2}\S/.test(l)).slice(0, 3).map((l) => l.trim()).join(" / ") };
+    },
+  },
+  {
+    id: "num-say", g: "D", name: "数字念法转换", file: "_num-say.mjs",
+    judge: (t) => {
+      if (/找不到 cnText/.test(t)) return { unknown: "sound.js 结构改了，_num-say 抓不到 cnText，等于没查" };
+      const at = t.split("\n").findIndex((l) => /可疑的「两」/.test(l));
+      return at >= 0 ? { fail: t.split("\n").slice(at, at + 4).join(" | ") }
+        : /「两」/.test(t) ? { ok: "「两」都在量词前" } : { unknown: "没打印结论行" };
+    },
+  },
+  {
+    id: "say-log", g: "D", name: "语音引擎真正收到的句子", file: "_say-log.mjs", ms: 300000,
+    judge: (t) => {
+      const got = num(t, /语音引擎共收到\s*(\d+)\s*句/);
+      if (got == null) return { unknown: "没打印收到句数，探针没跑起来" };
+      if (got < 30) return { unknown: "只收到 " + got + " 句（正常 35 上下），小游戏没走通" };
+      if (/没有阿拉伯数字漏网/.test(t)) return { ok: got + " 句，无数字漏网、无「两」误用" };
+      const leak = t.split("\n").filter((l) => /^\s{2,}\S/.test(l) && /\d/.test(l));
+      return { fail: "引擎收到带阿拉伯数字的句子：" + leak.slice(0, 3).map((l) => l.trim()).join(" / ") };
+    },
+  },
+  {
+    id: "animal", g: "D", name: "动物叫声离线渲染", file: "_animal.mjs", ms: 300000,
+    judge: (t) => {
+      const rows = [...t.matchAll(/(\w+)\s+峰值\s+([\d.]+)\s+RMS\s+[\d.]+\s+实测\s+([\d.]+)s\s*\/\s*上报\s+([\d.]+)s/g)];
+      if (rows.length < 10) return { unknown: "只量到 " + rows.length + " 种（应有 15 种），离线渲染没跑完" };
+      if (/FATAL/.test(t)) return { unknown: "渲染脚本自己报错：" + t.split("\n").filter((l) => /FATAL/.test(l))[0] };
+      const bad = [];
+      if (/←\s*削顶/.test(t)) bad.push("总峰值削顶，手机上会炸耳朵");
+      for (const [, name, , dur, exp] of rows) if (+exp < +dur) bad.push(name + " 上报" + exp + "s<实测" + dur + "s（夸奖会压在叫声上）");
+      return bad.length ? { fail: bad.slice(0, 4).join(" ; ") } : { ok: rows.length + " 种，未削顶，上报时长都够" };
+    },
+  },
+  {
+    id: "animal-live", g: "D", name: "叫完再念夸奖（真链路）", file: "_animal-live.mjs", ms: 300000,
+    judge: (t) => {
+      const call = num(t, /叫\s+\w+\s+@\s*(\d+)/), len = num(t, /这声\s*(\d+)ms/), say = num(t, /念\s+@\s*(\d+)/);
+      if (call == null || len == null || say == null) return { unknown: "时间线不完整：叫@" + call + " 这声" + len + "ms 念@" + say };
+      return say < call + len
+        ? { fail: "念白 @" + say + " 早于叫声结束 @" + (call + len) + "，头几个字会埋在吼声里" }
+        : { ok: "念白比叫声结束晚 " + (say - call - len) + "ms" };
+    },
+  },
+  {
+    id: "story-hl", g: "D", name: "故事念白真链路", file: "_story-hl.mjs", args: ["rabbit"], ms: 300000,
+    judge: (t) => {
+      const rows = [...t.matchAll(/页\s+(\d+)\s+高亮第\s+(\d+)\s+行\s+场景指纹\s+(\d+)/g)];
+      if (rows.length < 3) return { unknown: "只录到 " + rows.length + " 句，念白接力可能断了" };
+      const uniq = (i) => new Set(rows.map((r) => r[i])).size;
+      const stuck = [];
+      if (uniq(1) < 2) stuck.push("页码不动");
+      if (uniq(2) < 2) stuck.push("高亮行不动");
+      if (uniq(3) < 2) stuck.push("场景图不换");
+      return stuck.length ? { fail: stuck.join("、") + "（声音在走、屏幕停着）" } : { ok: rows.length + " 句，页码/高亮/场景三者都在动" };
+    },
+  },
+  {
+    id: "audio-files", g: "E", name: "音频文件对账", file: "_audio-check.mjs", ms: 240000,
+    judge: (t) => {
+      const j = readJson(t);
+      if (!j || !j["缺"]) return { unknown: "没解析到「缺」段" };
+      const miss = ["诗句", "讲解", "故事页", "演唱"].filter((k) => !(k in j["缺"]));
+      if (miss.length) return { unknown: "「缺」段少了：" + miss.join("、") + "（脚本结构变了，判据得跟着改）" };
+      // 规模守恒：把 POEMS/STORIES/RHYMES 剪短就能让多项检查一起变绿，所以条数本身要守
+      const sh = j["规模"];
+      if (!sh) return { unknown: "没有「规模」段，条目数无法核对" };
+      const thin = Object.entries(FLOOR).filter(([k, v]) => (sh[k] ?? 0) < v).map(([k, v]) => k + " " + (sh[k] ?? 0) + "<" + v);
+      if (thin.length) return { fail: "内容规模缩水（删条目不等于修好）：" + thin.join(" / ") };
+      const hard = Object.entries(j["缺"]).filter(([k, v]) => k !== "演唱" && v);
+      if (hard.length) return { fail: "该有音频却缺：" + hard.map(([k, v]) => k + " " + v).join(" / ") };
+      if ((j["报错"] || []).length) return { fail: "读取报错 " + j["报错"].length + " 条" };
+      // 孤儿数不盖章：js/story.js:926 用 's_'+st.id+'_'+n 动态拼键，静态扫不到，会误报
+      return { n: j["缺"]["演唱"] || 0, label: "儿歌缺演唱条数", extra: "规模 " + Object.keys(FLOOR).length + " 项达标；孤儿 " + (j["孤儿数"] || 0) + " 条判据不可信，未纳入盖章" };
+    },
+  },
+];
+
+function saveBase(extra) {
+  const o = { ...base };
+  delete o.flaky;
+  if (extra && Object.keys(extra).length) o.flaky = extra;
+  fs.writeFileSync(BF, JSON.stringify(o, null, 1) + "\n");
+}
+function ratchet(c, n, label) {
+  if (!(c.id in base)) {
+    return { n, label, status: "UNKNOWN", note: label + " " + n + " —— 基线里没有这一项，要放行得由人手工写 n 和 why" };
+  }
+  const b = base[c.id].n;
+  if (n > b) return { n, label, status: "FAIL", note: label + " 现在 " + n + "，基线 " + b + "，多出 " + (n - b) + " → 本轮新增" };
+  if (n < b) return { n, label, status: "PASS", note: label + " 现在 " + n + "，比基线 " + b + " 少了 " + (b - n) + "，可 --bump 收紧" };
+  return { n, label, status: "KNOWN", note: label + " 存量 " + n + "，持平基线（不挡盖章，但没修掉）" };
+}
+
+const argv = process.argv.slice(2);
+const bump = argv.includes("--bump");
+const list = argv.includes("--list");
+const badArg = argv.filter((a) => !a.startsWith("--") && !GROUPS.includes(a));
+if (badArg.length) { console.log("不认识的参数：" + badArg.join(" ") + "（分组只有 " + GROUPS.join(" ") + "）"); process.exit(2); }
+const pick = argv.filter((a) => GROUPS.includes(a));
+const full = !pick.length || pick.length === GROUPS.length;
+const todo = CHECKS.filter((c) => !pick.length || pick.includes(c.g));
+
+if (list) {
+  for (const c of todo) console.log(c.g + "  " + c.id.padEnd(14) + c.name + (c.info ? "（只统计）" : base[c.id] ? "（基线 " + base[c.id].n + "）" : "（无基线）"));
+  process.exit(0);
+}
+
+const head = "项目体检 · " + new Date().toISOString().slice(0, 16).replace("T", " ") + " · " + todo.length + " 项" + (pick.length ? "（分组 " + pick.join("") + "）" : "（全组）");
+console.log(head);
+const results = [];
+const flaky = base.flaky || {};
+let dirty = false;
+
+function verdictOf(c, r) {
+  if (r.code === -2) return { status: "UNKNOWN", note: "超时（>" + Math.round((c.ms || 180000) / 1000) + "s）" };
+  if (r.code !== 0) return { status: "UNKNOWN", note: "脚本自身退出码 " + r.code + "，它没跑完，不算过" };
+  if (!r.text.trim()) return { status: "UNKNOWN", note: "输出为空——脚本崩了和没问题长得一样，不算过" };
+  // 退出码 0 但脚本自己在页面里抛了错（_content-audit 就这样）：它打印的"没问题"不算数
+  if (!c.local) {
+    const threw = r.text.split("\n").find((l) => /^\s*(THROW|Uncaught|FATAL)\b|^\s*(Reference|Type|Syntax)Error:/.test(l));
+    if (threw) return { status: "UNKNOWN", note: "脚本自己抛错，剩下的没查：" + threw.trim().slice(0, 90) };
+  }
+  const j = c.judge(r.text, c);
+  let out;
+  if (j.unknown) out = { status: "UNKNOWN", note: j.unknown };
+  else if (j.fail) out = { status: c.info ? "INFO" : "FAIL", note: j.fail };
+  else if (j.n != null) out = c.info ? { n: j.n, status: "INFO", note: j.label + " " + j.n } : ratchet(c, j.n, j.label);
+  else out = { status: c.info ? "INFO" : "PASS", note: j.ok || "" };
+  if (j.extra) out.note += "（" + j.extra + "）";
+  return out;
+}
+
+function one(c) {
+  if (!c.local) return runScript(c.file, c.args, c.ms);
+  try { return { ...c.local(c), ms: 0 }; } catch (e) { return { text: String(e && e.message), code: -1, ms: 0 }; }
+}
+
+for (const c of todo) {
+  const r = one(c);
+  let out = verdictOf(c, r);
+  if (out.status === "FAIL" && !c.info && !c.local) {
+    const again = verdictOf(c, one(c));
+    if (again.status !== "FAIL") {
+      flaky[c.id] = (flaky[c.id] || 0) + 1;
+      dirty = true;
+      out = { status: flaky[c.id] >= 3 ? "FAIL" : "FLAKY", note: "首跑 FAIL、重跑变 " + again.status + "（累计 " + flaky[c.id] + "/3）｜" + out.note };
+    }
+  } else if (out.status === "PASS" && flaky[c.id]) { delete flaky[c.id]; dirty = true; }
+  results.push({ c, out, raw: r.text, sec: (r.ms / 1000).toFixed(1) });
+  console.log("  " + out.status.padEnd(8) + c.g + "  " + c.name.padEnd(24, " ") + out.note + "  [" + (r.ms / 1000).toFixed(1) + "s]");
+}
+
+const cnt = (s) => results.filter((r) => r.out.status === s).length;
+const blocked = cnt("FAIL") + cnt("UNKNOWN");
+const stamp = !full ? "不盖章" : blocked ? "不合格" : "合格";
+console.log("\n盖章：" + stamp + " —— FAIL " + cnt("FAIL") + " · UNKNOWN " + cnt("UNKNOWN") + " · FLAKY " + cnt("FLAKY") +
+  " · 存量 " + cnt("KNOWN") + " · PASS " + cnt("PASS") + " · 仅统计 " + cnt("INFO"));
+if (!full) console.log("  只跑了分组 " + pick.join("") + "，缺 " + GROUPS.filter((g) => !pick.includes(g)).join("") + " 组；部分结果不能当成合格，全跑请去掉分组参数");
+const cmdOf = (c) => (c.local ? "（盖章机内建扫描 edgeScan，无独立脚本）" : "node tools/" + c.file + (c.args ? " " + c.args.join(" ") : ""));
+if (blocked) for (const r of results) if (r.out.status === "FAIL" || r.out.status === "UNKNOWN") console.log("  → " + r.c.name + "：" + cmdOf(r.c));
+
+fs.writeFileSync(LOG, head + "\n" + results.map((r) => "  " + r.out.status.padEnd(8) + r.c.g + "  " + r.c.name + " " + r.out.note + " [" + r.sec + "s]").join("\n") +
+  "\n\n盖章：" + stamp + "（退出码 " + (!full ? 2 : blocked ? 1 : 0) + "）" +
+  results.filter((r) => r.out.status !== "PASS").map((r) => "\n\n===== " + r.c.name + " · " + cmdOf(r.c) + " 原始输出 =====\n" + r.raw).join("") + "\n");
+console.log("完整日志：" + path.relative(ROOT, LOG));
+
+if (bump) {
+  const changed = [], refused = [];
+  for (const r of results) {
+    if (r.out.n == null) continue;
+    const prev = base[r.c.id];
+    if (!prev) { refused.push(r.c.id + " 基线里没有（新条目要人手写 n 和 why，脚本不代劳）"); continue; }
+    if (r.out.n >= prev.n) { if (r.out.n > prev.n) refused.push(r.c.id + " 想从 " + prev.n + " 放宽到 " + r.out.n + "（放宽等于改考卷，--bump 不做这事）"); continue; }
+    changed.push(r.c.id + ": " + prev.n + " → " + r.out.n);
+    base[r.c.id] = { n: r.out.n, label: prev.label || r.c.name, why: prev.why && !/^TODO/.test(prev.why) ? prev.why : "TODO 写清为什么可以不修", at: new Date().toISOString().slice(0, 10) };
+  }
+  saveBase(flaky);
+  console.log("--bump 收紧 " + (changed.length ? changed.join(" | ") : "无") + (refused.length ? "\n     拒绝 " + refused.join(" | ") : ""));
+} else if (dirty) {
+  saveBase(flaky);
+}
+process.exit(!full ? 2 : blocked ? 1 : 0);

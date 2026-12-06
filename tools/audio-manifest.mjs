@@ -1,7 +1,7 @@
 // 用法：node tools/audio-manifest.mjs —— 扫 index.html，把还没有 mp3 的句子导出成 _manifest.json
 import fs from 'fs';
 import path from 'path';
-import {allJs} from './src.mjs';
+import {allJs, polyText} from './src.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const s = allJs();
@@ -49,5 +49,8 @@ try{
   const seen = new Set(todo.map(x => x.key));
   out = todo.concat(prev.filter(x => !seen.has(x.key) && !fs.existsSync(path.join(ROOT, 'audio', x.key + '.mp3'))));
 }catch(e){}
+// 清单里的文本过一遍纠音表：录出来的音要和 App 里 TTS 退回路念的是同一份，
+// 不然表改了、录音还是老错音，孩子听到的还是那个四声的「数」
+out.forEach(o => { o.text = polyText(o.text); });
 fs.writeFileSync(path.join(ROOT, '_manifest.json'), JSON.stringify(out, null, 1), 'utf8');
 console.log('写到 _manifest.json；本次缺失', todo.length, '条，累计待合成', out.length, '条');

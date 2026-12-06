@@ -9,14 +9,22 @@ function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');
   clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 1800);
 }
-const TITLES = {start:'奇趣乐园',home:'奇趣乐园',animals:'动物乐园',colors:'颜色派对',counting:'数字泡泡',shapes:'形状拼图',pattern:'找规律',compare:'比一比',shadow:'找影子',mix:'看仔细',order:'排排队',listen:'听指令',feed:'喂一喂',puzzle:'拼一拼',music:'音乐琴键',stickers:'我的收集册',memory:'记忆翻牌',story:'故事屋',poem:'诗词堂',rhyme:'儿歌园',hanzi:'汉字岛',shop:'星星小铺',parent:'家长中心'};
+const TITLES = {start:'奇趣乐园',home:'奇趣乐园',animals:'动物乐园',colors:'颜色派对',counting:'数字泡泡',shapes:'形状拼图',pattern:'找规律',compare:'比一比',sort:'分一分',math:'算一算',shadow:'找影子',mix:'看仔细',order:'排排队',listen:'听指令',feed:'喂一喂',puzzle:'拼一拼',music:'音乐琴键',stickers:'我的收集册',memory:'记忆翻牌',story:'故事屋',poem:'诗词堂',rhyme:'儿歌园',hanzi:'汉字岛',shop:'星星小铺',parent:'家长中心'};
 const SCREENS = Array.prototype.slice.call(document.querySelectorAll('.screen'));
 function go(id){
   clearTimers();
+  // 飞行层的东西是贴在 app/body 上的，不属于任何一屏：定时器一掐就没人收，会盖在新页面上。
+  // 拖拽的 ghost 挂在 body 上，重进喂食时只重建 #wrap-feed，碰不到它，漏一次就永久焊在屏幕上
+  document.querySelectorAll('.fly-clone,.feed-ghost,.fly-star').forEach(n=>n.remove());
+  // 这个槽的命是 clearTimers 上面那行掐掉的，所以置空也必须无条件跑：
+  // renderStoryList/renderPoemList 第一句就是同屏 go()，只清定时器不清槽的话，
+  // 残留的旧回调会在下一次休息解锁时替「另一本没读完的书」记账
+  quizPending = null;
   // 换页就是换话题：上一屏没念完的话、正在唱的歌、跟唱的伴奏都当场停掉，
   // 否则回到首页还能听见刚才那道题在讲，孩子以为程序卡住了
   if(current!==id){
     if(current==='rhyme') stopRhyme();   // 先把播放按钮和亮词复原，再统一收声
+    if(current==='music') stopAuto();    // 自动弹那串定时器同样会被下面掐掉，不先停按钮就停在「停止」上
     hush();
     if(current==='story'||current==='poem'||current==='rhyme'){
       Story.seq++; Story.playing=false;
@@ -24,16 +32,32 @@ function go(id){
       Rhyme.playing=false;
       paintStoryBtn(); paintPoemBtn();
     }
+    // 「变一变」那串演变动画也全靠定时器，中途离开就没人把 playing 放回 false，
+    // 按钮会一直按不动，直到回列表重进这一篇才活
+    if(current==='hanzi') Hanzi.playing=false;
   }
   current = id;
   app.dataset.screen = id;
   SCREENS.forEach(s=>s.classList.toggle('active', s.dataset.screen===id));
   $('#topTitle').textContent = TITLES[id]||'';
   $('#backBtn').style.visibility = (id==='home'||id==='start') ? 'hidden' : 'visible';
-  if(id==='home'){ renderHomeTime(); renderHomeChips(); }
+  // 回首页必须整块重建卡片：贴纸数、已学角标、小铺余额、今日推荐权重都在里面，
+  // 只刷时间和芯片会让首页永远停在开机那一刻的快照
+  if(id==='home'){ renderHome(); renderHomeTime(); }
   if(id==='parent'){ renderParent(); }
   if(id==='stickers'){ renderStickers(); }
   if(id==='shop'){ renderShop(); }
+  // 弹完整首曲子的奖励是「已经做到的事」，不该因为孩子在旁白念完前跳走就吞掉；
+  // 放在新屏站稳之后补发，否则庆祝面板会盖在一次换屏中间
+  if(musicPending){
+    const f=musicPending; musicPending=null; f();
+    // 但补发就落在上面那几行渲染之后了：首页的「今日目标 x/3」、家长中心的完成数
+    // 全是发奖前的旧账，孩子明明拿到第三颗星，屏幕上还写着 2。刚落地这屏重画一次
+    if(id==='home'){ renderHome(); renderHomeTime(); }
+    else if(id==='parent'){ renderParent(); }
+    else if(id==='stickers'){ renderStickers(); }
+    else if(id==='shop'){ renderShop(); }
+  }
 }
 function updateStars(bump){
   $('#starCount').textContent = S.stars;

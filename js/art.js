@@ -129,7 +129,10 @@ const ART = {
     '<ellipse cx="48" cy="34" rx="8" ry="13" fill="#fff" opacity=".45" transform="rotate(-18 48 34)"/>'
   );},
   shape(type,color,dashed){
-    const fill = dashed ? 'rgba(74,59,50,.08)' : color;
+    // sceneSVG 的 k 只能无参调用（artInner 不传参），一旦漏了参数就是画一张「尺寸正确、
+    // 内容全空」的图：孩子看到的是两块动物中间一片空白，题也答不了。兜底成实心圆
+    if(!type) type = 'circle';
+    const fill = dashed ? 'rgba(74,59,50,.08)' : (color||'#FF6B6B');
     const stroke = dashed ? 'stroke="'+INK+'" stroke-width="4" stroke-dasharray="9 8" opacity=".55" stroke-linejoin="round"' : ST;
     let body='';
     if(type==='circle') body='<circle cx="60" cy="60" r="40" fill="'+fill+'" '+stroke+'/>';
@@ -141,6 +144,52 @@ const ART = {
   },
   star(color){ return ART.shape('star', color||'#FFC53D'); },
   heart(){ return ART.shape('heart','#FF70A6'); },
+  // 皮球：离地一点、底下带影子，故事里它一直在弹，贴死地面反而不像
+  ball(color='#FF6B6B'){ return svgWrap(
+    '<ellipse cx="60" cy="112" rx="26" ry="6" fill="'+INK+'" opacity=".16"/>'+
+    '<circle cx="60" cy="58" r="38" fill="'+color+'" '+ST+'/>'+
+    '<path d="M26 44 Q60 58 94 44 M26 72 Q60 58 94 72" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".8"/>'+
+    '<ellipse cx="46" cy="42" rx="8" ry="10" fill="#fff" opacity=".45" transform="rotate(-20 46 42)"/>'
+  );},
+  // 小夜灯：一盏压得很低的小灯，外面套一圈橘色光晕；灯座画到格子最底，摆在地上才不虚
+  lamp(){ return svgWrap(
+    '<circle cx="60" cy="76" r="42" fill="#FFC53D" opacity=".22"/>'+
+    '<circle cx="60" cy="82" r="32" fill="#FFB703" opacity=".3"/>'+
+    '<path d="M32 96 Q32 56 60 56 Q88 56 88 96 Z" fill="#FFF3D6" '+ST+'/>'+
+    '<path d="M46 92 Q46 68 60 68 Q74 68 74 92 Z" fill="#FFC53D" opacity=".85"/>'+
+    '<rect x="26" y="94" width="68" height="12" rx="6" fill="#9B5DE5" '+ST+' stroke-width="4"/>'+
+    '<rect x="24" y="104" width="72" height="14" rx="6" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<circle cx="80" cy="100" r="4" fill="#FF6B6B"/>'
+  );},
+  // 分成三份：三牙切好的桃子并排摆着，顶上带一片叶子保住「桃子」的身份。
+  // 画成一整个桃子看不出「分」，画成花瓣样孩子就不认得了，所以每牙都是平底+圆底
+  share(){
+    // 整组往下挪：场景里摆位按「盒子底边贴地面」算，墨迹只画到 92/120 的话，
+    // 图形会悬在地面上方一截，而落地自检量的是盒子不是墨迹，报不出来
+    const seg = (cx,fill) => '<path d="M'+(cx-14)+' 62 L'+(cx+14)+' 62 A14 40 0 0 1 '+(cx-14)+' 62 Z" fill="'+fill+'" '+ST+' stroke-width="4"/>'+
+      '<path d="M'+(cx-8)+' 68 L'+(cx+8)+' 68 A8 28 0 0 1 '+(cx-8)+' 68 Z" fill="#FFF3D6" opacity=".55"/>';
+    return svgWrap(
+      seg(26,'#FF9FB2')+seg(60,'#FFB3C6')+seg(94,'#FF9FB2')+
+      '<path d="M60 62 Q57 49 67 44 Q72 56 63 62 Z" fill="#6BCB3D" '+ST+' stroke-width="4"/>'+
+      '<path d="M14 110 H106" stroke="'+INK+'" stroke-width="4" stroke-linecap="round" opacity=".3"/>'
+    );
+  },
+  // 水龙头：off 的时候滴水都没有，配「先关掉」那道题；场景里用得上开着的样子。
+  // 原来画的是横一根竖一根两根管子加一个红点，孩子认不出是龙头，改成贴墙的金属管+顶上红色把手+朝下的出水口
+  tap(off){
+    const pipe = '<path d="M26 42 H74 V66" fill="none" stroke="'+INK+'" stroke-width="22" stroke-linecap="round"/>'+
+                 '<path d="M26 42 H74 V66" fill="none" stroke="#C6D3E3" stroke-width="14" stroke-linecap="round"/>';
+    return svgWrap(
+      '<rect x="12" y="26" width="16" height="32" rx="6" fill="#9FB2C6" '+ST+' stroke-width="4"/>'+
+      pipe+
+      '<path d="M52 40 V24" stroke="'+INK+'" stroke-width="9" stroke-linecap="round"/>'+
+      '<rect x="36" y="12" width="32" height="14" rx="7" fill="#FF6B6B" '+ST+' stroke-width="4"/>'+
+      '<rect x="65" y="62" width="18" height="12" rx="4" fill="#9FB2C6" '+ST+' stroke-width="4"/>'+
+      (off ? '<ellipse cx="46" cy="112" rx="30" ry="5" fill="'+INK+'" opacity=".12"/>' :
+        '<path d="M74 76 Q74 94 74 104" stroke="#4CC9F0" stroke-width="9" stroke-linecap="round" fill="none"/>'+
+        '<ellipse cx="74" cy="110" rx="26" ry="8" fill="#4CC9F0" opacity=".6"/>'+
+        '<circle cx="104" cy="102" r="4.5" fill="#4CC9F0"/>')
+    );},
   rainbow(){ return svgWrap(
     '<path d="M12 92 A48 48 0 0 1 108 92" fill="none" stroke="#FF6B6B" stroke-width="10" stroke-linecap="round"/>'+
     '<path d="M24 92 A36 36 0 0 1 96 92" fill="none" stroke="#FF9F1C" stroke-width="10" stroke-linecap="round"/>'+
@@ -173,7 +222,16 @@ const ART = {
     '<circle cx="50" cy="56" r="3.5" fill="'+INK+'"/><circle cx="70" cy="56" r="3.5" fill="'+INK+'"/>'+
     '<path d="M52 66 Q60 73 68 66" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'
   );},
-  cloud(){ return svgWrap('<ellipse cx="42" cy="40" rx="26" ry="18" fill="#fff"/><ellipse cx="70" cy="34" rx="22" ry="16" fill="#fff"/><ellipse cx="88" cy="44" rx="18" ry="12" fill="#fff"/><rect x="30" y="38" width="70" height="18" rx="9" fill="#fff"/>','0 0 120 64');},
+  // 云原来只有白色填充、没有描边：在蓝天里没问题，被拿去当答题选项就成了一块看不见的空白
+  // （奶油底色和白色几乎同亮度）。补一圈淡蓝描边，两种底色都看得见。
+  // 描边要画两遍：先带边画一遍，再用无边的白填充盖一遍，不然几个椭圆互相压着的内线会露出来
+  cloud(){
+    const shapes = ['<ellipse cx="42" cy="40" rx="26" ry="18"/>','<ellipse cx="70" cy="34" rx="22" ry="16"/>',
+                    '<ellipse cx="88" cy="44" rx="18" ry="12"/>','<rect x="30" y="38" width="70" height="18" rx="9"/>'];
+    const edge = 'stroke="#5C87B5" stroke-width="5" ', fill = 'stroke="none" ';
+    return svgWrap(shapes.map(s=>s.replace('/>', ' fill="#EAF4FF" '+edge+'/>')).join('')+
+                   shapes.map(s=>s.replace('/>', ' fill="#EAF4FF" '+fill+'/>')).join(''),'0 0 120 64');
+  },
   moon(){ return svgWrap('<path d="M78 12 A46 46 0 1 0 78 108 A38 38 0 1 1 78 12 Z" fill="#FFE9A8" stroke="#D99E1B" stroke-width="4"/><circle cx="52" cy="46" r="6" fill="#D99E1B" opacity=".35"/><circle cx="44" cy="72" r="8" fill="#D99E1B" opacity=".3"/><circle cx="62" cy="88" r="4" fill="#D99E1B" opacity=".3"/>');},
   hills(){ return '<svg viewBox="0 0 800 200" preserveAspectRatio="none" style="width:100%;height:100%"><path d="M0 90 Q200 20 420 80 Q620 130 800 60 L800 200 L0 200 Z" fill="#8FD45F"/><path d="M0 140 Q240 80 500 130 Q680 165 800 120 L800 200 L0 200 Z" fill="#6BCB3D"/><circle cx="120" cy="150" r="7" fill="#FF70A6"/><circle cx="160" cy="165" r="6" fill="#FFC53D"/><circle cx="640" cy="150" r="7" fill="#FF9F1C"/><circle cx="690" cy="168" r="6" fill="#FF70A6"/></svg>'; }
 };
@@ -290,7 +348,7 @@ Object.assign(ART, {
     '<path d="M66 96 L62 110 M78 94 L76 108 M90 88 L90 102" stroke="#FF7B54" stroke-width="5" stroke-linecap="round"/>'+
     '<circle cx="100" cy="82" r="15" fill="#FF9F6B" '+ST+' stroke-width="4"/>'+
     '<path d="M110 72 Q120 58 116 44" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+
-    '<path d="M113 80 Q126 72 126 58" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+
+    '<path d="M112 80 Q120 71 118 57" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+
     '<circle cx="104" cy="77" r="3.4" fill="'+INK+'"/><circle cx="105" cy="75.5" r="1.2" fill="#fff"/>'
   );},
   worm(){ return svgWrap(
@@ -426,7 +484,7 @@ Object.assign(ART, {
     '<path d="M60 20 V76" stroke="#8FD3FF" stroke-width="4" stroke-linecap="round"/>'+
     '<rect x="32" y="76" width="56" height="13" rx="6" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
     '<rect x="50" y="89" width="20" height="20" rx="6" fill="#B07B4F" '+ST+' stroke-width="4"/>'+
-    '<circle cx="60" cy="113" r="7" fill="#FF9F1C" '+ST+' stroke-width="4"/>'+
+    '<circle cx="60" cy="110" r="7" fill="#FF9F1C" '+ST+' stroke-width="4"/>'+
     '<path d="M36 84 Q22 96 26 112 M36 84 Q16 92 14 106" fill="none" stroke="#FF6B6B" stroke-width="4" stroke-linecap="round"/>'
   );},
   snow(){ return svgWrap(   // 积雪：厚厚一道雪堆，上面飘着三片雪花
@@ -526,7 +584,7 @@ Object.assign(ART, {
     '<path d="M8 106 H112" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'
   );},
   orchid(){ return svgWrap(   // 兰花：细长叶子从根上一把散开，一支花箭弯出去开两三朵
-    [14,32,50,70,88,106].map((x,i)=>'<path d="M'+(58+(x-58)*.18).toFixed(1)+' 110 Q'+(x*.72+16).toFixed(1)+' 74 '+(x+(i%2?14:-14))+' 30" fill="none" stroke="#4E9C28" stroke-width="7" stroke-linecap="round"/>').join('')+
+    [18,32,50,70,88,102].map((x,i)=>'<path d="M'+(58+(x-58)*.18).toFixed(1)+' 110 Q'+(x*.72+16).toFixed(1)+' 74 '+(x+(i%2?14:-14))+' 30" fill="none" stroke="#4E9C28" stroke-width="7" stroke-linecap="round"/>').join('')+
     '<path d="M64 100 Q80 66 98 46" fill="none" stroke="#6B8E3A" stroke-width="5" stroke-linecap="round"/>'+
     '<path d="M98 46 L92 30 M98 46 L110 34 M98 46 L104 56" stroke="#4E9C28" stroke-width="4" stroke-linecap="round"/>'+
     petalRing(96,44,9,'#E8F5D8','#FF9F1C')+
@@ -561,6 +619,82 @@ Object.assign(ART, {
     '<circle cx="98" cy="32" r="2.6" fill="'+INK+'"/><circle cx="84" cy="30" r="3.6" fill="'+INK+'"/>'+
     '<path d="M70 14 L62 20" stroke="#EFC79A" stroke-width="5" stroke-linecap="round"/>'+
     '<circle cx="42" cy="62" r="4" fill="#FFF8F0" opacity=".8"/><circle cx="58" cy="72" r="3.4" fill="#FFF8F0" opacity=".8"/>'
+  );},
+  elephant(){ return svgWrap(   // 大象：长鼻子往下卷，两只大耳朵，牙是白的
+    '<path d="M22 58 Q10 64 12 76" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M32 86 L30 112 M48 90 L47 112 M68 88 L70 112 M84 82 L88 106" stroke="'+INK+'" stroke-width="14" stroke-linecap="round"/>'+
+    '<path d="M32 86 L30 112 M48 90 L47 112 M68 88 L70 112 M84 82 L88 106" stroke="#B9C4CE" stroke-width="8" stroke-linecap="round"/>'+
+    '<ellipse cx="54" cy="66" rx="36" ry="25" fill="#B9C4CE" '+ST+'/>'+
+    '<circle cx="88" cy="56" r="23" fill="#B9C4CE" '+ST+'/>'+
+    '<path d="M80 34 Q60 30 58 50 Q58 68 78 62 Z" fill="#9AA8B4" '+ST+' stroke-width="4"/>'+
+    '<path d="M98 72 Q108 88 100 100 Q94 110 82 106" fill="none" stroke="'+INK+'" stroke-width="16" stroke-linecap="round"/>'+
+    '<path d="M98 72 Q108 88 100 100 Q94 110 82 106" fill="none" stroke="#B9C4CE" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M90 78 Q98 86 104 82" fill="none" stroke="#FFF8F0" stroke-width="6" stroke-linecap="round"/>'+
+    '<circle cx="92" cy="50" r="3.4" fill="'+INK+'"/>'
+  );},
+  // 下面三个是汉字岛第三批要用的实物：鼎、弓、羽毛，都是「画得出实物、甲骨文也真这么画」的
+  ding(){ return svgWrap(   // 鼎：两只立耳、方口、圆肚子、三条腿，耳和腿都贴着盒底不浮着
+    '<path d="M36 34 V22 Q44 14 52 22 V34" fill="none" stroke="'+INK+'" stroke-width="6" stroke-linecap="round"/>'+
+    '<path d="M68 34 V22 Q76 14 84 22 V34" fill="none" stroke="'+INK+'" stroke-width="6" stroke-linecap="round"/>'+
+    '<rect x="22" y="32" width="76" height="13" rx="6" fill="#9AA8B4" '+ST+' stroke-width="4"/>'+
+    '<path d="M28 45 Q28 90 60 90 Q92 90 92 45 Z" fill="#B8C4CE" '+ST+'/>'+
+    '<path d="M32 58 Q60 68 88 58" fill="none" stroke="#6E5238" stroke-width="4" stroke-linecap="round"/>'+
+    '<circle cx="44" cy="70" r="3.4" fill="#6E5238"/><circle cx="76" cy="70" r="3.4" fill="#6E5238"/>'+
+    '<path d="M36 88 L30 110 M60 90 L60 112 M84 88 L90 110" stroke="'+INK+'" stroke-width="13" stroke-linecap="round"/>'+
+    '<path d="M36 88 L30 110 M60 90 L60 112 M84 88 L90 110" stroke="#8A9BAE" stroke-width="7" stroke-linecap="round"/>'
+  );},
+  bow(){ return svgWrap(   // 弓：一张弯弓配一根弦，箭搭在上面、箭头朝右
+    '<path d="M42 10 Q112 60 42 110" fill="none" stroke="'+INK+'" stroke-width="15" stroke-linecap="round"/>'+
+    '<path d="M42 10 Q112 60 42 110" fill="none" stroke="#B07B4F" stroke-width="9" stroke-linecap="round"/>'+
+    '<path d="M42 13 V107" fill="none" stroke="#FFF8F0" stroke-width="3.5"/>'+
+    '<circle cx="42" cy="12" r="5" fill="#8A5A33" '+ST+' stroke-width="3"/>'+
+    '<circle cx="42" cy="108" r="5" fill="#8A5A33" '+ST+' stroke-width="3"/>'+
+    '<path d="M22 60 H82" stroke="#8A5A33" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M82 51 L99 60 L82 69 Z" fill="#9AA8B4" '+ST+' stroke-width="3"/>'+
+    '<path d="M22 54 L13 47 M22 66 L13 73" stroke="#FF6B6B" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  feather(){   // 羽毛：一根画在左半边再镜像成一对，两半各占一边才像「羽」字的左右
+    const f =
+      '<path d="M32 18 Q56 34 52 60 Q48 88 28 106" fill="none" stroke="#8FD3FF" stroke-width="16" stroke-linecap="round" opacity=".55"/>'+
+      '<path d="M32 18 Q54 32 51 58 Q48 84 28 104" fill="none" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'+
+      '<path d="M34 34 L50 30 M35 50 L52 48 M36 66 L50 66 M33 82 L45 84" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>';
+    return svgWrap('<g>'+f+'</g><g transform="translate(120,0) scale(-1,1)">'+f+'</g>');
+  },
+  ge(){ return svgWrap(   // 戈：青铜「横刃 + 长柄」的兵器，跟 sword（剑）不是一样东西
+    '<path d="M56 10 V110" stroke="'+INK+'" stroke-width="17" stroke-linecap="round"/>'+
+    '<path d="M56 10 V110" stroke="#B07B4F" stroke-width="11" stroke-linecap="round"/>'+
+    '<path d="M52 20 H94" stroke="'+INK+'" stroke-width="15" stroke-linecap="round"/>'+
+    '<path d="M52 20 H94" stroke="#9AA8B4" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M88 12 L108 20 L88 29 Z" fill="#C8D3DD" '+ST+' stroke-width="3.5"/>'+
+    '<path d="M50 34 L64 34 L60 46 L54 46 Z" fill="#9AA8B4" '+ST+' stroke-width="3"/>'+
+    '<path d="M56 96 L47 112 M56 96 L65 112" stroke="#8A5A33" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  shell(){ return svgWrap(   // 贝：甲骨文「贝」就是照着海贝画的——两头尖、中间一条缝、缝两边带齿
+    '<path d="M60 18 Q36 28 34 60 Q32 90 46 104 Q60 110 74 104 Q88 90 86 60 Q84 28 60 18 Z" fill="#FFF3D9" '+ST+'/>'+
+    '<path d="M60 26 V98" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/>'+
+    '<path d="M47 40 L57 44 M73 40 L63 44 M45 58 L57 62 M75 58 L63 62 M47 76 L57 79 M73 76 L63 79" stroke="#B07B4F" stroke-width="4" stroke-linecap="round" fill="none"/>'+
+    '<path d="M53 19 L48 10 M67 19 L72 10 M53 101 L48 110 M67 101 L72 110" stroke="'+INK+'" stroke-width="5" stroke-linecap="round" fill="none"/>'
+  );},
+  cart(){ return svgWrap(   // 车：两个带辐的轮 + 中间一个车厢，跟甲骨文「车」同一副架子
+    '<path d="M60 30 V14 M44 14 H76" stroke="'+INK+'" stroke-width="13" stroke-linecap="round" fill="none"/>'+
+    '<path d="M60 30 V14 M44 14 H76" stroke="#B07B4F" stroke-width="8" stroke-linecap="round" fill="none"/>'+
+    '<rect x="32" y="32" width="56" height="36" rx="9" fill="#EFC79A" '+ST+'/>'+
+    '<path d="M32 46 H88" stroke="#B07B4F" stroke-width="4" stroke-linecap="round"/>'+
+    '<circle cx="30" cy="84" r="19" fill="#FFF3D9" '+ST+'/><circle cx="90" cy="84" r="19" fill="#FFF3D9" '+ST+'/>'+
+    '<path d="M30 65 V103 M11 84 H49 M90 65 V103 M71 84 H109" stroke="#8A5A33" stroke-width="4" stroke-linecap="round" fill="none"/>'+
+    '<circle cx="30" cy="84" r="4" fill="#8A5A33"/><circle cx="90" cy="84" r="4" fill="#8A5A33"/>'
+  );},
+  baby(){ return svgWrap(   // 子：甲骨文像个大脑袋、两只手伸出来、身子裹在襁褓里的宝宝
+    '<path d="M40 62 Q60 54 80 62 L74 100 Q60 108 46 100 Z" fill="#DFF6FF" '+ST+'/>'+
+    '<path d="M46 70 Q28 66 22 54" stroke="'+INK+'" stroke-width="17" stroke-linecap="round" fill="none"/>'+
+    '<path d="M46 70 Q28 66 22 54" stroke="#FFD9B3" stroke-width="11" stroke-linecap="round" fill="none"/>'+
+    '<path d="M74 70 Q92 66 98 54" stroke="'+INK+'" stroke-width="17" stroke-linecap="round" fill="none"/>'+
+    '<path d="M74 70 Q92 66 98 54" stroke="#FFD9B3" stroke-width="11" stroke-linecap="round" fill="none"/>'+
+    '<circle cx="60" cy="36" r="23" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M56 14 Q60 7 66 13" stroke="'+INK+'" stroke-width="4" stroke-linecap="round" fill="none"/>'+
+    '<circle cx="52" cy="34" r="3.2" fill="'+INK+'"/><circle cx="68" cy="34" r="3.2" fill="'+INK+'"/>'+
+    '<path d="M52 43 Q60 50 68 43" stroke="'+INK+'" stroke-width="4" stroke-linecap="round" fill="none"/>'+
+    '<path d="M48 78 H72" stroke="#4CC9F0" stroke-width="5" stroke-linecap="round"/>'
   );}
 });
 
@@ -703,7 +837,65 @@ const GLYPHS = {
   '牛': gp('M30 32 Q24 48 32 62',4)+gp('M90 32 Q96 48 88 62',4)+gp('M22 54 H98',4)+gp('M40 82 H80',4)+gp('M60 18 V104'),
   '虫': gc(60,24,12,5)+gp('M52 14 L42 4',4)+gp('M68 14 L78 4',4)+gr(42,38,36,46,10)+gp('M60 32 V96',4)+gp('M36 104 L58 94',4),
   '兔': gp('M44 30 Q38 12 46 6',4)+gp('M72 30 Q80 12 72 6',4)+gp('M40 32 L30 44',4)+gr(40,42,38,28,9)+gp('M52 70 C46 90 36 100 26 104')+gp('M70 70 C78 88 86 98 96 100')+gd(84,66,4.5),
-  '果': gr(38,14,44,40,10)+gp('M60 14 V54',4)+gp('M38 34 H82',4)+gp('M60 54 V106')+gp('M60 70 Q44 90 26 100',5)+gp('M60 70 Q76 90 94 100',5)
+  '果': gr(38,14,44,40,10)+gp('M60 14 V54',4)+gp('M38 34 H82',4)+gp('M60 54 V106')+gp('M60 70 Q44 90 26 100',5)+gp('M60 70 Q76 90 94 100',5),
+  // 下面 7 个是第二批：先挑甲骨文本来就画得成、又能跟今字对上骨架的（鹿角/燕尾/龟壳/鼠牙/虎口/象鼻）
+  '马': gp('M34 12 L30 22 M48 10 L45 21 M62 11 L61 21',3.5)+gp('M28 22 H86 Q94 24 90 34',5)+gd(78,34,4)+
+        gp('M86 36 Q82 56 62 60 Q42 64 40 84',5)+gp('M56 66 L52 92 M74 62 L78 88',4)+
+        gp('M22 96 H96',5)+gp('M92 74 Q106 84 100 98',4),
+  '鹿': gp('M46 30 Q38 18 28 14 M38 22 L28 26',4)+gp('M74 30 Q82 18 92 14 M82 22 L92 26',4)+
+        gp('M22 42 H98',5)+gp('M30 42 L22 74',4)+gr(42,50,38,28,9)+gp('M46 64 H76',4)+
+        gp('M48 78 L44 104',4)+gp('M72 78 L78 104',4)+gp('M86 84 Q96 98 84 106',4),
+  '燕': gp('M42 12 V32 M60 10 V34 M78 12 V32',4)+gp('M34 22 H86',4)+gr(46,38,28,20,8)+
+        gp('M40 60 Q24 70 18 88',5)+gp('M80 60 Q96 70 102 88',5)+
+        gp('M52 58 L46 84',4)+gp('M68 58 L74 84',4)+gd(42,98,4)+gd(56,104,4)+gd(70,102,4)+gd(84,96,4),
+  '龟': gc(60,16,8,4)+gp('M60 24 V36',4)+gr(34,38,52,40,12)+gp('M60 38 V78 M34 58 H86',4)+
+        gp('M36 44 L20 32',4)+gp('M84 44 L100 32',4)+gp('M36 72 L20 86',4)+gp('M84 72 L100 86',4)+
+        gp('M60 78 V100 Q60 108 50 106',4),
+  '鼠': gc(36,30,12,4)+gd(40,27,3.5)+gp('M28 40 L25 56 M38 42 L37 58',4)+
+        gr(52,24,46,36,14)+gp('M62 60 L58 78 M82 60 L86 78',4)+
+        gp('M98 40 Q112 54 98 70 Q84 84 62 88',5)+gp('M50 88 Q54 104 78 100',4)+gd(40,100,4)+gd(64,108,4),
+  '虎': gp('M20 14 H94',4)+gp('M30 14 L22 34',4)+gr(34,24,52,26,10)+gp('M40 44 H80',4)+
+        gp('M46 44 L44 54 M66 44 L68 54',3.5)+
+        gp('M38 62 Q60 72 84 62',5)+gp('M50 60 L46 74 M66 64 L64 78 M80 60 L82 74',3.5)+
+        gp('M44 74 L38 100',4)+gp('M78 72 L84 96',4)+gp('M88 66 Q106 76 98 96',4)+gp('M28 100 H52',4),
+  '象': gp('M34 12 L24 26',4)+gp('M30 22 H76',4)+gp('M46 28 Q28 44 34 62 Q38 76 30 88',5)+gd(54,36,3.5)+
+        gr(48,30,40,34,12)+gp('M54 46 H82',4)+gp('M48 64 L44 92 M74 64 L78 92',4)+
+        gp('M88 56 Q104 66 98 82',4)+gp('M36 96 H60',4)+gp('M64 96 L92 100',4),
+  // 第三批 6 个：犬豕戈是「家里画得出实物」的，鼎弓羽跟新画的实物同一副架子
+  '犬': gp('M24 42 H92',5)+gp('M62 16 L36 100',5)+gp('M62 16 L88 98',5)+
+        gp('M78 20 L92 10',4)+gp('M52 10 L46 2 M68 10 L74 2',3.5)+gd(60,16,4)+
+        gp('M40 62 L26 68 M76 64 L90 70',3.5),
+  '豕': gp('M24 32 H86',5)+gp('M56 12 L40 92',5)+gp('M70 26 Q90 52 80 84 Q76 100 62 104',5)+
+        gp('M38 46 L22 52 M40 68 L24 78',4)+gp('M74 46 L92 50 M72 70 L92 78',4)+
+        gp('M30 14 L24 4 M44 12 L48 2',3.5)+gd(34,18,3.5),
+  '戈': gp('M26 36 H88',5)+gp('M72 20 Q92 48 84 80 Q80 100 64 106',5)+
+        gp('M60 36 L36 18',5)+gp('M52 42 L38 54 M46 56 L34 66',4)+gd(80,30,4),
+  '鼎': gp('M38 14 V30 M74 14 V30 M30 30 H82',4)+gr(34,32,46,36,6)+
+        gp('M44 40 V60 M60 40 V60 M72 40 V60',3)+
+        gp('M40 70 L34 102 M60 70 V104 M78 70 L84 102',5),
+  '弓': gp('M38 14 Q78 30 74 56 Q70 80 36 104',5)+gp('M38 16 L38 102',3.5)+
+        gp('M30 14 H48 M30 104 H48',4)+gp('M64 40 L82 36 M62 74 L82 78',3.5),
+  '羽': gp('M20 22 Q44 30 42 52 Q40 76 20 100',5)+gp('M26 40 L44 38 M26 62 L42 64',3.5)+
+        gp('M66 22 Q90 30 88 52 Q86 76 66 100',5)+gp('M72 40 L90 38 M72 62 L88 64',3.5),
+  // 第四批：贝车是「照着物件描」的，林是两个木并排，齿止在上口在下，子是个挥手的宝宝
+  '贝': gp('M60 14 Q36 26 34 58 Q32 88 46 104 Q60 110 74 104 Q88 88 86 58 Q84 26 60 14',5)+
+        gp('M60 22 V98',4)+
+        gp('M47 38 L57 42 M73 38 L63 42 M45 58 L57 62 M75 58 L63 62 M47 78 L57 81 M73 78 L63 81',3.5)+
+        gp('M53 15 L47 6 M67 15 L73 6 M53 103 L48 112 M67 103 L72 112',3.5),
+  '车': gc(28,80,17,5)+gc(92,80,17,5)+
+        gp('M28 63 V97 M11 80 H45 M92 63 V97 M75 80 H109',3)+
+        gr(42,40,36,32,8)+gp('M42 56 H78',4)+
+        gp('M60 40 V16 M44 16 H76',5),
+  // 甲骨文「虹」是两条并排拱起身子的虫，各有一个圆脑袋一条分叉的尾巴
+  '虹': gp('M24 104 Q20 62 36 44 Q46 34 50 20',5)+gd(51,17,4.5)+gp('M24 104 L17 111 M24 104 L32 110',3.5)+
+        gp('M96 20 Q100 62 84 80 Q74 90 70 104',5)+gd(95,17,4.5)+gp('M70 104 L63 111 M70 104 L78 110',3.5),
+  '林': gp('M32 20 V102',5)+gp('M12 46 H52',4)+gp('M32 62 Q20 82 10 96',4)+gp('M32 62 Q44 82 54 96',4)+
+        gp('M88 20 V102',5)+gp('M68 46 H108',4)+gp('M88 62 Q76 82 66 96',4)+gp('M88 62 Q100 82 110 96',4),
+  '齿': gp('M60 12 V50',4)+gp('M42 16 V50',4)+gp('M78 16 V50',4)+gp('M34 50 H86',4)+
+        gp('M32 60 V94 Q32 106 44 106 H76 Q88 106 88 94 V60',5)+gd(48,80,4.5)+gd(72,80,4.5),
+  '子': gc(60,26,15,5)+gp('M30 52 H90',5)+gp('M30 52 L24 44 M90 52 L96 44',4)+
+        gp('M60 41 V86',5)+gp('M60 66 Q46 84 36 104',4)+gp('M60 66 Q74 84 84 104',4)+
+        gp('M44 96 H76',4)
 };
 Object.assign(ART, {
   mountain(){ return svgWrap(
@@ -894,6 +1086,14 @@ Object.assign(ART, {
     '<rect x="40" y="10" width="40" height="10" rx="5" fill="#B8D4E8" '+ST+' stroke-width="4"/>'+
     '<path d="M38 56 Q34 68 38 80" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" opacity=".7"/>'
   );},
+  // 分一分的筐：底画到 112 贴住盒底，不然浮在格子上半截，_float-check 只看盒子看不出这种空
+  basket(color='#E8A87C'){ return svgWrap(
+    '<path d="M20 52 Q60 42 100 52 L90 104 Q60 114 30 104 Z" fill="'+color+'" '+ST+'/>'+
+    '<ellipse cx="60" cy="52" rx="40" ry="12" fill="#F3D9B8" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="60" cy="52" rx="29" ry="7" fill="#B07B4F" stroke="none"/>'+
+    '<path d="M27 74 Q60 84 93 74 M29 90 Q60 100 91 90" fill="none" stroke="#B07B4F" stroke-width="4.5" stroke-linecap="round"/>'+
+    '<path d="M44 62 L42 106 M60 64 L60 112 M76 62 L78 106" fill="none" stroke="#B07B4F" stroke-width="3.5" stroke-linecap="round" opacity=".65"/>'
+  );},
   stones(){ return svgWrap(
     '<circle cx="36" cy="84" r="15" fill="#9AA5B1" '+ST+'/>'+
     '<circle cx="70" cy="92" r="12" fill="#B4BECA" '+ST+'/>'+
@@ -963,7 +1163,8 @@ Object.assign(ART, {
     '<circle cx="32" cy="70" r="13" fill="#6B4A2F" '+ST+' stroke-width="4"/>'+
     '<circle cx="54" cy="66" r="10" fill="#7C5638" '+ST+' stroke-width="4"/>'+
     '<ellipse cx="80" cy="62" rx="19" ry="15" fill="#6B4A2F" '+ST+' stroke-width="4"/>'+
-    '<path d="M38 42 L28 26 M38 42 L50 28" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M27 58 L19 41 M37 58 L44 39" stroke="'+INK+'" stroke-width="4" stroke-linecap="round"/>'+
+    '<circle cx="19" cy="41" r="3" fill="'+INK+'"/><circle cx="44" cy="39" r="3" fill="'+INK+'"/>'+
     '<path d="M48 76 L34 98 M56 76 L56 100 M68 74 L82 96" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'+
     '<circle cx="27" cy="66" r="2.5" fill="#fff"/>'
   );},
@@ -994,6 +1195,9 @@ Object.assign(ART, {
     '<circle cx="40" cy="44" r="5" fill="#fff" opacity=".85"/><circle cx="80" cy="44" r="5" fill="#fff" opacity=".85"/>'
   );},
   char(ch, color){
+    // 和 shape() 同型的地雷：sceneSVG 走 artInner 是无参调用，漏了参数就在色块上写一个
+    // 字面 "undefined"，孩子看到的是什么也说不清。兜底一个字，和 glyph() 一个规矩
+    if(!ch) ch = '日';
     return svgWrap('<rect x="10" y="10" width="100" height="100" rx="26" fill="'+(color||'#FFC53D')+'" '+ST+' stroke-width="4"/>'+
       '<text x="60" y="84" text-anchor="middle" font-size="64" font-weight="900" fill="'+INK+'">'+ch+'</text>');
   },

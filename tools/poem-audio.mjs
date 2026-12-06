@@ -2,7 +2,7 @@
 // 三类：p_<id>_0 报「题目+朝代作者」、p_<id>_<n> 词的正文、x_<id> 讲解（背景+释义）
 import fs from 'fs';
 import path from 'path';
-import {allJs} from './src.mjs';
+import {allJs, polyText} from './src.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
 const s = allJs();
@@ -50,6 +50,8 @@ try{
   const seen = new Set(todo.map(x => x.key));
   out = todo.concat(prev.filter(x => !seen.has(x.key) && !fs.existsSync(path.join(ROOT, 'audio', x.key + '.mp3'))));
 }catch(e){}
+// 同 audio-manifest.mjs：清单里的文本先过纠音表，录出来的音才和 App 里的退回路一致
+out.forEach(o => { o.text = polyText(o.text); });
 fs.writeFileSync(path.join(ROOT, '_manifest.json'), JSON.stringify(out, null, 1), 'utf8');
 console.log('待合成:', out.length, '（本次新增', todo.length, '| 0-报题目:', todo.filter(x => /_0$/.test(x.key)).length,
   '讲解:', todo.filter(x => x.key.startsWith('x_')).length, '词正文:', todo.filter(x => /^p_ci_/.test(x.key) && !/_0$/.test(x.key)).length, '）');

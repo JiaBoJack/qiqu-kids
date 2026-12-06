@@ -1,0 +1,525 @@
+// 用法：node tools/_edge.mjs [场景名] —— 边界态探针：静音接力、返回键矩阵、星星经济、名字注入、贴纸耗尽、跨天、坏存档、限额边界
+import fs from 'fs';
+import path from 'path';
+import {execFileSync} from 'child_process';
+const ROOT = path.join(import.meta.dirname, '..');
+const CHROME = (process.env.CHROME_BIN || (typeof process.getBuiltinModule === "function" ? ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Google/Chrome/Application/chrome.exe","/usr/bin/chromium-browser","/usr/bin/chromium","/usr/bin/google-chrome","/snap/bin/chromium","/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => process.getBuiltinModule("fs").existsSync(p)) : "chrome") || "chrome");
+const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+const PRELUDE = `<script>
+window.__err=[];
+window.addEventListener('error',function(e){ __err.push('onerror: '+String(e.message||e.error)); });
+window.addEventListener('unhandledrejection',function(e){ __err.push('reject: '+String(e.reason)); });
+var oe=console.error; console.error=function(){ __err.push('console: '+[].slice.call(arguments).join(' ').slice(0,140)); try{oe.apply(console,arguments);}catch(x){} };
+function typeAns(){ var g=''; try{ g=String(gateAns); }catch(e){} g.split('').forEach(function(ch){ var b=document.querySelector('#gatePad [data-k="'+ch+'"]'); if(b) b.click(); }); }
+function guard(ms, fn, out){ setTimeout(function(){ try{ fn(); }catch(e){ out.push('@'+ms+'ms 抛错: '+String(e&&e.message||e)); } },ms); }
+function done(out){ var p=document.createElement('pre'); p.id='geo'; p.textContent=JSON.stringify({结果:out,报错:window.__err.slice(0,12)},null,1); document.body.appendChild(p); }
+</script>`;
+
+const scen = {
+  // 静音时整首诗是不是按真实朗读时长走（现在进去就自动念，不用按）
+  'mute-poem': () => `<script>
+  setTimeout(function(){
+    S.sound=false; renderSoundBtn(); go('poem');
+    var pid=POEMS.filter(function(p){return p.lines.length>=4;})[0].id; openPoem(pid);
+    var tl=['进去没按按钮 自动念? playing='+Poem.playing+' 按钮='+$('#wrap-poem [data-action="p-read"]').textContent.trim()];
+    var t=0, iv=setInterval(function(){
+      t+=400;
+      var on=[].slice.call(document.querySelectorAll('#wrap-poem .poem-line')).findIndex(function(e){return e.classList.contains('on');});
+      tl.push(t+'ms 播放中='+Poem.playing+' 高亮行='+on+' 按钮='+$('#wrap-poem [data-action="p-read"]').textContent.trim());
+      if(t>=12000){ clearInterval(iv);
+        var lines=POEMS.find(function(p){return p.id===pid;}).lines.length;
+        // 念到一半按暂停，再按继续
+        $('#wrap-poem [data-action="p-read"]').click();
+        tl.push('按暂停后 playing='+Poem.playing+' 按钮='+$('#wrap-poem [data-action="p-read"]').textContent.trim()+' seq='+Poem.seq);
+        $('#wrap-poem [data-action="p-read"]').click();
+        tl.push('按继续后 playing='+Poem.playing+' 按钮='+$('#wrap-poem [data-action="p-read"]').textContent.trim());
+        setTimeout(function(){
+          $('#wrap-poem [data-action="p-talk"]')&&$('#wrap-poem [data-action="p-talk"]').click();
+          tl.push('按赏析后 面板='+(!$('#poemTalk').hidden)+' 高亮='+[].slice.call(document.querySelectorAll('#wrap-poem .poem-line')).findIndex(function(e){return e.classList.contains('on');})+' 按钮='+$('#wrap-poem [data-action="p-read"]').textContent.trim()+' 副按钮='+[].slice.call(document.querySelectorAll('#wrap-poem .pri-sub .m-btn')).map(function(b){return b.textContent.trim();}).join('/')+' 有口语字='+/讲讲|跟读/.test($('#wrap-poem').textContent));
+          done({诗:pid,行数:lines,时间线:tl});
+        },1500);
+      }
+    },400);
+  },300);
+  </script>`,
+
+  // 句间到底空多久：拿实测的音频时长桩掉 voiceEl，量相邻两句真正开播的时刻差
+  'poem-gap': () => `<script>
+  var REAL={p_moon_0:3096,p_moon_1:2160,p_moon_2:2160,p_moon_3:2064,p_moon_4:2160,
+            s_rabbit_1:7128,s_rabbit_2:7008,s_rabbit_3:7992};
+  var TAIL={p:670,s:950}, LEAD={p:210,s:190};   // tools/audio-silence.mjs 实测的头尾静音中位数
+  var LOG=[];
+  function keyOf(v){ return String(v).replace('audio/','').replace('.mp3',''); }
+  setTimeout(function(){
+    voiceEl={duration:0, onloadedmetadata:null, onended:null, onerror:null,
+      pause:function(){}, play:function(){ LOG.push([keyOf(this.src), Date.now()]); return null; }};
+    Object.defineProperty(voiceEl,'src',{ set:function(v){
+      this._s=v; var d=REAL[keyOf(v)]; this.duration=d?d/1000:0;
+      setTimeout(function(){ if(voiceEl.onloadedmetadata) voiceEl.onloadedmetadata(); },15);
+    }, get:function(){ return this._s||''; }});
+    S.age='big'; renderAgePill();   // 4-5 岁档，2-3 岁每处再加 90ms
+    go('poem'); openPoem('moon');
+    setTimeout(function(){ go('story'); openStory('rabbit'); },11300);
+    setTimeout(function(){
+      var out=[];
+      for(var i=1;i<LOG.length;i++){
+        var a=LOG[i-1], b=LOG[i], kind=a[0].charAt(0)==='s'?'s':'p';
+        var blank=(b[1]-a[1]) + LEAD[kind] - (REAL[a[0]] - TAIL[kind]);
+        out.push(a[0]+' → '+b[0]+' 隔'+(b[1]-a[1])+'ms 听上去空'+blank+'ms'+(a[0].charAt(0)!==b[0].charAt(0)?'（探针固定时刻换页，不算句间）':''));
+      }
+      out.push('老写法对照：静夜思第1句到第2句听上去空约 810ms（PD 2290 扣 520 再 +140，又等 180）');
+      out.push('设计值：逗号 430 / 句末 670 / 报题后 600，2-3 岁每处再加 90；量到的数比设计值多约 85ms，是音频头尾静音比扣掉的数长出来的');
+      done({播过:LOG.map(function(x){return x[0];}), 空白:out, 播了几条:LOG.length});
+    },33000);
+  },300);
+  </script>`,
+
+  // 到点休息 → 家长门解锁回到原屏：被 clearTimers 掐断的那一步必须自己接上
+  'rest-resume': () => `<script>
+  setTimeout(function(){
+    S.sound=false; renderSoundBtn();
+    window.sayMs=function(){ return 400; };
+    window.openGate=function(cb){ cb&&cb(); };   // 家长门是乘法题，探针直接放行，走真实按钮的接线
+    var out=[];
+    function unlock(){ $('#restUnlock').click(); }
+    // A 答题游戏：答对后立刻到点
+    go('home'); enterGame('animals');
+    var s0=S.stars, q0=Round.i;
+    document.querySelector('#wrap-animals [data-correct="1"]').click();
+    showRest();
+    out.push('答对后到点 locked='+Round.locked+' 休息屏='+$('#rest').classList.contains('show')+' 计时停='+(S.today.seconds));
+    unlock();
+    setTimeout(function(){
+      out.push('A 解锁 屏='+current+' 休息屏='+$('#rest').classList.contains('show')+' 第'+(Round.i+1)+'题 locked='+Round.locked+
+        ' 选项数='+document.querySelectorAll('#wrap-animals .opt').length+' 延长='+S.extraMin+'分');
+      var c=document.querySelector('#wrap-animals [data-correct="1"]'); if(c) c.click();
+      out.push('A 再答一题 星星+'+(S.stars-s0)+' 从第'+(q0+1)+'题起');
+      // B 记忆翻牌：两张不匹配的翻开瞬间到点
+      go('home'); enterMemory();
+      setTimeout(function(){
+      // enterMemory 亮牌那步在 rAF 里，抢在它前面点「开始翻牌」会被它又把 6 张全翻回去
+      document.querySelector('#wrap-memory [data-action="peek-go"]').click();
+      var ks=Memory.cards.map(function(c){return c.k;}), i1=0, i2=1;
+      for(var i=0;i<ks.length;i++){ if(ks[i]!==ks[i1]){ i2=i; break; } }
+      document.querySelector('#wrap-memory [data-midx="'+i1+'"]').click();
+      document.querySelector('#wrap-memory [data-midx="'+i2+'"]').click();
+      out.push('B 翻开两张 lock='+Memory.lock+' 张开的='+Memory.open.length);
+      showRest(); unlock();
+      setTimeout(function(){
+        out.push('B 解锁 lock='+Memory.lock+' 张开的='+Memory.open.length+' 翻着的牌='+document.querySelectorAll('#wrap-memory .mcard.up').length+
+          ' peeking='+Memory.peeking+' 牌面标记='+Memory.cards.map(function(c){return (c.up?'u':'-')+(c.done?'d':'.');}).join(' '));
+        var nb=document.querySelector('#wrap-memory [data-midx="'+i1+'"]'); nb.click();
+        out.push('B 解锁后还能翻 up='+nb.classList.contains('up'));
+        // C 喂一喂：喂对后到点
+        go('home'); enterFeed(); var fc=Feed.round;
+        feedTry(Feed.pair.food);
+        showRest(); unlock();
+        setTimeout(function(){
+          out.push('C 解锁 轮次 '+fc+'→'+Feed.round+' locked='+Feed.locked+' 盘面='+(document.querySelectorAll('#wrap-feed .feed-food').length)+'个食物');
+          // D 故事：念到一半到点
+          go('home'); go('story');
+          var st=STORIES.slice().sort(function(a,b){return a.pages.length-b.pages.length;})[0];
+          openStory(st.id);
+          setTimeout(function(){
+            var pg=Story.page;
+            showRest(); unlock();
+            setTimeout(function(){
+              out.push('D 解锁 段 '+pg+'→'+Story.page+' playing='+Story.playing+' 按钮='+$('#wrap-story [data-action="s-next"]').textContent.trim());
+              // E 诗词：念到第 2 句时到点，要接着那句
+              go('home'); go('poem'); openPoem('moon');
+              setTimeout(function(){
+                var at=Poem.at;
+                showRest(); unlock();
+                setTimeout(function(){
+                  var hi=[].slice.call(document.querySelectorAll('#wrap-poem .poem-line')).findIndex(function(e){return e.classList.contains('on');});
+                  out.push('E 解锁 断在第'+at+'句 接回 playing='+Poem.playing+' 亮行='+hi+' 按钮='+$('#wrap-poem [data-action="p-read"]').textContent.trim());
+                  // F 答题（is-quiz）：答对的那 950ms 里到点
+                  go('home'); go('poem'); openPoem('moon');
+                  setTimeout(function(){
+                    stopPoem();
+                    $('#wrap-poem [data-action="p-quiz"]').click();
+                    var qb=document.querySelector('#wrap-poem [data-correct="1"]');
+                    if(qb) qb.click();
+                    out.push('F 答对 quizPending='+(typeof quizPending));
+                    showRest(); unlock();
+                    setTimeout(function(){
+                      out.push('F 解锁 屏='+current+' 庆祝屏='+$('#celebrate').classList.contains('show')+' quizPending='+quizPending);
+                      // G 庆祝屏正开着时到点：只把它放回去，不能重复发星星
+                      var s1=S.stars;
+                      $('#celebrate').classList.add('show');
+                      showRest();
+                      out.push('G 到点收走庆祝屏='+!$('#celebrate').classList.contains('show'));
+                      unlock();
+                      setTimeout(function(){
+                        out.push('G 解锁 庆祝屏='+$('#celebrate').classList.contains('show')+' 星星变化='+(S.stars-s1));
+                        done({时间线:out, 报错:(window.__err||[]).slice(0,10)});
+                      },400);
+                    },900);
+                  },1200);
+                },900);
+              },3400);   // 报题目那条音频 3.2s（刨掉静音后 2.4s）+ 600ms 停顿，等 3.4s 才断在正文第 1 句
+            },900);
+          },1200);
+        },900);
+      },400);
+      },300);   // B：等 enterMemory 的 rAF 亮完牌再开始翻
+    },700);
+  },300);
+  </script>`,
+
+  // 故事屋：整篇摊开、一路念到底、亮段跟着走、点某段单听那段、念完才出读完啦
+  'story-auto': () => `<script>
+  function hi(){ return [].slice.call(document.querySelectorAll('#wrap-story .story-line')).findIndex(function(e){return e.classList.contains('on');}); }
+  function dn(){ return document.querySelectorAll('#wrap-story .story-line.done').length; }
+  function btn(){ var b=$('#wrap-story [data-action=\"s-next\"]'); return b?b.textContent.trim():'无'; }
+  function scene(){ var s=$('#storyScene'); return s?String(s.innerHTML).slice(0,26):'无'; }
+  setTimeout(function(){
+    S.sound=false; renderSoundBtn();
+    window.sayMs=function(){ return 500; };   // 静音接力按估算走，探针里把估算压短才跑得完整篇
+    go('story');
+    var st=STORIES.slice().sort(function(a,b){return a.pages.length-b.pages.length;})[0];
+    openStory(st.id);
+    var tl=['开局 段数='+document.querySelectorAll('#wrap-story .story-line').length+'/应有 '+st.pages.length+
+      ' 标题='+$('#wrap-story .read-title').textContent+' 高亮='+hi()+' 按钮='+btn()+' 有图='+(scene().length>10)];
+    var t=0, iv=setInterval(function(){
+      t+=700;
+      tl.push(t+'ms 高亮='+hi()+'/'+st.pages.length+' 读过的='+dn()+' playing='+Story.playing+' done='+Story.done+' 按钮='+btn());
+      if(t>=7000){ clearInterval(iv);
+        document.querySelectorAll('#wrap-story .story-line')[2].click();
+        tl.push('点第3段 高亮='+hi()+' playing='+Story.playing+' done='+Story.done+' 按钮='+btn());
+        $('#wrap-story [data-action=\"s-next\"]').click();
+        tl.push('按继续 高亮='+hi()+' playing='+Story.playing+' 按钮='+btn());
+        setTimeout(function(){
+          tl.push('一路念完 高亮='+hi()+' done='+Story.done+' playing='+Story.playing+' 按钮='+btn()+' 读过的='+dn());
+          $('#wrap-story [data-action=\"s-next\"]').click();
+          tl.push('点读完啦 答题界面='+$('#wrap-story').classList.contains('is-quiz')+' 选项数='+document.querySelectorAll('#wrap-story .opt').length+' 屏='+current);
+          $('#wrap-story [data-action=\"s-list\"]')&&$('#wrap-story [data-action=\"s-list\"]').click();
+          go('story'); renderStoryList();
+          tl.push('列表文案='+(/段 · 听完答/.test($('#wrap-story').textContent)?'已改成段':'还写着页'));
+          done({故事:st.id,段数:st.pages.length,时间线:tl,报错:window.__err.slice(0,12)});
+        },9000);
+      }
+    },700);
+  },300);
+  </script>`,
+
+  // 自动念到一半按返回键 / 切走页面：链条必须死掉，不能在后台偷偷翻页
+  'reader-back': () => `<script>
+  setTimeout(function(){
+    S.sound=false; renderSoundBtn(); go('story');
+    var st=STORIES.slice().sort(function(a,b){return a.pages.length-b.pages.length;})[0];
+    openStory(st.id);
+    var out=['开局 页='+Story.page+' seq='+Story.seq];
+    setTimeout(function(){ out.push('3s 页='+Story.page+' playing='+Story.playing); },3000);
+    setTimeout(function(){ out.push('8s 页='+Story.page+'(自己翻的)'); },8000);
+    setTimeout(function(){ var r=window.__qBack(); out.push('返回键→'+r+' 屏='+current+' playing='+Story.playing+' seq='+Story.seq); },8600);
+    setTimeout(function(){ out.push('返回后 3s 屏='+current+' 故事页='+Story.page+'(不该再动) 今日秒='+S.today.seconds);
+      go('story'); openStory(st.id); var s2=Story.seq;
+      Poem.id=POEMS[0].id; go('poem'); renderPoem();
+      out.push('进诗词 自动念='+Poem.playing+' 按钮='+$('#wrap-poem [data-action="p-read"]').textContent.trim());
+      setTimeout(function(){ out.push('诗词2s 高亮='+[].slice.call(document.querySelectorAll('#wrap-poem .poem-line')).findIndex(function(e){return e.classList.contains('on');})+' 回首页');
+        go('home');
+        setTimeout(function(){ out.push('回首页后 seq守卫生效? 诗playing='+Poem.playing+' 故事playing='+Story.playing+' 首页屏='+current); done(out); },3000);
+      },2000);
+    },12000);
+  },300);
+  </script>`,
+
+  'digits': () => `<script>
+  S.sound=false; var got=[];
+  var realSpeak = speechSynthesis.speak.bind(speechSynthesis);
+  speechSynthesis.speak = function(u){ got.push(u.text); };
+  window.AndroidTts = null;
+  // speak() 在静音时直接 return，所以这里绕过开关只看转换：直接调 speakTts
+  speakTts('左边有 3 个，右边有 2 个，3 比 2 大，左边更多！');
+  speakTts('从 1 数到 10，一共 10 条。');
+  speakTts('还差 '+(60-35)+' 颗星。');
+  speakTts('拼好啦！这是房子，2 行 2 列，一共 4 块。');
+  speakTts('2 秒，105 秒，第 2 个，12 号，二比三大。');
+  speakCn('数一数，有 5 条鱼。');
+  speechSynthesis.speak = realSpeak;
+  var out=got.map(function(s,i){ return i+': '+s; });
+  done({送进合成引擎的文本:out, 还有阿拉伯数字的:got.filter(function(s){return /[0-9]/.test(s);})});
+  </script>`,
+
+  // 故事屋摊开一整篇以后，最长的故事在横屏/竖屏里是否还塞得下（主按钮必须在屏内）
+  'story-geo': () => `<script>
+  setTimeout(function(){
+    S.sound=false; window.sayMs=function(){ return 400; };
+    go('story');
+    var st=STORIES.slice().sort(function(a,b){ return b.pages.length-a.pages.length; })[0];
+    openStory(st.id);
+    var vh=window.innerHeight, vw=window.innerWidth;
+    var lines=document.querySelector('#wrap-story .story-lines');
+    var btn=document.querySelector('#wrap-story [data-action="s-next"]').getBoundingClientRect();
+    var sc=document.querySelector('#storyScene').getBoundingClientRect();
+    var scr=document.querySelector('.screen.active');
+    var cur=document.querySelector('#wrap-story .story-line.on');
+    var q=cur && cur.getBoundingClientRect();
+    done({故事:st.id+'（'+st.pages.length+' 段，最长的一篇）', 视口:vw+'x'+vh,
+      文本块:'宽'+Math.round(lines.getBoundingClientRect().width)+' 高'+Math.round(lines.getBoundingClientRect().height)+' 内容'+lines.scrollHeight,
+      文本块能滚:lines.scrollHeight>lines.clientHeight,
+      图块:[Math.round(sc.width),Math.round(sc.height)]+' 底'+Math.round(sc.bottom),
+      主按钮:[Math.round(btn.width),Math.round(btn.height)]+' 底'+Math.round(btn.bottom),
+      副按钮行底:(function(){var x=document.querySelector('#wrap-story .pri-sub'); return x?Math.round(x.getBoundingClientRect().bottom):'无';})(),
+      主按钮掉出屏幕:btn.bottom>vh+1,
+      整屏可滚:scr.scrollHeight-scr.clientHeight,
+      当前亮段在屏内:!!q && q.top>=-1 && q.bottom<=vh+1});
+  },300);
+  </script>`,
+
+  // 一句话只留一个声音：新句子必须先把上一句掐掉、同一句不重念、换页立刻收声
+  'voice-single': () => `<script>
+  setTimeout(function(){
+    S.sound=true; renderSoundBtn();
+    var sp=0, ca=0, seq=[];
+    speechSynthesis.speak=function(u){ sp++; seq.push('说['+String(u.text).slice(0,8)+']'); };
+    speechSynthesis.cancel=function(){ ca++; seq.push('停'); };
+    var out=[];
+    speak('第一句呀。'); speak('第二句呀。');
+    out.push('两句各念一次 说='+sp+' 停='+ca+' 顺序='+seq.join(''));
+    speak('第二句呀。'); out.push('紧跟着同一句被拦掉 说='+sp+'(应为 2)');
+    seq.length=0;
+    speak('朗读甲。','p_'+POEMS[0].id+'_1');
+    var vp=0; if(voiceEl){ voiceEl.pause=function(){ vp++; }; }
+    speak('朗读乙。','p_'+POEMS[0].id+'_2');
+    out.push('新朗读会先 pause 上一句 mp3 pause次数='+vp+' 说='+sp);
+    seq.length=0; sp=0; ca=0;
+    enterGame('counting');
+    out.push('进游戏 说='+sp);
+    var before=ca; go('home');
+    out.push('退出游戏立刻收声 新增停='+(ca-before)+' 屏='+current);
+    seq.length=0; sp=0; ca=0;
+    speakThen('接力甲。', null, function(){ out.push('接力回调到了'); }, 200);
+    out.push('speakThen 也会先停 停='+ca+' 顺序='+seq.join(''));
+    seq.length=0; sp=0; ca=0;
+    speakThen('同一句。', null, function(){}, 200);
+    speakThen('同一句。', null, function(){}, 200);
+    out.push('暂停后马上按继续要重念 说='+sp+'(应为 2)');
+    out.push('原生壳能调 hush='+typeof window.hush);
+    var es=0, realEnd=AudioFX.endSong; AudioFX.endSong=function(){ es++; };
+    Rhyme.id=RHYMES[0].id; go('rhyme'); renderRhyme();
+    $('#wrap-rhyme [data-action="r-play"]').click();
+    var p1=Rhyme.playing, e1=es; go('home');
+    out.push('跟唱中换页 伴奏被拆='+(es>e1)+' 正在唱='+p1+'→Rhyme.playing='+Rhyme.playing+' 屏='+current);
+    AudioFX.endSong=realEnd;
+    setTimeout(function(){
+      hush();
+      done({探针:out, 有伴奏接口:typeof AudioFX.endSong});
+    },300);
+  },300);
+  </script>`,
+
+  // 安卓返回键在每种状态下的返回值
+  'back-matrix': () => `<script>
+  var out=[];
+  function bk(tag){ var r=window.__qBack(); out.push(tag+' → '+r+' 屏='+current+' 休息='+restActive+' 弹窗='+$('#celebrate').classList.contains('show')+' 门禁='+$('#gate').classList.contains('show')); }
+  go('start'); bk('start');
+  go('home'); bk('home');
+  enterGame('counting'); bk('游戏内');
+  $('#celebrate').classList.add('show'); bk('庆祝层');
+  $('#celebrate').classList.remove('show');
+  var fired=false; openGate(function(){ fired=true; }); bk('门禁中'); out.push('取消后回调触发='+fired+' gateCb='+(typeof gateCb!=='undefined'?String(gateCb):'?'));
+  openGate(function(){ fired=true; }); typeAns(); out.push('答对后回调触发='+fired+' 门禁显示='+$('#gate').classList.contains('show')); fired=false;
+  showRest(); bk('休息中'); out.push('休息强制退出后 restActive='+restActive); hideRest();
+  done(out);
+  </script>`,
+
+  // 星星不够 / 足够 / 重复购买 / 未拥有就切主题
+  shop: () => `<script>
+  go('shop');
+  function snap(){ return '星星'+S.stars+' 拥有['+S.themes.join(',')+'] 在用='+S.theme; }
+  function tap(id){ var b=document.querySelector('#wrap-shop [data-buy="'+id+'"]')||document.querySelector('#wrap-shop [data-theme="'+id+'"]'); if(!b){ return '找不到按钮'; } b.click(); return ''; }
+  var out=[];
+  S.stars=0; renderShop();
+  out.push('0星买海洋 → '+tap('ocean')+' '+snap()+' 提示='+$('#toast').textContent);
+  tap('ocean');
+  S.stars=999; renderShop();
+  var cost=THEMES.reduce(function(a,t){return a+t.cost;},0);
+  THEMES.forEach(function(t){ tap(t.id); });
+  out.push('999星全买 → '+snap());
+  THEMES.forEach(function(t){ out.push(t.id+':'+tap(t.id)); });
+  out.push('重复再买 → '+snap()+' 应扣='+cost+' 实扣='+(999-S.stars)+' 主题卡数='+document.querySelectorAll('#wrap-shop .theme-card').length);
+  S.themes=['cream']; S.stars=0; S.theme='cream'; renderShop();
+  out.push('未拥有直接切葡萄 → '+tap('grape')+' '+snap());
+  S.stars=20; S.themes=['cream']; renderShop(); tap('ocean');
+  out.push('刚好20星买海洋(20) → '+snap()+' meta='+document.querySelector('meta[name=theme-color]').content);
+  done(out);
+  </script>`,
+
+  // 名字里的 HTML / 超长 / 空 / emoji
+  name: () => `<script>
+  var out=[];
+  function probe(n){
+    S.name=n; renderHome(); renderStickers(); renderShop(); renderParent();
+    var card=[].slice.call(document.querySelectorAll('.lc-txt b')).filter(function(e){return /收集册/.test(e.textContent);})[0];
+    out.push(JSON.stringify(n.slice(0,14))+' → nick='+JSON.stringify(nick())+' 码元='+Array.from(nick()).length+' 注入标签='+document.querySelectorAll('u,onerror,x').length+' 卡片文字='+JSON.stringify(card?card.textContent:'无')+' 输入框='+JSON.stringify($('#pName')?$('#pName').value:'无此id'));
+  }
+  probe('<u>UU</u>柠檬柠檬柠檬柠檬');
+  probe('🍋'.repeat(9));
+  probe('a'.repeat(30));
+  probe('   ');
+  probe('LiMonShadowKid');
+  done(out);
+  </script>`,
+
+  // 完成游戏后星星到底进没进账（动画没跑完 / 页面切走时会不会丢）
+  'star-award': () => `<script>
+  var out=[];
+  S.earned=0; S.stars=0; updateStars();
+  completeGame('animals','probe-1');
+  out.push('completeGame 立刻 星星='+S.stars);
+  setTimeout(function(){ out.push('+600ms 星星='+S.stars); },600);
+  setTimeout(function(){
+    out.push('+2.5s 星星='+S.stars+' 累计='+S.earned+' 面板='+$('#starCount').textContent+' 在飞的星星元素='+document.querySelectorAll('.fly-star').length);
+    go('home');   // 切走页面
+    completeGame('colors','probe-2');
+    setTimeout(function(){ out.push('换页后再+2.5s 星星='+S.stars+' 累计='+S.earned); done(out); },2600);
+  },2500);
+  </script>`,
+
+  // 贴纸发完还能不能继续 push / 越界
+  stickers: () => `<script>
+  var out=[];
+  var all=STICKERS.map(s=>s.key);
+  S.stickers=all.slice(0,all.length-2).slice();
+  out.push('剩2张: '+[0,0,0,0].map(()=>{ var n=unlockSticker(); return n?n.key:'null'; }).join(','));
+  out.push('册子长度='+S.stickers.length+'/'+all.length+' 重复='+S.stickers.filter((k,i)=>S.stickers.indexOf(k)!==i).join(','));
+  S.stickers=[]; out.push('全回收后第一张='+unlockSticker().key+' 长度='+S.stickers.length);
+  S.stickers=all.slice(); out.push('全拥有时='+String(unlockSticker()));
+  S.stickers=[all[0]];
+  var before=S.stickers.length; for(var i=0;i<40;i++) completeGame('animals','t'+i);
+  out.push('狂点完成40次: 长度 '+before+' → '+S.stickers.length+' 重复='+S.stickers.filter((k,j)=>S.stickers.indexOf(k)!==j).length+' 星星='+S.stars+' 越界索引='+(S.stickers.filter(k=>!all.includes(k))).join(','));
+  done(out);
+  </script>`,
+
+  // 玩游戏玩到半夜跨天
+  rollover: () => `<script>
+  S.today={date:'2020-01-01',seconds:300,correct:7,completions:2,bonus:false,items:[],per:{}};
+  GAME_IDS.forEach(function(id){ S.today.per[id]={sec:5,correct:1,done:1}; });
+  S.history=[{date:'2019-12-31',sec:60,correct:1,done:1,skill:{}}];
+  S.extraMin=9; enterGame('counting');
+  var out=[];
+  setTimeout(function(){
+    out.push('跨天后 屏='+current+' 今天日期='+S.today.date+' 秒='+S.today.seconds+' extra='+S.extraMin);
+    out.push('history长度='+S.history.length+' 末条='+JSON.stringify(S.history[S.history.length-1]));
+    out.push('per.counting='+JSON.stringify(S.today.per.counting)+' 连续天数='+streakDays());
+    out.push('界面卡片数='+document.querySelectorAll('#wrap-counting .opt').length+' 气泡='+(($('#wrap-counting .prompt-bubble')||{}).textContent||'-'));
+  },2600);
+  setTimeout(function(){ out.push('+2s后 秒='+S.today.seconds+' 屏='+current); done(out); },5200);
+  </script>`,
+
+  // 各种坏存档 / 老版本存档
+  'bad-save': () => 'PRELOAD',
+
+  // 限额到点 → 解锁 → 计时恢复 → 再到点
+  'rest-limit': () => `<script>
+  var out=['脚本已注入'];
+  guard(100,function(){
+    S.limitMin=10; S.extraMin=0; S.today=freshToday(); S.today.seconds=598;
+    enterMemory(); out.push('进入记忆翻牌 屏='+current+' 秒='+S.today.seconds);
+  },out);
+  guard(2300,function(){ out.push('2s后 秒='+S.today.seconds+' 休息='+restActive+' 遮罩='+$('#rest').classList.contains('show')+' 屏='+current); },out);
+  guard(2700,function(){
+    if(!restActive){ out.push('!! 没触发休息'); return; }
+    var before=current; $('#restUnlock').click();
+    out.push('解锁按钮后 门禁='+$('#gate').classList.contains('show')+' 休息='+restActive+' 题目='+$('#gateQ').textContent);
+    document.querySelector('#gateCancel').click();
+    out.push('取消后 休息='+restActive+' 屏='+current+' 门禁='+$('#gate').classList.contains('show'));
+    $('#restUnlock').click(); typeAns();
+    out.push('答对后 休息='+restActive+' extra='+S.extraMin+' 屏='+current+'(原'+before+') 门禁='+$('#gate').classList.contains('show')+' 遮罩='+$('#rest').classList.contains('show'));
+  },out);
+  guard(4900,function(){ out.push('解锁后2s 秒='+S.today.seconds+' 休息='+restActive+' 卡片='+document.querySelectorAll('#wrap-memory .mcard').length); },out);
+  guard(5200,function(){ S.limitMin=0; hideRest(); restActive=false; go('counting'); out.push('改成不限时 秒='+S.today.seconds); },out);
+  guard(7400,function(){ out.push('不限时 秒='+S.today.seconds+' 休息='+restActive+' 遮罩='+$('#rest').classList.contains('show')); },out);
+  guard(8200,function(){ done(out); },out);
+  </script>`,
+
+  // 一份正常存档过读档，字段一个都不能丢
+  'good-save': () => `<script>
+  var out=[];
+  out.push('stars='+S.stars+' earned='+S.earned+' 贴纸='+S.stickers.length+' 成就='+Object.keys(S.ach).length);
+  out.push('history='+JSON.stringify(S.history)+' limit='+S.limitMin+' extra='+S.extraMin);
+  out.push('today sec='+S.today.seconds+' 完成='+S.today.completions+' items='+JSON.stringify(S.today.items)+' per.counting='+JSON.stringify(S.today.per.counting));
+  out.push('learned='+JSON.stringify(S.learned)+' name='+S.name+' theme='+S.theme+' themes='+JSON.stringify(S.themes)+' age='+S.age+' sound='+S.sound);
+  out.push('连续='+streakDays()+' 首页卡片='+document.querySelectorAll('#gameGrid [data-game]').length);
+  try{ go('parent'); out.push('家长中心统计卡='+document.querySelectorAll('#wrap-parent .stat-card').length+' 有NaN='+/NaN/.test($('#wrap-parent').textContent)); }catch(e){ out.push('家长中心抛错:'+e.message); }
+  done(out);
+  </script>`
+};
+
+const BAD = [
+  ['垃圾字符串', 'not json at all {{{'],
+  ['null', 'null'],
+  ['数组', '[1,2,3]'],
+  ['负数星星+空today', '{"stars":-8,"earned":"x","today":null,"learned":null,"themes":"cream","theme":"nope","history":"nope","skill":null,"ach":null,"name":"   ","limitMin":-5,"extraMin":null,"age":null,"sound":null,"stickers":null}'],
+  ['history里有null', '{"history":[null,{"date":"2026-01-01"}],"today":{"date":"2020-01-01","seconds":3},"achievements":null}'],
+  ['贴纸里有鬼', '{"stickers":[null,"nope","cat"],"stars":5,"today":{"date":"2020-01-01","seconds":9}}']
+];
+
+function run(body, extraHead, w = 900, h = 420){
+  const file = path.join(ROOT, '_edge.html');
+  fs.writeFileSync(file, html
+    .replace('<body>', '<body>' + (extraHead || ''))
+    .replace('</body>', '<style>*{animation:none!important;transition:none!important}</style>' + PRELUDE + body + '\n</body>'), 'utf8');
+  const dom = execFileSync(CHROME, ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files',
+    '--window-size='+w+','+h,'--force-device-scale-factor=1','--virtual-time-budget=40000','--dump-dom',
+    'file:///'+file.replace(/\\/g,'/')], {maxBuffer:1e8, encoding:'utf8'});
+  return (dom.match(/<pre id="geo">(.*?)<\/pre>/s) || ['','【无输出】'])[1]
+    .replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');
+}
+
+const want = process.argv[2];
+const SEED_ONLY = ['bad-save','good-save'];
+const names = Object.keys(scen).filter(n => !SEED_ONLY.includes(n) && (!want || n === want));
+for(const n of names){
+  console.log('\n===== ' + n + ' =====');
+  let out = '';
+  try{ out = run(scen[n]()); }catch(e){ out = 'THROW ' + String(e.message).slice(0,300); }
+  console.log(out);
+}
+if(!want || want === 'story-geo'){
+  console.log('\n===== story-geo 竖屏 500x900 =====');
+  console.log(run(scen['story-geo'](), '', 500, 900));
+}
+if(!want || want === 'bad-save'){
+  for(const [tag, payload] of BAD){
+    console.log('\n===== 存档:' + tag + ' =====');
+    let out = '';
+    try{
+      out = run(`<script>
+        setTimeout(function(){
+          var out=[];
+          out.push('stars='+JSON.stringify(S.stars)+' earned='+JSON.stringify(S.earned)+' age='+JSON.stringify(S.age)+' sound='+JSON.stringify(S.sound));
+          out.push('limit='+JSON.stringify(S.limitMin)+' extra='+JSON.stringify(S.extraMin)+' theme='+JSON.stringify(S.theme)+' themes='+JSON.stringify(S.themes));
+          out.push('today.date='+S.today.date+' sec='+S.today.seconds+' per.counting='+JSON.stringify(S.today.per&&S.today.per.counting));
+          out.push('history='+JSON.stringify(S.history).slice(0,90)+' stickers='+JSON.stringify(S.stickers).slice(0,60));
+          out.push('name='+JSON.stringify(nick()));
+          try{ renderHome(); renderParent(); renderShop(); renderStickers(); out.push('渲染OK 卡片='+document.querySelectorAll('#gameGrid [data-game]').length+' 连续='+streakDays()); }catch(e){ out.push('渲染抛错: '+e.message); }
+          done(out);
+        },400);
+      </script>`, '<script>try{localStorage.setItem("qiqu-v1",'+JSON.stringify(payload)+');}catch(e){window.__preErr=String(e);}</script>');
+    }catch(e){ out = 'THROW ' + String(e.message).slice(0,300); }
+    console.log(out);
+  }
+}
+if(!want || want === 'good-save'){
+  const seed = `<script>
+    var d=new Date(); var k=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+    try{ localStorage.setItem('qiqu-v1', JSON.stringify({
+      stars:42, earned:57, stickers:['cat','dog','nope','fish'], age:'big', sound:false,
+      limitMin:25, extraMin:5, orient:'portrait', name:'小柠檬',
+      learned:{story:['s1','s2'],poem:['p1'],rhyme:[],hanzi:['h1']},
+      skill:{animals:.8,poem:.3},
+      history:[{date:'2026-11-28',sec:600,correct:9,done:3,skill:{animals:.7}},{date:'2026-11-29',sec:300,correct:4,done:1,skill:{}},{date:'2026-11-27',sec:120,correct:2,done:1}],
+      themes:['cream','ocean','grape'], theme:'ocean', ach:{first:true,star50:false},
+      today:{date:k,seconds:421,correct:6,completions:2,bonus:true,items:['poem:x'],per:{animals:{sec:30,correct:1,done:1}}}
+    })); }catch(e){}
+  </script>`;
+  console.log('\n===== 正常存档往返 =====');
+  let out = '';
+  try{ out = run(scen['good-save'](), seed); }catch(e){ out = 'THROW ' + String(e.message).slice(0,300); }
+  console.log(out);
+}
+fs.unlinkSync(path.join(ROOT, '_edge.html'));

@@ -35,7 +35,30 @@ const HANZI = [
   {id:'niu',  char:'牛', py:'niú',  mean:'水牛', art:'cow',      words:['牛奶','小牛']},
   {id:'chong',char:'虫', py:'chóng',mean:'小虫', art:'worm',     words:['虫子','小虫']},
   {id:'tu',   char:'兔', py:'tù',   mean:'白兔', art:'rabbit',   words:['兔子','白兔']},
-  {id:'guo',  char:'果', py:'guǒ',  mean:'水果', art:'apple',    words:['水果','苹果']}
+  {id:'guo',  char:'果', py:'guǒ',  mean:'水果', art:'apple',    words:['水果','苹果']},
+  // 第二批：甲骨文本来就画得像、今字骨架也对得上的动物字，全部标进阶（2-3 岁先不给）
+  {id:'ma',   char:'马', py:'mǎ',   mean:'小马', art:'horse',    words:['小马','马上']},
+  {id:'hu',   char:'虎', py:'hǔ',   mean:'老虎', art:'tiger',    words:['老虎','虎头']},
+  {id:'xiang',char:'象', py:'xiàng',mean:'大象', art:'elephant', words:['大象','象牙']},
+  {id:'lu',   char:'鹿', py:'lù',   mean:'小鹿', art:'deer',     words:['小鹿','鹿角']},
+  {id:'yan',  char:'燕', py:'yàn',  mean:'小燕子', art:'swallow', words:['燕子','春燕']},
+  {id:'gui',  char:'龟', py:'guī',  mean:'乌龟', art:'turtle',   words:['乌龟','海龟']},
+  {id:'shu',  char:'鼠', py:'shǔ',  mean:'小老鼠', art:'mouse',  words:['老鼠','鼠洞']},
+  // 第三批：甲骨文里真有这么画的物件字，动物两只、器物三件、羽毛一对
+  {id:'quan', char:'犬', py:'quǎn', mean:'小狗', art:'dog',      words:['警犬','猎犬']},
+  {id:'shi2', char:'豕', py:'shǐ',  mean:'猪', art:'pig',       words:['野猪','小猪']},
+  {id:'ge',   char:'戈', py:'gē',   mean:'古代兵器', art:'ge',  words:['长戈','戈矛']},
+  {id:'ding', char:'鼎', py:'dǐng', mean:'古代大锅', art:'ding', words:['铜鼎','大鼎']},
+  // 「弹弓」要念 dàn，可表里没有弹（音乐游戏那边全是 tán），换不成对的词就别留歧义
+  {id:'gong', char:'弓', py:'gōng', mean:'射箭的弓', art:'bow', words:['拉弓','弓箭']},
+  {id:'yu3',  char:'羽', py:'yǔ',   mean:'鸟的羽毛', art:'feather', words:['羽毛','羽毛球']},
+  // 第四批：贝和车是「照着物件描」的老字，林是两棵树叠出来的，齿子还是那副身体部位的路子
+  {id:'bei',  char:'贝', py:'bèi',  mean:'贝壳', art:'shell', words:['贝壳','元宝']},
+  {id:'che',  char:'车', py:'chē',  mean:'小车', art:'cart',  words:['马车','车轮']},
+  {id:'hong', char:'虹', py:'hóng', mean:'天上的彩虹', art:'rainbow', words:['彩虹','虹桥']},
+  {id:'lin',  char:'林', py:'lín',  mean:'一片树林', art:'tree',  words:['树林','森林']},
+  {id:'chi',  char:'齿', py:'chǐ',  mean:'牙齿', art:'tooth', words:['门牙','牙刷']},
+  {id:'zi',   char:'子', py:'zǐ',   mean:'小宝宝', art:'baby',  words:['孩子','儿子']}
 ];
 const Hanzi = {id:null, playing:false};
 function renderHanziList(){
@@ -108,13 +131,18 @@ function renderHanzi(){
       if(Hanzi.playing) return;
       Hanzi.playing=true;
       const st3 = wrap.querySelector('[data-hzstage="2"]');
-      hzStage(0); speak('这是'+h.mean+'。');
-      later(()=>{ hzStage(1); speak('古人这样画。'); }, 1900);
+      // 每一步都接着上一句念完，而不是写死毫秒：speak 是 QUEUE_FLUSH，「这是太阳。」按
+      // sayMs 要念 2 秒（安卓侧还压到 0.85 倍速只会更长），原来 1900ms 就开口第二句，
+      // 第一句的尾巴必然被自己掐掉
+      const t1='这是'+h.mean+'。', t2='古人这样画。', t3=h.char+'，'+h.words[0]+'！';
+      const a1=sayMs(t1), a2=a1+sayMs(t2), a3=a2+1700;
+      hzStage(0); speak(t1);
+      later(()=>{ hzStage(1); speak(t2); }, a1);
       // 古文字先飘到最后一格，再化开变成现在的字，中间不断
-      later(()=>{ st3.classList.add('morph-a'); }, 3600);
-      later(()=>{ st3.classList.remove('morph-a'); }, 4900);
-      later(()=>{ hzStage(2); AudioFX.success(); FX.burstAt(st3,20,.9); speak(h.char+'，'+h.words[0]+'！'); }, 5900);
-      later(()=>{ Hanzi.playing=false; }, 7600);
+      later(()=>{ st3.classList.add('morph-a'); }, a2);
+      later(()=>{ st3.classList.remove('morph-a'); }, a2+1300);
+      later(()=>{ hzStage(2); AudioFX.success(); FX.burstAt(st3,20,.9); speak(t3); }, a3);
+      later(()=>{ Hanzi.playing=false; }, a3+sayMs(t3));
     }
   };
   hzStage(2);

@@ -3,15 +3,24 @@
 function totalDone(){ return S.today.completions + S.history.reduce((n,h)=>n+(h.done||0),0); }
 const ACH = [
   {id:'first',   name:'初次探险',   desc:'完成 1 个游戏',        icon:'rocket', c:'var(--coral)', test:()=>totalDone()>=1},
+  // 里程碑章：内容涨到 50 故事 / 103 诗 / 30 儿歌之后，「全学完」那几枚一年也点不亮，
+  // 所以每类都在封顶章前面补一枚半路就能拿到的，孩子中途有反馈，家长也看得出进度
+  {id:'story10', name:'故事小书虫', desc:'读完 10 个故事',       icon:'book',  c:'var(--sky)',   test:()=>S.learned.story.length>=10},
   {id:'story',   name:'故事小学者', desc:'读完 '+STORIES.length+' 个故事', icon:'book', c:'var(--grass)', test:()=>S.learned.story.length>=STORIES.length},
+  {id:'poem10',  name:'诗词小书童', desc:'学完 10 首古诗词',     icon:'book',  c:'var(--grape)', test:()=>S.learned.poem.length>=10},
   {id:'poem',    name:'诗词小达人', desc:'学完 '+POEMS.length+' 首古诗词',   icon:'book', c:'var(--sky)',   test:()=>S.learned.poem.length>=POEMS.length},
+  {id:'rhyme10', name:'儿歌小百灵', desc:'唱完 10 首儿歌',       icon:'music', c:'var(--orange)',test:()=>S.learned.rhyme.length>=10},
   {id:'rhyme',   name:'小小歌唱家', desc:'唱完 '+RHYMES.length+' 首儿歌',  icon:'music',c:'var(--pink)',  test:()=>S.learned.rhyme.length>=RHYMES.length},
   {id:'hanzi',   name:'汉字小启蒙', desc:'认识 6 个汉字',        icon:'star',   c:'var(--grape)', test:()=>S.learned.hanzi.length>=6},
+  {id:'hanzi20', name:'汉字小博士', desc:'认识 20 个汉字',       icon:'star',   c:'var(--coral)', test:()=>S.learned.hanzi.length>=20},
   {id:'star50',  name:'星星收藏家', desc:'累计 50 颗星星',       icon:'star',   c:'var(--sunny)', test:()=>S.earned>=50},
+  {id:'star300', name:'星星大富翁', desc:'累计 300 颗星星',      icon:'star',   c:'var(--orange)',test:()=>S.earned>=300},
   {id:'streak3', name:'三天好习惯', desc:'连续玩 3 天',          icon:'sprout', c:'var(--grass)', test:()=>streakDays()>=3},
   {id:'streak7', name:'七天小坚持', desc:'连续玩 7 天',          icon:'sprout', c:'var(--teal)',  test:()=>streakDays()>=7},
+  {id:'streak21',name:'三周小习惯', desc:'连续玩 21 天',         icon:'sprout', c:'var(--grass)', test:()=>streakDays()>=21},
   {id:'stickers',name:'贴纸全收集', desc:'集齐 '+STICKERS.length+' 张贴纸', icon:'heart', c:'var(--orange)', test:()=>S.stickers.length>=STICKERS.length},
   {id:'master3', name:'三项小高手', desc:'3 项达到已掌握',       icon:'shield', c:'var(--info)',  test:()=>GAME_IDS.filter(id=>levelOf(id)===2).length>=3},
+  {id:'master8', name:'全能小高手', desc:'8 项达到已掌握',       icon:'shield', c:'var(--teal)',  test:()=>GAME_IDS.filter(id=>levelOf(id)===2).length>=8},
   {id:'theme2',  name:'小小设计师', desc:'拥有 2 个主题',        icon:'refresh',c:'var(--grape)', test:()=>S.themes.length>=2}
 ];
 function checkAch(){
@@ -207,6 +216,8 @@ function resumeAfterRest(){
   // 正在答题或还停在列表页时别插嘴：那两态各自有按钮，念回正文会把孩子刚看的题目盖掉
   const reading = w => { const el=$(w); return el && !el.classList.contains('is-list') && !el.classList.contains('is-quiz'); };
   if(quizPending){ const f=quizPending; quizPending=null; f(); return; }
+  // 音乐弹完那一笔：等旁白的定时器被 clearTimers 掐了，休息屏又不走 go()，没人补就永久丢星星
+  if(musicPending){ const f=musicPending; musicPending=null; f(); return; }
   if(current==='story'){
     if(Story.id && !Story.done && !Story.playing && reading('#wrap-story')) storySpeak();
     return;
@@ -267,9 +278,9 @@ $('#restParent').addEventListener('click', ()=>{
 
 /* ================= 家长中心 ================= */
 const DESIGN = [
-  {c:'var(--sunny)', i:'sprout', t:'分龄适配（2-3 / 4-5 岁）', p:'2-3岁：2选1、数字1-3、3种形状、语速更慢；4-5岁：4选1、数字1-8、5种形状、加入跟弹旋律。同一套内容，两种难度。'},
+  {c:'var(--sunny)', i:'sprout', t:'分龄适配（2-3 / 4-5 岁）', p:'2-3岁：2-3选1、数到3-4、3-4种形状、语速更慢；4-5岁：3-4选1、数到5-10、4-5种形状、加入跟弹旋律。同一套内容，两种难度。'},
   {c:'var(--sky)', i:'soundOn', t:'语音优先，不识字也能玩', p:'每个指令都有语音朗读 + 图形提示，可一键重听。文字只是辅助，界面靠图标和颜色即可导航。'},
-  {c:'var(--coral)', i:'hand', t:'大目标 · 容错交互', p:'点击目标全部大于 80px，喂一喂同时支持拖拽和点选（点食物再点动物），不让精细动作成为障碍。答错没有惩罚，只有鼓励；错两次后自动高亮提示。'},
+  {c:'var(--coral)', i:'hand', t:'大目标 · 容错交互', p:'点击目标最小 53px（在安卓 48dp 建议底线之上），喂一喂同时支持拖拽和点选（点食物再点动物），不让精细动作成为障碍。答错没有惩罚，只有鼓励；错两次后自动高亮提示。'},
   {c:'var(--sky)', i:'eye', t:'不只是选择题 · 六种新玩法', p:'找影子（图形恒常）、看仔细（颜色+形状双条件）、排排队（大小排序）、听指令（两步/三步听觉记忆）、喂一喂（常识配对+拖拽）、拼一拼（2×2 / 3×3 空间拼图）。每种玩法锻炼的能力不同，家长中心按能力分组看掌握度。'},
   {c:'var(--grass)', i:'star', t:'即时正向反馈', p:'每答对一题：星星飞入计数器 + 彩带 + 音效 + 语音夸奖。每局 4-7 题短闭环（按掌握度自动加减），完成有庆祝页、贴纸奖励，攒下的星星还能在星星小铺换主题，形成「玩→奖→再玩」循环。'},
   {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认15分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长5分钟。'},
@@ -355,7 +366,7 @@ function renderParent(){
       '<div class="usage-note">星星只存在本机，不能充值、没有真实货币；买过主题会扣星星但不会丢贴纸和成就。数星星本身就是给 2-5 岁孩子的口算素材。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('chart',22)+'掌握度 · 难度自适应</h3>'+
-      [['认知基础',['animals','colors','counting','shapes','pattern','compare']],
+      [['认知基础',['animals','colors','counting','shapes','pattern','compare','sort','math']],
        ['观察与思维',['shadow','mix','order','puzzle']],
        ['听记与自理',['listen','feed','memory','music']],
        ['听读学堂',['story','poem','rhyme','hanzi']]].map(grp=>
@@ -378,8 +389,8 @@ function renderParent(){
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('rocket',22)+'落地路线（自家宝宝用）</h3>'+
       '<div class="roadmap">'+
-        '<div class="step"><span class="n">1</span><div><b>内容层：</b>单文件网页 index.html，画面、合成音效、语音引导、游戏与朗读逻辑全部内置，离线可玩。</div></div>'+
-        '<div class="step"><span class="n">2</span><div><b>安卓套壳：</b>android/ 是零第三方依赖的 WebView 工程，通过 AndroidTts 桥调用系统中文语音；用 Android Studio 打开、同步后直接运行到手机。</div></div>'+
+        '<div class="step"><span class="n">1</span><div><b>内容层：</b>index.html + js/ 若干模块，画面、合成音效、语音引导、游戏与朗读逻辑全部内置，离线可玩。</div></div>'+
+        '<div class="step"><span class="n">2</span><div><b>安卓套壳：</b>android/ 是零第三方依赖的 WebView 工程，通过 AndroidTts 桥调用系统中文语音。仓库没带 gradle wrapper，本机也不装开发环境，所以安装包由 GitHub Actions 在云端构建。</div></div>'+
         '<div class="step"><span class="n">3</span><div><b>自用分发：</b>打出 APK 拷到手机安装，或把网页用手机浏览器「添加到主屏幕」（PWA）。不上架，不需要商店合规材料。</div></div>'+
         '<div class="step"><span class="n">4</span><div><b>后续可选：</b>真实录音替换合成音、继续加故事/诗词/儿歌、按孩子实际表现微调难度曲线。</div></div>'+
       '</div>'+

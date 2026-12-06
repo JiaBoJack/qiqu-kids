@@ -7,6 +7,8 @@ const GAMES = [
   {id:'shapes',  type:'game', name:'形状拼图', c:'var(--grass)', cd:'var(--grass-d)', art:()=>ART.shape('star','#FFC53D')},
   {id:'pattern', type:'game', name:'找规律',   c:'var(--pink)',  cd:'var(--pink-d)',  art:()=>ART.shape('triangle','#6BCB3D')},
   {id:'compare', type:'game', name:'比一比',   c:'var(--teal)',  cd:'var(--teal-d)',  art:()=>ART.water()},
+  {id:'sort',    type:'game', name:'分一分',   c:'var(--orange)',cd:'var(--orange-d)',art:()=>ART.basket('#FFC53D')},
+  {id:'math',    type:'game', name:'算一算',   c:'var(--sky)',   cd:'var(--sky-d)',   art:()=>ART.apple()},
   {id:'shadow',  type:'game', name:'找影子',   c:'var(--sky)',   cd:'var(--sky-d)',   art:()=>ART.tree()},
   {id:'mix',     type:'game', name:'看仔细',   c:'var(--pink)',  cd:'var(--pink-d)',  art:()=>ART.shape('circle','#FF6B6B')},
   {id:'order',   type:'game', name:'排排队',   c:'var(--coral)', cd:'var(--coral-d)', art:()=>ART.carrot()},
@@ -25,12 +27,18 @@ function learnBadge(g){
   return n>0 ? '<span class="learn-badge">已学 '+n+'</span>' : '';
 }
 function dailyPick(){
+  // 当天锁死：回首页现在会整块重建卡片，而权重是跟着进度变的，不锁的话每打一局
+  // 「今天推荐」就换一个，孩子眼里就是那个「推荐」角标自己在屏幕上乱跳
+  const keep = S.today.rec && GAMES.filter(g=>g.id===S.today.rec)[0];
+  if(keep) return keep;
   const day = S.today.date||'';
   let h = 7; for(let i=0;i<day.length;i++) h = (h*31 + day.charCodeAt(i))>>>0;
   const scored = GAMES.map(g=>({g, w:((S.today.per[g.id]&&S.today.per[g.id].done)||0)*2 + skillOf(g.id)}));
   const min = Math.min(...scored.map(x=>x.w));
   const pool = scored.filter(x=>x.w<=min+.001);
-  return pool[h%pool.length].g;
+  const hit = pool[h%pool.length].g;
+  S.today.rec = hit.id; save();
+  return hit;
 }
 // 池子大了不能天天只听那几个：按日期固定挑三个，优先没听过的，第二天自己换一批
 function todayPicks(pool, kind){

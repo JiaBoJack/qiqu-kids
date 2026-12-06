@@ -90,7 +90,7 @@ window.__qBack = function(){
 };
 
 /* ================= 时间统计 ================= */
-const KID_SCREENS = ['home','animals','colors','counting','shapes','pattern','compare','shadow','mix','order','listen','feed','puzzle','music','stickers','memory','story','poem','rhyme','hanzi','shop'];
+const KID_SCREENS = ['home','animals','colors','counting','shapes','pattern','compare','sort','math','shadow','mix','order','listen','feed','puzzle','music','stickers','memory','story','poem','rhyme','hanzi','shop'];
 const gateEl = $('#gate');
 setInterval(()=>{
   if(document.hidden) return;

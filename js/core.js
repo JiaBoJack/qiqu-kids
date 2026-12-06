@@ -45,8 +45,8 @@ function applyTheme(){
 
 /* ================= 状态 ================= */
 let saveTimer = 0, saveBlocked = false;
-const GAME_IDS = ['animals','colors','counting','shapes','pattern','compare','shadow','mix','order','listen','feed','puzzle','music','memory','story','poem','rhyme','hanzi'];
-function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,items:[],per,picks:{}}; }
+const GAME_IDS = ['animals','colors','counting','shapes','pattern','compare','sort','math','shadow','mix','order','listen','feed','puzzle','music','memory','story','poem','rhyme','hanzi'];
+function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,items:[],per,picks:{},rec:''}; }
 const LIMITS = [10,15,20,30,0];
 function defaults(){ return {
   stars:0, earned:0, stickers:[], age:'small', sound:true, limitMin:15, extraMin:0, orient:'auto-landscape',
@@ -109,6 +109,12 @@ function normalize(){
   if(!S.learned || typeof S.learned!=='object') S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};
   ['story','poem','rhyme','hanzi'].forEach(k=>{ if(!Array.isArray(S.learned[k])) S.learned[k]=[]; S.learned[k]=S.learned[k].filter(x=>typeof x==='string'); });
   if(!S.skill || typeof S.skill!=='object') S.skill = {};
+  // skillOf 的值直接参与首页推荐权重求和与比较，一个字符串或 NaN 会让 dailyPick
+  // 的候选池算成空数组，renderHome 当场抛错 → 开机只剩半张首页，且每次重开都白
+  Object.keys(S.skill).forEach(k=>{
+    const v = S.skill[k];
+    if(typeof v!=='number' || !isFinite(v) || v<0 || v>1) delete S.skill[k];
+  });
   if(!S.ach || typeof S.ach!=='object') S.ach = {};
   if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
   if(!Array.isArray(S.themes)) S.themes = ['cream'];
