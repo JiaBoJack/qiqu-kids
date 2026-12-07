@@ -10,7 +10,7 @@ import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
-import android.webkit.WebRenderProcessGoneDetail
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -63,7 +63,7 @@ class MainActivity : Activity() {
 
             // 低端机上首页那十几张内联 SVG 能把渲染进程撑爆。不接这个回调的话系统直接杀掉整个
             // 应用，孩子看到的就是「一点图标就闪没」；接住之后重建一个，回到首页重来
-            override fun onRenderProcessGone(view: WebView, detail: WebRenderProcessGoneDetail): Boolean {
+            override fun onRenderProcessGone(view: WebView?, detail: RenderProcessGoneDetail?): Boolean {
                 main.post { rebuildWeb() }
                 return true
             }

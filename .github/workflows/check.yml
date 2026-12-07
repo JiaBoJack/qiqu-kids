@@ -18,10 +18,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: 取代码
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: 装 Node 24
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: '24'
 
@@ -40,6 +40,23 @@ jobs:
           # tools/*.mjs 找浏览器的顺序：CHROME_BIN → 常见安装位置 → PATH 里的 chrome
           echo "CHROME_BIN=$BIN" >> "$GITHUB_ENV"
 
+      - name: 浏览器自检（只报环境，不参与判定）
+        # 上一轮云端 17 项里有 8 项零点几秒就退，形状像「Chrome 根本没起来」。
+        # 这一步用探针同样的参数起一次，把结果写成公开标注：不登录也能看到是环境问题还是内容问题
+        run: |
+          set +e
+          one() { printf '%s' "$1" | tr '\n' ' ' | sed 's/%/%25/g' | tr -d '\r'; }
+          SHM="$(df -h /dev/shm 2>/dev/null | tail -1 | tr -s ' ' | cut -d' ' -f2,4)"
+          "$CHROME_BIN" --headless=new --disable-gpu --no-sandbox --virtual-time-budget=4000 \
+            --dump-dom "data:text/html,<section>qiqushmoke</section>" > "$RUNNER_TEMP/c.html" 2> "$RUNNER_TEMP/c.err"
+          ec=$?
+          if [ "$ec" = "0" ] && grep -q "qiqushmoke" "$RUNNER_TEMP/c.html"; then
+            echo "::notice::浏览器自检 OK · /dev/shm ${SHM} · $("$CHROME_BIN" --version)"
+          else
+            echo "::error::浏览器起不来 退出码=${ec} · /dev/shm=${SHM} · stderr=$(one "$(head -c 900 "$RUNNER_TEMP/c.err")")"
+          fi
+          exit 0
+
       - name: 跑盖章门
         # 注意：不能写成 `node ... | tee`，那样步骤的退出码是 tee 的 0，门永远绿。
         run: |
@@ -48,6 +65,10 @@ jobs:
           ec=$?
           cat tools/_selfcheck-ci.log
           echo "盖章门退出码 = $ec（0 才合格）"
+          if [ "$ec" != "0" ]; then
+            one() { printf '%s' "$1" | tr '\n' ' ' | sed 's/%/%25/g' | tr -d '\r'; }
+            echo "::error::盖章门 退出码=${ec}：$(one "$(grep -E 'UNKNOWN|FAIL|盖章：' tools/_selfcheck-ci.log | head -8)")"
+          fi
           exit $ec
 
       - name: 跑深链路探针（只留日志，不新增判定）
@@ -61,7 +82,7 @@ jobs:
 
       - name: 上传完整日志
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: selfcheck-log
           path: |
