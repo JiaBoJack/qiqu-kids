@@ -24,6 +24,15 @@ function num(t, re) {
   const m = t.match(re);
   return m ? +m[1] : null;
 }
+// 探针把结论打成 `键=值`；值后面可能紧跟 `(应N)`，所以匹配时允许 ( 或空白收尾。
+function hasField(t, k, v) {
+  const esc = (x) => String(x).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  return new RegExp("(?:^|\\s)" + esc(k) + "=" + esc(v) + "(?:\\(|\\s|$)").test(t);
+}
+function probeThrew(t) {
+  const l = t.split("\n").find((x) => /探针异常|探针没输出/.test(x));
+  return l ? l.trim().slice(0, 110) : null;
+}
 function runScript(file, args, ms) {
   const t0 = Date.now();
   let out = "", code = 0;
@@ -169,6 +178,32 @@ const CHECKS = [
     },
   },
   {
+    id: "ach", g: "A", name: "成就徽章是否都点得亮", file: "_ach-check.mjs", ms: 240000,
+    judge: (t) => {
+      const threw = probeThrew(t);
+      if (threw) return { unknown: "探针自己抛错：" + threw };
+      const need = ["A1 表", "A2 空白档", "A3 满档", "A4 文案门槛", "A5 徽章墙", "A6 增量上报"];
+      const miss = need.filter((k) => !t.includes(k));
+      if (miss.length) return { unknown: "少了结论行：" + miss.join("、") + "（探针结构变了，判据得跟着改）" };
+      const cnt = num(t, /枚数=(\d+)/);
+      if (!cnt) return { unknown: "没读到徽章枚数" };
+      const bad = [];
+      // 这些键的正常值都是 0（重复/死图标/脏文案/开机白送/格数不符/横向出界/末行被裁/格高不齐）
+      for (const k of ["重复id", "重名", "图标没定义", "文案脏", "开机点亮", "achCount", "点不亮", "未点亮格", "横向出界格", "滚到底仍被裁", "格高差"]) {
+        if (!hasField(t, k, "0")) bad.push(k + "≠0");
+      }
+      const lit = t.match(/点亮=(\d+)\/(\d+)/);
+      if (!lit) bad.push("点亮 没打印"); else if (lit[1] !== lit[2]) bad.push("只点亮 " + lit[1] + "/" + lit[2]);
+      const cell = t.match(/格子=(\d+)\(应(\d+)\)/);
+      if (!cell) bad.push("格子 没打印"); else if (cell[1] !== cell[2]) bad.push("格子 " + cell[1] + " 应 " + cell[2]);
+      if (!/test抛错\(空\/满\)=0\/0/.test(t)) bad.push("test() 有抛错");
+      for (const [k, v] of [["标签齐全", "true"], ["第一次", "first"], ["第二次", "star50"], ["重复报同一枚", "false"], ["累计", "2"]]) {
+        if (!hasField(t, k, v)) bad.push(k + "≠" + v);
+      }
+      return bad.length ? { fail: bad.slice(0, 5).join(" ; ") } : { ok: cnt + " 枚全部可得，空白档不多点亮" };
+    },
+  },
+  {
     id: "talk", g: "B", name: "赏析两栏重复度", file: "_talk.mjs",
     judge: (t) => {
       const n = num(t, /平均两栏二字重叠[：:]\s*([\d.]+)\s*%/);
@@ -234,6 +269,24 @@ const CHECKS = [
     },
   },
   {
+    id: "narrow", g: "C", name: "360px 窄屏横向出界", file: "_narrow.mjs", ms: 180000,
+    judge: (t) => {
+      const threw = probeThrew(t);
+      if (threw) return { unknown: "探针没输出：" + threw };
+      const rows = [...t.matchAll(/^(\S+)\s+容器宽=(\d+)\s+屏clientW=(\d+)\s+横向可滚=(\S+)\s+越界元素=(\S+)/gm)];
+      if (/打开就抛错|没有 active 屏/.test(t)) return { unknown: "有界面没打开：" + (t.split("\n").find((l) => /打开就抛错|没有 active 屏/.test(l)) || "").trim().slice(0, 90) };
+      if (rows.length < 25) return { unknown: "只量到 " + rows.length + " 屏（应 25 屏），探针没扫全" };
+      const bad = [];
+      for (const [, id, w, cw, hs, ov] of rows) {
+        if (+w !== 360) bad.push(id + " 容器宽 " + w + "（应 360）");
+        if (hs !== "无") bad.push(id + " 横向可滚 " + hs);
+        if (ov !== "0") bad.push(id + " 越界元素 " + ov);
+        if (+cw < 300) bad.push(id + " 可视宽只剩 " + cw);
+      }
+      return bad.length ? { fail: bad.slice(0, 5).join(" ; ") } : { ok: rows.length + " 屏在 360px 下都不横向出界" };
+    },
+  },
+  {
     id: "num-say", g: "D", name: "数字念法转换", file: "_num-say.mjs",
     judge: (t) => {
       if (/找不到 cnText/.test(t)) return { unknown: "sound.js 结构改了，_num-say 抓不到 cnText，等于没查" };
@@ -286,6 +339,58 @@ const CHECKS = [
       if (uniq(2) < 2) stuck.push("高亮行不动");
       if (uniq(3) < 2) stuck.push("场景图不换");
       return stuck.length ? { fail: stuck.join("、") + "（声音在走、屏幕停着）" } : { ok: rows.length + " 句，页码/高亮/场景三者都在动" };
+    },
+  },
+  {
+    id: "hz-new", g: "D", name: "汉字岛新批次行为", file: "_hz-new.mjs", ms: 240000,
+    judge: (t) => {
+      const threw = probeThrew(t);
+      if (threw) return { unknown: "探针自己抛错：" + threw };
+      const tags = ["T0", "T1", "T2", "T3", "T4", "T5", "T6", "T7", "T8", "T9", "T10"];
+      const L = {};
+      const lines = t.split("\n");
+      for (const tag of tags) L[tag] = lines.find((l) => l.trim().startsWith(tag + " ")) || "";
+      const miss = tags.filter((tag) => !L[tag]);
+      if (miss.length) return { unknown: "少了结论行：" + miss.join("、") + "（探针结构变了，判据得跟着改）" };
+      const bad = [];
+      const g = (s, re) => { const m = s.match(re); return m ? m[1] : null; };
+      const zero = (s, re, label) => { const v = g(s, re); if (v == null) bad.push(label + " 没打印"); else if (v !== "0") bad.push(label + "=" + v); };
+      const is = (s, re, label, want) => { const v = g(s, re); if (v == null) bad.push(label + " 没打印"); else if (v !== want) bad.push(label + "=" + v + "（应" + want + "）"); };
+      const pair = (s, label) => { const m = s.match(new RegExp(label + "=(\\d+)\\(应(\\d+)\\)")); if (!m) bad.push(label + " 没打印"); else if (m[1] !== m[2]) bad.push(label + " " + m[1] + " 应 " + m[2]); };
+      const hz = g(L.T0, /汉字=(\d+)/);
+      if (hz == null) bad.push("汉字数 没打印"); else if (+hz < 54) bad.push("汉字只剩 " + hz + "（应≥54，删条目不等于修好）");
+      for (const [k, lab] of [["重复id", "重复id"], ["重复字", "重复字"], ["缺图画", "缺图画"], ["缺古文字", "缺古文字"], ["新字没登记进阶", "新字没登记进阶"]]) zero(L.T0, new RegExp(k + "=(\\S+)"), lab);
+      zero(L.T1, /新字漏进宝宝档=(\S+)/, "新字漏进宝宝档");
+      is(L.T1, /新字都在大档=(\S+)/, "新字都在大档", "true");
+      zero(L.T2, /问题=(\S+)/, "新字详情页问题");
+      zero(L.T2, /古文字撞车的=(\S+)/, "古文字撞车");
+      is(L.T3, /对得上=(\S+)/, "点三格念白对得上", "true");
+      const done = g(L.T4, /用了=(-?\d+)/);
+      if (done == null) bad.push("变一变 没用时"); else if (+done < 0) bad.push("变一变 等到超时");
+      const sent = g(L.T4, /句数=(\d+)/);
+      if (sent == null) bad.push("变一变 没句数"); else if (+sent < 3) bad.push("变一变 只念 " + sent + " 句");
+      is(L.T4, /中途高亮过古文字=(\S+)/, "变一变 高亮古文字", "true");
+      is(L.T5, /正确项在里=(\S+)/, "考考我 正确项在里", "true");
+      is(L.T5, /标签是拼音=(\S+)/, "考考我 标签是拼音", "true");
+      is(L.T5, /答错后完成\+(\d+)/, "考考我 答错后完成+", "0");
+      is(L.T5, /答对后完成\+(\d+)/, "考考我 答对后完成+", "1");
+      const learned = g(L.T5, /学会=(\S+)/);
+      if (learned == null) bad.push("考考我 没学会"); else if (!learned.split(",").includes("quan")) bad.push("学会=" + learned);
+      is(L.T5, /星星\+(\d+)/, "考考我 星星+", "4");
+      pair(L.T6, "打勾格子");
+      pair(L.T6, "标进阶");
+      is(L.T6, /总数对=(\S+)/, "进度总数对", "true");
+      is(L.T7, /抛错=(\S+)/, "随机/家长 抛错", "无");
+      is(L.T7, /随机开到的字存在=(\S+)/, "随机开到的字存在", "true");
+      is(L.T7, /家长列出汉字=(\S+)/, "家长列出汉字", "true");
+      is(L.T8, /抛错=(\S+)/, "老存档 抛错", "无");
+      zero(L.T8, /已学=(\d+)/, "老存档 已学");
+      const said = g(L.T9, /念白\s*(\d+)\s*句/);
+      if (said == null) bad.push("念白 没句数"); else if (+said < 6) bad.push("念白只 " + said + " 句");
+      zero(L.T9, /脏的=(\S+)/, "念白脏句");
+      is(L.T10, /末格没被裁掉=(\S+)/, "末格没被裁掉", "true");
+      is(L.T10, /滚到底最后一格完整可见=(\S+)/, "滚到底末格可见", "true");
+      return bad.length ? { fail: bad.slice(0, 6).join(" ; ") } : { ok: "6 个新字从数据到点三格/变一变/考考我全通" };
     },
   },
   {

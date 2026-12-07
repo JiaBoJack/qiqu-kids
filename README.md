@@ -28,7 +28,7 @@
 汉字岛的古文字全部照现代字的笔画骨架重画（日、井、米、中、目、雨一眼能看出和今字同一副架子），画不像的花换成了米、井、中、舟、大、小；「变一变」不再三格来回跳，而是古文字飘进最后一格，慢慢化成现在的字。
 第二批补了 7 个动物字：马、虎、象、鹿、燕、龟、鼠（`node tools/_hanzi-sheet.mjs 马,虎,象,鹿,燕,龟,鼠` 出「图画 / 古文字 / 今字」三栏对照图，人眼验收过；象的图画是新画的 `ART.elephant`，其余全用现成的动物图）。这 7 个都进了 `HARD.hanzi`，所以 2-3 岁那一档还是 15 个字，没被撑大。
 第三批又补 6 个：犬、豕、戈、鼎、弓、羽。前两个用现成的 `ART.dog`/`ART.pig`，后四个的图画是新画的 `ART.ge`（戈：横刃长柄，和已有的 `ART.sword` 剑不是一样东西）、`ART.ding`（鼎：两耳一沿三足）、`ART.bow`（弓配箭）、`ART.feather`（一对羽毛，正好对上「羽」的左右两半）。古字形同样照今字骨架画（鼎的两耳三足、羽的左右两片一眼能认）。**id 撞过两次车**：羽写成 `yu` 时和鱼撞、豕写成 `shi` 时和石撞——列表里出现两个同 id 的格子，`markLearned` 与答题记账都会串字，所以 `node tools/_hz-new.mjs` 加了 T0 一条：全表 id、字面不许重复，`art` 键必须是真画得出来的函数，新字必须已登记进 `HARD.hanzi`（证伪过：把羽的 id 改回 `yu`，T0 立刻喊「重复id=yu」、T1 喊「新字都在大档=false」）。跑别的批次就传参：`node tools/_hz-new.mjs ma,hu,xiang`。
-`ART.glyph()` 找不到字时会退回「日」的古文字——孩子看到的就是一个跟这个字毫无关系的图案，而且一声不响。现在 `node tools/_hz-new.mjs` 会把 48 个字的古文字序列化后互相比对，撞车的当场报出来（证伪过两次：删掉「龟」的骨架喊「日=龟」，删掉「鼎」的骨架喊「日=鼎」）；这个判据目前只在探针里，要不要写进考卷等口令。
+`ART.glyph()` 找不到字时会退回「日」的古文字——孩子看到的就是一个跟这个字毫无关系的图案，而且一声不响。现在 `node tools/_hz-new.mjs` 会把 48 个字的古文字序列化后互相比对，撞车的当场报出来（证伪过两次：删掉「龟」的骨架喊「日=龟」，删掉「鼎」的骨架喊「日=鼎」）；这个判据已写进考卷（`_selfcheck` 的 `hz-new` 项）。
 新加第 16 个小游戏「算一算」：画面摆实物（苹果/小鱼/小鸭/胡萝卜/气球/星星/小鸟/蝴蝶，全用现成图），宝宝档只算合起来且和不超过 3，大档 lv0 到 5、练到第二档才掺减法（最多到 8），选项是「数字 + 骰子点阵」，还不会认字的孩子靠数点也能选。减法那几颗画成灰的再**斜着划一道红杠**——只变淡孩子读不懂「变淡=拿走」，这条是看图验收时改的。`node tools/_math-check.mjs` 十项判据里最要紧的是 M1/M2：不信 `Round.data` 自己写的数，而是**从画面上真正摆了几个格子反推答案**，跟唯一正确项对一遍；M3 把五档各 40 局的最大答案打出来。这一轮就是它抓到一个真 bug：`make()` 的返回对象漏了 `tell`，答对时 `sayMs(undefined)` 抛异常，星星照发、题却永远不换——**点击回调里的未捕获异常不会冒进探针的 try**，所以 M0 那条单独接 `window.onerror` 计数（证伪过：把 `tell` 删掉，M0 立刻喊 4 条 `reading 'length' @384:45`、M4 换题等了=-1ms、M6 完成数+0）。排版图用 `node tools/_shot-math.mjs`（宝宝档/加法/减法/横屏四张，同时把选项盒高、点阵尺寸、`scrollHeight` 一起打出来，量出「内容=内高」才算没裁字）。
 安卓包里由原生锁方向（`AndroidApp.setOrient`），浏览器里只有装了 PWA 并全屏时才生效，否则交给系统。
 
@@ -69,13 +69,13 @@
 
 ## 一键体检（盖章）
 
-`node tools/_selfcheck.mjs` 把下面这些散着的检查串成一趟（17 项），逐项判 PASS / FAIL / UNKNOWN / FLAKY / 存量，
+`node tools/_selfcheck.mjs` 把下面这些散着的检查串成一趟（20 项），逐项判 PASS / FAIL / UNKNOWN / FLAKY / 存量，
 **任一 FAIL 或 UNKNOWN 就以退出码 1 收尾**（0 才算合格）。完整输出每次都写进 `tools/_selfcheck-last.log`，
 报告里给路径，人要能自己打开核对。
 
 - 云端也跑：`.github/workflows/check.yml` 在每次 push / 开 PR 时，用 GitHub 的 Linux 机把**同一道门**跑一遍
   （Node 24 + 官方 Chrome deb + `fonts-noto-cjk`），完整日志传成 Artifact `selfcheck-log`。
-  它**不新增任何判据**，只是不再依赖这台电脑开着；顺带还跑 `_edge` `_walk` `_math-check` `_ach-check` `_hz-new` `_narrow`，只留日志不判定
+  它**不新增任何判据**，只是不再依赖这台电脑开着；顺带还跑 `_edge` `_walk` `_math-check`，只留日志不判定
 - 脚本找浏览器统一按 `process.env.CHROME_BIN` → 常见安装位置逐个探 → PATH 里的 `chrome`。
   以前 112 个脚本写死 `C:/Program Files/Google/Chrome/Application/chrome.exe`，换台机器就全是 UNKNOWN
 - 分组：`node tools/_selfcheck.mjs D` 只跑 D 组。**只跑部分分组一律不盖章、退出码 2**（"没查"不等于"查过没问题"），
@@ -113,7 +113,7 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 查一遍 `node tools/_scene-check.mjs`（正文名词 vs 画面键），批量换键/补主体用 `node tools/_scene-fix.cjs`（先试运行看清单，再加 `--write`），拼长图验收用 `node tools/_scene-sheet.mjs`，故事拼图用 `N=页数 node tools/_story-sheet.mjs 故事id,故事id`，单看图形画风用 `node tools/_art-sheet.mjs`。换图形只动画面，不用重录音频。
 构图是否落地用 `node tools/_float-check.mjs js/poem.js js/story.js js/rhyme.js` 查（底边悬在地平线上方 20px 以上、或超出画布 170 被裁掉的都会列出来）；批量往下挪到地平线用 `node tools/_ground-fix.cjs js/story.js`（同样先试运行），只改个别坐标用 `node tools/_line-fix.cjs tools/_fixN.json`——表里每条 `find` 必须恰好命中一次，命中数不对会打印出来不写入。
 单个格子里的图形（`ART.*` 与 48 个古文字）会不会被 120 的画布裁掉，上面两条都管不着，用 `node tools/_art-bounds.mjs` 扫：它在浏览器里对每个形状取 `getBBox()` 再补上 `stroke-width/2`，出界、画空、墨迹离盒底太远（浮着）分开列。带名字跑（`node tools/_art-bounds.mjs lamp,shrimp`）会把这张图**每一笔**的盒子都打出来，直接指出是哪一笔越界，不用靠猜坐标。这轮照它修掉了 `lamp`（光晕底边到 128）、`shrimp`（触须伸到 128，而它是分一分的卡片）、`sword`（剑柄末珠 123）、`orchid`（兰叶左右都出界，而它是诗词题的一个选项）。
-窄屏这一维以前没量过：`--window-size=420` 时 headless 仍按最小 500 宽排版，`.app` 又是 `max-width:430`，所以历次竖屏量的都是 430 的容器，而真机 WebView 常见 360-412。`node tools/_narrow.mjs [宽]` 把容器压到指定宽度后逐屏走一遍，报每屏「横向可滚多少 px」和越界元素（带类名、坐标、文字片段）；默认 360，24 个界面全零才算过。证伪它：把 `.ach-grid` 的 `minmax(0,1fr)` 改成 `minmax(150px,1fr)`，stickers 立刻报「多 138px」。
+窄屏这一维以前没量过：`--window-size=420` 时 headless 仍按最小 500 宽排版，`.app` 又是 `max-width:430`，所以历次竖屏量的都是 430 的容器，而真机 WebView 常见 360-412。`node tools/_narrow.mjs [宽]` 把容器压到指定宽度后逐屏走一遍，报每屏「横向可滚多少 px」和越界元素（带类名、坐标、文字片段）；默认 360，25 个界面全零才算过。证伪它：把 `.ach-grid` 的 `minmax(0,1fr)` 改成 `minmax(150px,1fr)`，stickers 立刻报「多 138px」。
 量矩形有两个坑，写探针时都要绕开：① `.screen.active` 带 `.45s` 入场动画（`from{transform:scale(.94) translateY(14px)}`），`go()` 之后马上量的矩形是缩放中的一帧，数字每次都不一样、还会凭空报出「出界」——量之前先 `scr.style.animation='none'`；② `getBoundingClientRect()` 是视口坐标，比容器内容高度必须先减容器顶边再加 `scrollTop`，比左右边界要跟容器自己的 rect 比，别拿 `clientWidth` 当尺子。
 跟读滚动：故事一句句念时用 `revealNextLine(当前句, 列表容器)`（core.js）——下一句还完整露着就不滚，等它被底边挡住才把当前句滚到列表正中，这样下一句会先露出一半。诗词横屏是「4 行一栏往右分栏」，下一句在右边，不适用，仍用就近滚动。查这个行为用 `node tools/_scroll-check.mjs 横|竖`（打印每句的居中偏移和下一句露出多少 px），`P=句序 node tools/_scroll-check.mjs 横 png` 出截图。
   **`paintStory()` 是故事唯一的"只改高亮+换图+滚"的入口**（`js/story.js`），自动念下一段那条路（`storyLine` 里 `Story.page++`）也必须调它——漏掉的症状是页码在走、声音在往下念，屏幕上却永远亮着第一段、画着第一张图。`_scroll-check.mjs` 是自己 `Story.page=i; paintStory()` 手动驱动的，看不出这个断链（探针替被测路径代劳了，等于没测）；要测真链路用 `node tools/_story-hl.mjs [故事id]`：它只把 `speakThen` 换成"立刻接下一句"，念白接力仍按 `storyLine` 自己走，每句打出 `页码 / 高亮第几行 / 场景图指纹`，三个都在动才算对。加 `png` 出图（`node tools/_story-hl.mjs rabbit png 900,420`）。诗词、儿歌各自的循环里是 `highlightPoem`/`highlightRhyme` 直接调的，没有这个问题
