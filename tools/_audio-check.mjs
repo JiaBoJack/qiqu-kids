@@ -21,6 +21,8 @@ setTimeout(function(){ try{
   });
   STORIES.forEach(function(st){ st.pages.forEach(function(_,i){ var k='s_'+st.id+'_'+(i+1); used.add(k+'.mp3'); if(!HAVE.has(k+'.mp3')) miss.s.push(k); }); });
   RHYMES.forEach(function(r){ used.add('r_'+r.id+'.mp3'); if(!HAVE.has('r_'+r.id+'.mp3')) miss.r.push('r_'+r.id); });
+  // 真实动物叫声（z_<name>.mp3）由 js/sound.js 的 CALL_FILE 按文件名引用，不在内容表里；有文件就算被引用，别误报孤儿
+  [...HAVE].filter(function(f){ return /^z_.+\.mp3$/.test(f); }).forEach(function(f){ used.add(f); });
   var orphan=[...HAVE].filter(function(f){ return !used.has(f); });
   var p=document.createElement('pre'); p.id='geo';
   p.textContent=JSON.stringify({

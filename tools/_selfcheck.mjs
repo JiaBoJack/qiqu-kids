@@ -230,11 +230,11 @@ const CHECKS = [
     },
   },
   {
-    id: "poly-mp3", g: "B", name: "成品录音里多音字念错", file: "_poly.mjs", args: ["mp3"],
+    id: "poly-mp3", g: "B", name: "成品录音里多音字待重录", file: "_poly.mjs", args: ["mp3"],
     judge: (t) => {
-      const n = num(t, /命中纠音表的[：:]\s*(\d+)\s*条/);
-      if (n == null) return { unknown: "没打印命中条数" };
-      return { n, label: "录音命中纠音表条数" };
+      const n = num(t, /待重录[：:]\s*(\d+)\s*条/);
+      if (n == null) return { unknown: "没打印「待重录 N 条」" };
+      return { n, label: "待重录条数" };
     },
   },
   {

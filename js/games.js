@@ -175,12 +175,10 @@ const GAME_CFG = {
       return {prompt:'找一找，'+target.name+'的气球！', speak:target.name+'的气球呢？', target, opts};
     },
     body(r){
-      return '<div class="color-target"><div class="color-splat">'+ART.balloon(r.target.hex)+'</div>'+
-        '<div class="color-name" style="color:'+r.target.hex+'">'+r.target.name+'</div></div>'+
-        '<div class="opt-grid">'+r.opts.map(o=>optHTML(o,'balloon-opt')).join('')+'</div>';
+      return '<div class="opt-grid">'+r.opts.map(o=>optHTML(o,'balloon-opt')).join('')+'</div>';
     },
     onCorrect(el, r, next){
-      AudioFX.pop();
+      AudioFX.success();
       FX.burstAt(el, 34, 1.2);
       const say = '这是'+r.target.name+'。'+r.target.life;
       speakCn(say);
@@ -397,7 +395,7 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       el.classList.add('correct');
-      AudioFX.pop(); FX.burstAt(el, 26, 1);
+      AudioFX.success(); FX.burstAt(el, 26, 1);
       const say = '和'+r.target.name+'一模一样。'+(r.target.fact||'');
       speakCn(say);
       sayNext(next, say, 1050);
@@ -433,7 +431,7 @@ const GAME_CFG = {
       ).join('')+'</div>';
     },
     onCorrect(el, r, next){
-      AudioFX.pop(); FX.burstAt(el, 28, 1.1);
+      AudioFX.success(); FX.burstAt(el, 28, 1.1);
       const say = r.color.name+'的'+r.shape.name+'！颜色对，形状也要对，两个都对才算。';
       speakCn(say);
       sayNext(next, say, 1150);
@@ -1228,18 +1226,21 @@ function feedTry(key){
   if(key === Feed.pair.food){
     Feed.locked = true; Feed.sel = null;
     if(drop) drop.classList.add('nom');
-    // 同动物乐园：叫完再念，不然「小猫吃鱼」的开头被叫声盖住
-    const howl = Math.round(AudioFX.animal(Feed.pair.sound)*1000);
+    // 有这只动物的真实录音就放录音（Wikimedia Commons，见 README「声音来源」）；
+    // 没有录音（比如小鱼）就放统一成功音，不再退回合成的仿叫声——那种「像又不太像」的怪声孩子不爱听。
+    const howl = AudioFX.hasReal(Feed.pair.sound) ? Math.round(AudioFX.animal(Feed.pair.sound)*1000) : 0;
+    if(!howl) AudioFX.success();
     FX.burstAt(drop || $('#wrap-feed'), 26, 1.1);
     const say = Feed.pair.name+'吃'+FOODS[key].name+'。'+Feed.pair.why;
-    later(()=>speakCn(say), howl+60);
+    const wait = howl ? howl+60 : 520;
+    later(()=>speakCn(say), wait);
     S.today.correct++; S.today.per.feed.correct++;
     recordSkill('feed', true); award(1, drop); save();
     later(()=>{
       Feed.round++;
       if(Feed.round >= Feed.total) completeGame('feed');
       else feedRound();
-    }, Math.max(1400, howl+sayMs(say)));
+    }, Math.max(1400, wait+sayMs(say)));
   }else{
     recordSkill('feed', false); save();
     AudioFX.gentle();

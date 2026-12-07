@@ -226,9 +226,7 @@ button.hchip{font-family:inherit;cursor:pointer}
 @keyframes bob{50%{transform:translateY(-8px)}}
 
 /* ---------- 颜色派对 ---------- */
-.color-target{display:flex;align-items:center;justify-content:center;gap:14px}
-.color-splat{width:110px;height:110px;flex:none;animation:bob 3s ease-in-out infinite}
-.color-name{font-size:clamp(24px,7vw,32px);font-weight:900;letter-spacing:3px}
+/* 题面不再画目标色的气球：画出来等于把答案摆在眼前，孩子不用听就照着颜色对上了 */
 .balloon-opt svg{width:min(92px,23vw);height:min(110px,27vw)}
 
 /* ---------- 数字泡泡 ---------- */
@@ -846,8 +844,6 @@ button.hchip{font-family:inherit;cursor:pointer}
   .opt svg{width:min(56px,12vh);height:min(56px,12vh)}
   .opt .opt-label{font-size:13px}
   .balloon-opt svg{width:min(56px,12vh);height:min(66px,14vh)}
-  .color-splat{width:72px;height:72px}
-  .color-name{font-size:22px}
   .pond{height:min(112px,32vh);min-height:88px;border-radius:20px}
   .bubble-slot{width:50px;height:50px}
   .num-row{grid-template-columns:repeat(10,1fr);gap:6px}

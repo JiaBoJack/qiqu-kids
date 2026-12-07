@@ -237,9 +237,36 @@ const AudioFX = (() => {
       {n:1,dur:.1,vol:.06,f:780,f2:260,delay:.23},
     ],
   };
+  // ===== 真动物叫声 =====
+  // audio/z_<name>.mp3 是从 Wikimedia Commons 下的真实录音（来源与许可见 README「声音来源」）。
+  // 有录音就放录音；文件缺失、解码失败或静音时退回上面的合成仿声，玩法不受影响。
+  const CALL_FILE = {cat:1,dog:1,duck:1,cow:1,frog:1,lion:1,bear:1,rabbit:1,tiger:1,bird:1,goose:1,monkey:1,horse:1,pig:1};
+  // 每条录音剪好的实际时长（秒）：元数据还没到时用它，夸奖才不会被叫声压住
+  const CALL_SECONDS = {cat:1.93,dog:1.93,duck:1.93,cow:1.25,frog:1.83,lion:2.04,bear:2.04,rabbit:2.04,tiger:2.04,bird:2.04,goose:1.83,monkey:2.04,horse:2.32,pig:.71};
+  const callEls = {}, callDur = {};
+  function callEl(name){
+    if(callEls[name] !== undefined) return callEls[name] || null;
+    if(typeof Audio === 'undefined'){ callEls[name] = null; return null; }
+    const a = new Audio('audio/z_'+name+'.mp3');
+    a.preload = 'auto';
+    a.addEventListener('loadedmetadata', ()=>{ if(isFinite(a.duration) && a.duration>0) callDur[name]=a.duration; });
+    a.addEventListener('error', ()=>{ delete CALL_FILE[name]; delete callEls[name]; });
+    callEls[name] = a;
+    return a;
+  }
+  function preloadCalls(){
+    if(!S.sound) return;
+    Object.keys(CALL_FILE).forEach(callEl);
+  }
+  function stopCalls(){
+    Object.keys(callEls).forEach(k=>{
+      const a = callEls[k]; if(!a) return;
+      try{ a.pause(); a.currentTime = 0; }catch(e){}
+    });
+  }
   return {
-    unlock(){ ensure(); },
-    arrange, endSong,
+    unlock(){ ensure(); preloadCalls(); },
+    arrange, endSong, stopCalls, hasReal(name){ return !!CALL_FILE[name]; },
     click(){ tone({f:620,f2:840,type:'triangle',dur:.07,vol:.25}); },
     pop(){ tone({f:420,f2:920,type:'sine',dur:.09,vol:.4}); noise({dur:.05,vol:.12,f:2400}); },
     success(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({f,type:'triangle',dur:.22,vol:.32,delay:i*.09})); },
@@ -253,11 +280,25 @@ const AudioFX = (() => {
       tone({f:f*.5,type:'sine',dur:1,vol:.05,attack:.01});
       noise({dur:.02,vol:.03,f:6000});
     },
-    // 动物叫声是**现场合成的仿声**，不是录音（audio/ 里没有动物声音频）。每张表最后的 n:1 是噪声层，
-    // 只用来加一点"毛刺"，主体必须是带音高的滑音——早先狗/狮/虎/熊几乎全靠白噪声滤波，手机上放出来
-    // 就是嘶嘶一片，谁都听不出是什么动物。这里统一压到峰值 .26 以下，免得撞 maxing 的总线和音效糊成一团。
+    // 动物叫声优先放 audio/z_<name>.mp3 的真实录音；这张表是合成仿声的兜底（小鱼没有录音，其他文件损坏时也走这里）。
+    // 每张表最后的 n:1 是噪声层，只用来加一点"毛刺"，主体必须是带音高的滑音——早先狗/狮/虎/熊几乎全靠白噪声滤波，
+    // 手机上放出来就是嘶嘶一片，谁都听不出是什么动物。这里统一压到峰值 .26 以下，免得撞 maxing 的总线和音效糊成一团。
     // 返回整段有多长（秒）：调用方要等叫完再开口念句子，否则「狮子！」头两个字会被吼声盖掉。
     animal(name){
+      if(!S.sound) return 0;
+      if(CALL_FILE[name]){
+        const a = callEl(name);
+        if(a){
+          stopCalls();
+          try{
+            a.currentTime = 0; a.volume = .85;
+            const pr = a.play();
+            if(pr && pr.catch) pr.catch(()=>{ delete CALL_FILE[name]; delete callEls[name]; });
+          }catch(e){ delete CALL_FILE[name]; delete callEls[name]; }
+          // 元数据还没到时用剪好的实际时长，宁可多等半拍，也别让夸奖压在叫声上
+          return callDur[name] || CALL_SECONDS[name] || 1.7;
+        }
+      }
       const seq = CALLS[name]; if(!seq) return 0;
       seq.forEach(o=>{ if(o.n) noise(o); else tone(o); });
       return seq.reduce((m,o)=>Math.max(m,(o.delay||0)+(o.dur||(o.n?.15:.2))+.06),0);
@@ -453,8 +494,11 @@ const TTS_POLY = [
   [/曲项/g, '区项'],
   // 行 háng＝队列；不行、行走、运行还是 xíng
   [/一行白/g, '一杭白'],
-  // 零星几处：磨坊 mò、声声不应人 yìng、牙齿结实 jiē
-  [/磨坊/g, '默坊'],
+  // 拼一拼：cnText 会把「2 行 2 列」写成「两行两列」，这里的行是 háng
+  [/行(?=\s*[一二三四五六七八九十两]+\s*列)/g, '杭'],
+  // 零星几处：磨坊 mò fáng（「坊」单看常被念 fāng，换「莫房」两个字的音都不会错）、
+  // 声声不应人 yìng、牙齿结实 jiē
+  [/磨坊/g, '莫房'],
   [/不应人/g, '不硬人'],
   [/结实/g, '接实'],
 ];
@@ -472,6 +516,8 @@ function hush(){
   stopVoice();
   // 跟唱的伴奏是 WebAudio 现合成的，pause 掉 <audio> 管不着它，得单独拆
   try{ AudioFX.endSong(); }catch(e){}
+  // 真动物叫声是 <audio> 放的，离开那一屏/开始念句子时也要收掉
+  try{ AudioFX.stopCalls(); }catch(e){}
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   try{ if(window.AndroidTts && window.AndroidTts.cancel) window.AndroidTts.cancel(); }catch(e){}
 }
