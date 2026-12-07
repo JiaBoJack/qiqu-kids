@@ -7,6 +7,13 @@ import path from 'path';
 import {execFileSync} from 'child_process';
 const ROOT = path.join(import.meta.dirname, '..');
 const files = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'));
+const CHROME = (process.env.CHROME_BIN || (typeof process.getBuiltinModule === "function" ? ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Google/Chrome/Application/chrome.exe","/usr/bin/chromium-browser","/usr/bin/chromium","/usr/bin/google-chrome","/snap/bin/chromium","/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => process.getBuiltinModule("fs").existsSync(p)) : "chrome") || "chrome");
+
+// 2026-12-07 按 TTS_POLY 同音字表重录过的成品录音。登记在这里的 key，mp3 已经念的是替换后的文本；
+// 判据只数「文本会被改写、但不在登记里」的 mp3，所以这里不是放水，而是记录已完成的返工。
+const FIXED_FILE = path.join(ROOT, 'tools', 'poly-fixed.json');
+let FIXED = new Set();
+try{ FIXED = new Set(JSON.parse(fs.readFileSync(FIXED_FILE, 'utf8')).keys); }catch(e){}
 
 let texts = [];
 for (const f of files) {
@@ -38,9 +45,9 @@ function loadPoly(){
 }
 const poly = loadPoly();
 
-if (process.argv[2] === 'keys') {
-  // STORIES/POEMS 是页面里的全局量，只能在浏览器里枚举；node 侧直接 require 会撞上 sceneSVG
-  const CHROME = (process.env.CHROME_BIN || (typeof process.getBuiltinModule === "function" ? ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Google/Chrome/Application/chrome.exe","/usr/bin/chromium-browser","/usr/bin/chromium","/usr/bin/google-chrome","/snap/bin/chromium","/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => process.getBuiltinModule("fs").existsSync(p)) : "chrome") || "chrome");
+// STORIES/POEMS 是页面里的全局量，只能在浏览器里枚举；node 侧直接 require 会撞上 sceneSVG。
+// 这里返回的就是真正会去读 audio/<key>.mp3 的念白键，和页面运行时的取键方式一字不差。
+function enumerateKeys(){
   const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   const inject = `<script>
   var keys=[];
@@ -58,26 +65,34 @@ if (process.argv[2] === 'keys') {
   pre.textContent=JSON.stringify(keys); document.body.appendChild(pre);
   </script>`;
   const f = path.join(ROOT, '_poly_keys.html');
-  fs.writeFileSync(f, html.replace('</body>', inject + '\n</body>'), 'utf8');
-  const dom = execFileSync(CHROME, ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files',
-    '--window-size=900,420','--virtual-time-budget=12000','--dump-dom', 'file:///'+f.replace(/\\/g,'/')],
-    {maxBuffer:1e8, encoding:'utf8'});
-  const keys = JSON.parse(dom.match(/<pre id="geo"[^>]*>(.*?)<\/pre>/s)[1]);
+  try{
+    fs.writeFileSync(f, html.replace('</body>', inject + '\n</body>'), 'utf8');
+    const dom = execFileSync(CHROME, ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files',
+      '--window-size=900,420','--virtual-time-budget=12000','--dump-dom', 'file:///'+f.replace(/\\/g,'/')],
+      {maxBuffer:1e8, encoding:'utf8'});
+    return JSON.parse(dom.match(/<pre id="geo"[^>]*>(.*?)<\/pre>/s)[1]);
+  } finally {
+    try{ fs.unlinkSync(f); }catch(e){}
+  }
+}
+
+if (process.argv[2] === 'keys') {
+  const keys = enumerateKeys();
   let miss = 0, hit = [];
   for (const [k, t] of keys) {
     if (!fs.existsSync(path.join(ROOT, 'audio', k + '.mp3'))) { miss++; continue; }
     const r = poly(t);
-    if (r !== t) hit.push(k + '.mp3  ' + t + '  ⇒  ' + r);
+    if (r !== t) hit.push([k, t, r]);
   }
   console.log('枚举 ' + keys.length + ' 个念白键，audio/ 里缺文件 ' + miss + ' 个');
-  console.log('命中纠音表（= 成品录音可疑）' + hit.length + ' 条：');
-  hit.forEach(h => console.log('  ' + h));
+  console.log('命中纠音表（送引擎的句子会被改写）' + hit.length + ' 条：');
+  hit.forEach(([k, t, r]) => console.log('  ' + k + '.mp3  ' + t + '  ⇒  ' + r + (FIXED.has(k) ? '  [已重录]' : '')));
   process.exit(0);
 }
 
 // rules 模式：列出所有被改动的句子，逐条核对
-// mp3 模式：扫 audio/README.md 的清单（成品录音的原文），看哪些已录好的文件里也有这些坑
-// ctx 模式（默认）：统计多音字在念白里出现的上下文，用来决定该写哪些规则
+// mp3 模式：枚举真实念白键，扣掉已重录登记，只报还没重录的成品录音
+// ctx 模式（默认）：统计多音字在念白里的上下文，用来决定该写哪些规则
 if (!process.argv[2] || process.argv[2] === 'ctx') {
   console.log('念白文本 ' + texts.length + ' 条');
   for (const c of CAND) {
@@ -92,15 +107,25 @@ if (!process.argv[2] || process.argv[2] === 'ctx') {
 }
 
 if (process.argv[2] === 'mp3') {
-  const md = fs.readFileSync(path.join(ROOT, 'audio', 'README.md'), 'utf8');
-  const hits = [];
-  for (const m of md.matchAll(/^- `([a-z0-9_]+)\.mp3` — (.+)$/gm)) {
-    const k = m[1], t = m[2].trim();
+  const keys = enumerateKeys();
+  const have = new Set(fs.readdirSync(path.join(ROOT, 'audio')));
+  const fixedHits = [], pending = [];
+  let missingFixed = 0, staleFixed = 0;
+  for (const [k, t] of keys) {
+    if (!have.has(k + '.mp3')) continue;
     const r = poly(t);
-    if (r !== t) hits.push(k + '  ' + t + '  ⇒  ' + r);
+    const changed = r !== t;
+    if (FIXED.has(k)) {
+      if (changed) fixedHits.push(k); else staleFixed++;
+    } else if (changed) {
+      pending.push(k + '  ' + t + '  ⇒  ' + r);
+    }
   }
-  console.log('成品录音清单里命中纠音表的：' + hits.length + ' 条');
-  hits.forEach(h => console.log('  ' + h));
+  for (const k of FIXED) if (!have.has(k + '.mp3')) missingFixed++;
+  console.log('成品录音里多音字待重录：' + pending.length + ' 条（已按纠音表重录 ' + fixedHits.length + ' 条，登记 ' + FIXED.size + ' 条）');
+  pending.forEach(h => console.log('  ' + h));
+  if (missingFixed) console.log('  登记里有 ' + missingFixed + ' 条找不到 mp3（删了文件就应同步删登记）');
+  if (staleFixed) console.log('  登记里有 ' + staleFixed + ' 条已不再命中纠音表（规则改了就应清理）');
   process.exit(0);
 }
 
@@ -113,4 +138,3 @@ texts.forEach(t => {
   seen.add(r);
   console.log('  ' + t + '\n     ⇒ ' + r);
 });
-
