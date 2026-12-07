@@ -23,10 +23,22 @@ setTimeout(function(){
       createAnalyser:function(){ return {fftSize:1024,getFloatTimeDomainData:function(b){ for(var i=0;i<b.length;i++) b[i]=0.28; }}; }
     }; };
     navigator.mediaDevices.getUserMedia=function(){ return Promise.resolve({getTracks:function(){return [{stop:function(){ out.stopped=true; }}];}}); };
-    S.sound=false;
+    S.sound=false; S.repeatOn=false;
+    // 家长中心没勾：诗词页不该出现「跟我读」
     go('poem'); openPoem('goose');
-    document.querySelector('#wrap-poem [data-action="p-repeat"]').click();
-    out.toggled=document.querySelector('#wrap-poem [data-action="p-repeat"]').textContent.trim()+'|repeat='+Poem.repeat;
+    out.hiddenOff = !document.querySelector('#wrap-poem [data-action="p-repeat"]');
+    // 家长中心的勾选框：默认不勾，勾上后 S.repeatOn 立刻变 true（总开关）
+    go('parent'); renderParent();
+    var chk=document.getElementById('repeatChk');
+    out.chkExists = !!chk; out.chkDefault = chk ? chk.checked : null;
+    if(chk){ chk.checked=true; chk.dispatchEvent(new Event('change',{bubbles:true})); }
+    out.chkAfter = S.repeatOn===true;
+    // 勾上之后再进诗词页，按钮才在
+    go('poem'); openPoem('goose');
+    var btn=document.querySelector('#wrap-poem [data-action="p-repeat"]');
+    out.btnOn = !!btn;
+    btn.click();
+    out.toggled=btn.textContent.trim()+'|repeat='+Poem.repeat;
     var last='';
     var iv=setInterval(function(){
       var bar=document.getElementById('repeatBar');
@@ -63,7 +75,10 @@ if(!j){ console.log('探针没有输出'); process.exit(1); }
 const prompts = (j.bar || []).filter(x => x === '该你啦，大声读这一句').length;
 const scores = (j.bar || []).filter(x => x === '★').length;
 const ok = [
-  ['按钮在、点了变跟读中', /跟读中\|repeat=true/.test(j.toggled || '')],
+  ['默认关时诗词页没有「跟我读」', j.hiddenOff === true],
+  ['家长中心有勾选框、默认不勾', j.chkExists === true && j.chkDefault === false],
+  ['勾上后总开关变开', j.chkAfter === true],
+  ['勾上后按钮出现、点了变跟读中', j.btnOn === true && /跟读中\|repeat=true/.test(j.toggled || '')],
   ['每句都等孩子（' + prompts + '/' + j.lines + '）', prompts === j.lines],
   ['每句都量完给星（' + scores + '/' + j.lines + '）', scores === j.lines],
   ['四句走完不卡住（at=' + j.at + '）', j.at === j.lines + 1 && j.done === true],

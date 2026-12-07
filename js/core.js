@@ -53,6 +53,7 @@ function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,cor
 const LIMITS = [10,15,20,30,0];
 function defaults(){ return {
   stars:0, earned:0, stickers:[], age:'small', sound:true, limitMin:15, extraMin:0, orient:'auto-landscape',
+  repeatOn:false,
   name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
@@ -92,6 +93,8 @@ function normalize(){
   S.stickers = S.stickers.filter(k=>typeof k==='string');
   if(S.age!=='big' && S.age!=='small') S.age = 'small';
   if(typeof S.sound!=='boolean') S.sound = true;
+  // 跟读打分默认关：麦克风要家长在家长中心亲手勾一次才开（老存档没有这个字段就是关）
+  if(typeof S.repeatOn!=='boolean') S.repeatOn = false;
   let t = S.today;
   if(!t || typeof t!=='object' || typeof t.date!=='string' || !t.date){
     S.today = freshToday(); S.extraMin = 0;

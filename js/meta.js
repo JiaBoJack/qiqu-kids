@@ -334,7 +334,7 @@ function applyName(){
    格式：QK1:<base64url(原始 deflate)>.<8位校验>  或  QK0:<base64url(JSON)>.<8位校验>
    老包没有导出功能时，手写的纯 JSON（字段名不变）也认。字段名是跨版本契约，别改。
    导出只带下面这些键；导入先整串校验，任何一步不对都不碰现有存档。 */
-const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','name','learned','skill','history','themes','theme','ach','today','resume'];
+const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','repeatOn','name','learned','skill','history','themes','theme','ach','today','resume'];
 function fnv1a(u8){
   let h = 0x811c9dc5;
   for(let i=0;i<u8.length;i++){ h ^= u8[i]; h = Math.imul(h, 0x01000193) >>> 0; }
@@ -508,6 +508,13 @@ function renderParent(){
       '<div class="limit-chips">'+ORIENTS.map(o=>'<button type="button" data-orient="'+o.id+'" class="'+(S.orient===o.id?'on':'')+'">'+o.name+'</button>').join('')+'</div>'+
       '<div class="usage-note">'+(ORIENTS.find(o=>o.id===S.orient)||ORIENTS[0]).hint+' 横屏版式是单独排过的，固定一种方向就不会在玩到一半时突然重排。用浏览器打开时这项由系统控制，装了安卓包才生效。</div>'+
     '</div>'+
+    '<div class="parent-sec"><h3>'+icon('mic',22)+'跟读打分（麦克风）</h3>'+
+      '<label class="chk-row" for="repeatChk">'+
+        '<input type="checkbox" id="repeatChk"'+(S.repeatOn?' checked':'')+'>'+
+        '<span class="chk-txt"><b>允许宝宝跟读打分</b><i>勾上后，诗词堂里才会出现「跟我读」：念完一句停下来等宝宝读，按读多长给 1-3 颗星。默认关，不勾就完全听不到麦克风。</i></span>'+
+      '</label>'+
+      '<div class="usage-note">麦克风只在本机开着，声音不录音、不落盘、不上传，离线只判节奏和有没有出声，不评价发音准不准。退出诗词页、点暂停或静音都会立刻松开。安卓第一次用会弹一次录音授权。</div>'+
+    '</div>'+
     '<div class="parent-sec"><h3>'+icon('book',22)+'学习进度（听过的内容）</h3>'+
       [{t:'story',label:'故事',all:STORIES},{t:'poem',label:'诗词',all:POEMS},{t:'rhyme',label:'儿歌',all:RHYMES},{t:'hanzi',label:'汉字',all:HANZI}].map(row=>{
         const done = row.all.filter(x=>S.learned[row.t].includes(x.id));
@@ -646,4 +653,12 @@ $('#wrap-parent').addEventListener('keydown', e=>{
     e.preventDefault(); e.target.blur();
     const n = applyName(); renderParent(); toast('以后叫她：'+n); speak(nm('{n}，我记住啦！'));
   }
+});
+// 跟读打分的总开关：必须家长亲手勾，默认关；关掉时顺手把正在用的麦克风松开
+$('#wrap-parent').addEventListener('change', e=>{
+  if(!e.target || e.target.id!=='repeatChk') return;
+  S.repeatOn = !!e.target.checked; save();
+  AudioFX.click();
+  if(!S.repeatOn){ Poem.repeat=false; repeatStop(); }
+  toast(S.repeatOn?'跟读打分已开启':'跟读打分已关闭');
 });

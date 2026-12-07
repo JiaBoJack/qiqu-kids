@@ -890,7 +890,7 @@ function renderPoem(){
       '<button class="m-btn pri-btn" type="button" data-action="p-read" style="--c:var(--sunny);--cd:var(--sunny-d)">'+poemBtnHTML()+'</button>'+
       '<div class="pri-sub">'+
       (tk?'<button class="m-btn" type="button" data-action="p-talk" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('talk',20)+'赏析</button>':'')+
-      '<button class="m-btn" type="button" data-action="p-repeat" style="--c:var(--teal);--cd:var(--teal-d)">'+icon('mic',20)+'跟我读</button>'+
+      (S.repeatOn?'<button class="m-btn" type="button" data-action="p-repeat" style="--c:var(--teal);--cd:var(--teal-d)">'+icon('mic',20)+'跟我读</button>':'')+
       '<button class="m-btn" type="button" data-action="p-quiz" style="--c:var(--grass);--cd:var(--grass-d)">'+icon('star',20)+'考考我</button>'+
       '<button class="m-btn" type="button" data-action="p-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
       '</div>'+
@@ -919,6 +919,7 @@ function renderPoem(){
     AudioFX.click();
     if(a.dataset.action==='p-list'){ stopPoem(); renderPoemList(); }
     if(a.dataset.action==='p-repeat'){
+      if(!S.repeatOn) return;          // 家长中心没勾就不开，按钮本来也不画
       if(Poem.repeat){ Poem.repeat=false; repeatStop(); toast('先听，不跟读'); }
       else if(!micOk()){ toast('这台设备没有麦克风，先用听的'); }
       else { Poem.repeat=true; toast('每念完一句，就轮到你读'); }
@@ -967,7 +968,7 @@ function poemRead(p, from){
     const txt = p.lines[i-1];
     speakThen(txt, 'p_'+p.id+'_'+i, ()=>{
       if(seq!==Poem.seq) return;
-      if(Poem.repeat){
+      if(Poem.repeat && S.repeatOn){
         // 跟读：先把这一句交给孩子，量完节奏再往下走
         micListen(dur(p.id, i), ()=>{ if(seq===Poem.seq) later(()=>step(i+1), 120); });
         return;
