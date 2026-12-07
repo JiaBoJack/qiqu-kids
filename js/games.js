@@ -175,9 +175,7 @@ const GAME_CFG = {
       return {prompt:'找一找，'+target.name+'的气球！', speak:target.name+'的气球呢？', target, opts};
     },
     body(r){
-      return '<div class="color-target"><div class="color-splat">'+ART.balloon(r.target.hex)+'</div>'+
-        '<div class="color-name" style="color:'+r.target.hex+'">'+r.target.name+'</div></div>'+
-        '<div class="opt-grid">'+r.opts.map(o=>optHTML(o,'balloon-opt')).join('')+'</div>';
+      return '<div class="opt-grid">'+r.opts.map(o=>optHTML(o,'balloon-opt')).join('')+'</div>';
     },
     onCorrect(el, r, next){
       AudioFX.pop();
