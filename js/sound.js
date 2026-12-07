@@ -518,6 +518,8 @@ function hush(){
   try{ AudioFX.endSong(); }catch(e){}
   // 真动物叫声是 <audio> 放的，离开那一屏/开始念句子时也要收掉
   try{ AudioFX.stopCalls(); }catch(e){}
+  // 跟读录的是麦克风，不是 <audio>：退屏、锁屏、休息屏都要把轨道关掉
+  try{ if(typeof repeatStop==='function') repeatStop(); }catch(e){}
   try{ if('speechSynthesis' in window) speechSynthesis.cancel(); }catch(e){}
   try{ if(window.AndroidTts && window.AndroidTts.cancel) window.AndroidTts.cancel(); }catch(e){}
 }

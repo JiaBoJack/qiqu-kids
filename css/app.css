@@ -612,6 +612,15 @@ button.hchip{font-family:inherit;cursor:pointer}
 .pri-btn:active{animation:none;transform:translateY(7px);border-bottom-width:4px}
 .pri-sub{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 @keyframes priNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+/* 跟读：念完一句等孩子读。星级是节奏分（开口时长对不对），不是发音分 */
+.repeat-bar{display:flex;align-items:center;justify-content:center;gap:9px;min-height:32px;margin-top:2px;
+  padding:4px 10px;border-radius:14px;background:var(--paper);border:2px dashed var(--teal);
+  font-size:15px;font-weight:700;color:var(--ink)}
+.repeat-bar[hidden]{display:none}
+.rp-dot{width:11px;height:11px;border-radius:50%;background:var(--danger);animation:rpPulse 1s ease-in-out infinite}
+@keyframes rpPulse{0%,100%{transform:scale(.75);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+.rp-stars{color:var(--sunny);font-size:19px;letter-spacing:2px;line-height:1}
+.m-btn.is-on{box-shadow:0 0 0 3px var(--teal) inset}
 /* 竖屏：歌词/诗句这一坨可以被压小并自己滚动，这样下面那排按钮永远留在屏幕里（孩子不会翻页，按钮看不见就等于没有） */
 #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines,#wrap-story .story-lines{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
 .read-title{text-align:center;font-size:clamp(20px,6vw,26px);font-weight:900;letter-spacing:3px}

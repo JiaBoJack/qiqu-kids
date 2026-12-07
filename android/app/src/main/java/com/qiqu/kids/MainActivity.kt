@@ -1,16 +1,20 @@
 package com.qiqu.kids
 
+import android.Manifest
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.pm.ActivityInfo
+import android.content.pm.PackageManager
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
+import android.webkit.PermissionRequest
 import android.webkit.RenderProcessGoneDetail
+import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import android.webkit.WebViewClient
@@ -24,6 +28,9 @@ class MainActivity : Activity() {
     private val main = Handler(Looper.getMainLooper())
     private val prefs by lazy { getSharedPreferences("qiqu", Context.MODE_PRIVATE) }
     private val releaseAuto = Runnable { requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_FULL_SENSOR }
+    // 跟读要麦克风：网页发权限请求时先问系统，答应/拒绝再把结果交回 WebView
+    private var pendingAudio: PermissionRequest? = null
+    private val reqMic = 7
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,6 +63,18 @@ class MainActivity : Activity() {
             prefs.edit().putString("orient", mode).apply()
             main.post { applyOrient(mode) }
         }, "AndroidApp")
+        v.webChromeClient = object : WebChromeClient() {
+            override fun onPermissionRequest(request: PermissionRequest) {
+                val wantAudio = request.resources.any { it == PermissionRequest.RESOURCE_AUDIO_CAPTURE }
+                if (!wantAudio) { request.deny(); return }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+                } else {
+                    pendingAudio = request
+                    requestPermissions(arrayOf(Manifest.permission.RECORD_AUDIO), reqMic)
+                }
+            }
+        }
         v.webViewClient = object : WebViewClient() {
             override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
                 return request.url.scheme != "file"
@@ -99,6 +118,19 @@ class MainActivity : Activity() {
         setContentView(web)
         // 崩在后台时重建出来的新实例是活的，得按当前状态再冻一次，否则退到后台它还在空转
         if (paused) { jsFlushed = true; web.onPause() }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode != reqMic) return
+        val r = pendingAudio
+        pendingAudio = null
+        if (r == null) return
+        if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            r.grant(arrayOf(PermissionRequest.RESOURCE_AUDIO_CAPTURE))
+        } else {
+            r.deny()   // 拒绝就拒绝，网页那边会退回「先用听的」，不弹第二次
+        }
     }
 
     // 单页应用没有浏览历史：返回键交给网页处理（回首页/关弹窗），首页时才退出，休息屏时不响应
