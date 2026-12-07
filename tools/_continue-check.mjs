@@ -1,0 +1,117 @@
+// 用法：node tools/_continue-check.mjs —— 「接着听 / 已学清理 / 汉字分母」的行为验证
+// 只起一个 headless Chrome 走产品真实入口，打印 C1~C6；不改文件，不判定盖章。
+import fs from 'fs';
+import path from 'path';
+import {execFileSync} from 'child_process';
+const ROOT = path.join(import.meta.dirname, '..');
+const CHROME = (process.env.CHROME_BIN || (typeof process.getBuiltinModule === "function" ? ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Google/Chrome/Application/chrome.exe","/usr/bin/chromium-browser","/usr/bin/chromium","/usr/bin/google-chrome","/snap/bin/chromium","/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => process.getBuiltinModule("fs").existsSync(p)) : "chrome") || "chrome");
+const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+const js = `
+const out = [];
+const say = (...a) => out.push(a.join(' '));
+(async function(){
+try{
+  const p = POEMS.filter(x=>x.lines.length>=6)[0];
+
+  // C1 手动暂停后按「继续」，从被停的那一句接着念（不是回到报题目）
+  go('poem'); openPoem(p.id); stopPoem();
+  document.querySelector('#wrap-poem [data-pline="3"]').click();
+  stopPoem();
+  const label = document.querySelector('#wrap-poem [data-action="p-read"]').textContent.trim();
+  let heard = '';
+  const realST = speakThen;
+  speakThen = (t,k,o,m)=>{ if(!heard) heard = t; return realST(t,k,o,m); };
+  document.querySelector('#wrap-poem [data-action="p-read"]').click();
+  speakThen = realST;
+  say('C1 诗词暂停后继续  按钮=' + label + ' 接的是「' + heard + '」 等于第4句=' + (heard===p.lines[3]) + ' at=' + Poem.at);
+  stopPoem();
+
+  // C2 整首念完再按，回到开头（先报题目），不能卡在最后一句
+  Poem.done = true; Poem.at = p.lines.length + 1;
+  heard = '';
+  speakThen = (t,k,o,m)=>{ if(!heard) heard = t; return realST(t,k,o,m); };
+  document.querySelector('#wrap-poem [data-action="p-read"]').click();
+  speakThen = realST;
+  say('C2 念完后再按=从头  先报题目=' + (heard===poemIntro(p)) + ' at=' + Poem.at);
+  stopPoem();
+
+  // C3 首页「接着听」出现，点了从存档位置接着念
+  go('home');
+  S.resume = {kind:'poem', id:p.id, at:5};
+  renderHome();
+  const chip = document.querySelector('#homeChips [data-resume]');
+  say('C3 首页接着听  出现=' + !!chip + ' 文案=' + (chip ? chip.textContent.trim() : '—'));
+  heard = '';
+  speakThen = (t,k,o,m)=>{ if(!heard) heard = t; return realST(t,k,o,m); };
+  if(chip) chip.click();
+  speakThen = realST;
+  say('C4 点接着听  到诗词屏=' + (current==='poem') + ' 接的是「' + heard + '」 等于第5句=' + (heard===p.lines[4]) + ' at=' + Poem.at);
+  stopPoem();
+
+  // C5 内容删掉后，旧 resume 不许再冒出按钮
+  go('home');
+  S.resume = {kind:'poem', id:'gone_poem', at:3};
+  renderHome();
+  say('C5 删掉的内容不显示接着听=' + !document.querySelector('#homeChips [data-resume]'));
+
+  // C6 故事从存档页接着念（不是从第一页重来）
+  const st = STORIES.filter(x=>x.pages.length>=4)[0];
+  go('home');
+  S.resume = {kind:'story', id:st.id, at:2};
+  renderHome();
+  const schip = document.querySelector('#homeChips [data-resume]');
+  heard = '';
+  speakThen = (t,k,o,m)=>{ if(!heard) heard = t; return realST(t,k,o,m); };
+  if(schip) schip.click();
+  speakThen = realST;
+  say('C6 故事接着听  出现=' + !!schip + ' 到故事屏=' + (current==='story') + ' 页=' + Story.page +
+      ' 接的是第3段=' + (heard===st.pages[2].text));
+  Story.seq++; Story.playing=false; hush();
+
+  // C7 汉字岛小档的分母：已认识不能超过当前档的总数
+  S.age='small'; S.learned.hanzi = HANZI.map(h=>h.id); renderHanziList();
+  const ratio = document.querySelector('#wrap-hanzi .chart-empty').textContent.match(/已认识\\s*(\\d+)\\s*\\/\\s*(\\d+)/);
+  say('C7 汉字小档  已认识=' + ratio[1] + ' 分母=' + ratio[2] + ' 不超分母=' + (+ratio[1] <= +ratio[2]));
+
+  // C8 已学数组去重 + 清掉删掉的内容（成就是按长度算的，虚高会提前点灯）
+  S.learned.story = ['rabbit','rabbit','deleted_story'];
+  const changed = reconcileLearned();
+  say('C8 清理已学  结果=' + JSON.stringify(S.learned.story) + ' 有变化=' + changed);
+
+  // C9 学完（包括直接答题完成）就清掉残留进度，首页不许再把孩子拉回半截
+  S.resume = {kind:'story', id:st.id, at:2};
+  markLearned('story', st.id);
+  go('home'); renderHome();
+  say('C9 学完清进度=' + (S.resume === null) + ' 首页无按钮=' + !document.querySelector('#homeChips [data-resume]'));
+
+  // C10 屏幕上的旧按钮遇到存档已换目标，不许乱跳（防止点了跳到别的诗）
+  const p2 = POEMS.filter(x=>x.id!==p.id)[0];
+  S.resume = {kind:'poem', id:p.id, at:3}; renderHome();
+  const stale = document.querySelector('#homeChips [data-resume]');
+  S.resume = {kind:'poem', id:p2.id, at:2};
+  if(stale) stale.click();
+  say('C10 旧按钮不乱跳  还在首页=' + (current === 'home'));
+
+  // C11 坏存档的「今天这批」写成字符串/数字/重复项，归一后首页仍能画出来
+  S.today.picks = {story:'rabbit', poem:[123, null, 'x'], rhyme:{}, hanzi:['a','a','b','c']};
+  S.today.rec = 42;
+  normalize();
+  const picksOK = ['story','poem','rhyme','hanzi'].every(k=>
+    Array.isArray(S.today.picks[k]) && S.today.picks[k].every(x=>typeof x==='string'));
+  let drew = true;
+  try{ go('home'); renderHome(); }catch(e){ drew = false; }
+  say('C11 坏 picks 归一=' + picksOK + ' 首页能画=' + drew);
+}catch(e){ say('探针异常: ' + e.message + '\\n' + (e.stack||'').split('\\n').slice(0,3).join(' | ')); }
+const pre = document.createElement('pre'); pre.id='geo'; pre.textContent = out.join('\\n');
+document.body.appendChild(pre);
+})();
+`;
+
+const file = path.join(ROOT, '_continue-check.tmp.html');
+fs.writeFileSync(file, src.replace('</body>', '<script>' + js + '<\/script>\n</body>'), 'utf8');
+const dom = execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files',
+  '--virtual-time-budget=40000', '--window-size=420,780', '--dump-dom', 'file:///' + file.replace(/\\/g, '/')], {maxBuffer: 1e8}).toString();
+const m = dom.match(/<pre id="geo"[^>]*>([\s\S]*?)<\/pre>/);
+console.log(m ? m[1].replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"') : 'UNKNOWN：探针没输出（页面可能崩了）');
+fs.unlinkSync(file);

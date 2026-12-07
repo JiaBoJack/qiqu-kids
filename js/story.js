@@ -2,12 +2,16 @@
 /* ================= 学习通用 ================= */
 function markLearned(type, id){
   if(!S.learned[type].includes(id)){ S.learned[type].push(id); save(); }
+  // 听过/答完就算这一篇了结了：残留的「接着听」指向它只会把孩子拉回半截，
+  // 诗词答完题、故事答完题也会走到这里，所以统一在这里清
+  if(S.resume && S.resume.kind===type && S.resume.id===id){ S.resume=null; save(); }
 }
 // 答对之后那 950ms 的接力是定时器，休息屏一清就没了，locked 又把选项全锁死；
 // 把待办的那一步留一份在外面，解锁时 resumeAfterRest 补上，孩子那一题不白答
 let quizPending = null;
 function showQuiz(wrap, quiz, cb){
   wrap.classList.remove('is-list'); wrap.classList.add('is-quiz');
+  paintBackBtn();
   wrap.innerHTML = promptHTML(quiz.prompt)+(quiz.head||'')+
     '<div class="game-body"><div class="opt-grid">'+shuffle(quiz.opts).map(o=>optHTML(o)).join('')+'</div></div>';
   speak(quiz.speak||quiz.prompt);
@@ -830,6 +834,7 @@ function renderStoryList(){
   Story.seq++; Story.playing=false; Story.done=false; hush();
   $('#wrap-story').classList.remove('is-quiz');
   $('#wrap-story').classList.add('is-list');
+  paintBackBtn();
   const list = ageList(STORIES,'story');
   $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，一路听到答问题'+randBtn('story')+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
@@ -846,11 +851,21 @@ function renderStoryList(){
   };
   speak(nm('{n}，点一个故事。'));
 }
-function openStory(id){ Story.id=id; Story.page=0; Story.done=false; Story.playing=false; $('#wrap-story').classList.remove('is-list','is-quiz'); renderStory(); }
+function openStory(id, page){
+  const st = STORIES.find(x=>x.id===id);
+  const at = Number.isFinite(page) ? Math.max(0, Math.floor(page)) : 0;
+  // 从第一页开始听就是新的一次：旧书签（哪怕指向另一篇）先放下，
+  // 否则孩子换了故事，首页还挂着「接着听」上一篇
+  if(at===0 && S.resume){ S.resume=null; save(); }
+  Story.id=id;
+  Story.page = st ? Math.min(at, st.pages.length-1) : 0;
+  Story.done=false; Story.playing=false;
+  $('#wrap-story').classList.remove('is-list','is-quiz'); renderStory();
+}
 // 大按钮跟着状态走：正在念就是暂停，停下来了就是继续，整篇念完才变成读完啦
 function storyBtn(){
   return Story.playing ? icon('pause',24)+'暂停'
-    : Story.done ? icon('check',24)+'读完啦'
+    : Story.done ? icon('star',24)+'答题啦'
     : icon('next',24)+'继续';
 }
 function paintStoryBtn(){
@@ -861,10 +876,11 @@ function paintStoryBtn(){
 function renderStory(){
   const st = STORIES.find(x=>x.id===Story.id);
   const wrap = $('#wrap-story');
+  paintBackBtn();
   wrap.innerHTML =
     '<div class="read-title">'+st.title+'</div>'+
     '<div class="read-scene" id="storyScene">'+st.pages[0].scene+'</div>'+
-    '<div class="story-lines">'+st.pages.map((p,i)=>'<div class="story-line" data-sline="'+i+'">'+p.text+'</div>').join('')+'</div>'+
+    '<div class="story-lines">'+st.pages.map((p,i)=>'<button class="story-line" type="button" data-sline="'+i+'">'+p.text+'</button>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
       '<button class="m-btn pri-btn" type="button" data-action="s-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+storyBtn()+'</button>'+
       '<div class="pri-sub">'+
@@ -876,7 +892,7 @@ function renderStory(){
     const a = e.target.closest('[data-action]');
     if(a){
       AudioFX.click();
-      if(a.dataset.action==='s-replay'){ Story.page=0; storySpeak(); return; }
+      if(a.dataset.action==='s-replay'){ if(S.resume){ S.resume=null; save(); } Story.page=0; storySpeak(); return; }
       if(a.dataset.action==='s-list'){ renderStoryList(); return; }
       if(a.dataset.action==='s-next'){
         if(Story.playing){ Story.seq++; hush(); Story.playing=false; paintStoryBtn(); return; }
@@ -894,9 +910,11 @@ function renderStory(){
     // 想重听哪段就点哪段：点完链条停在这儿，按继续从这段接着往下念
     const ln = e.target.closest('[data-sline]');
     if(ln){
+      AudioFX.click();
       const i = +ln.dataset.sline;
       Story.seq++; hush();
       Story.playing = false; Story.done = false; Story.page = i;
+      if(i===0 && S.resume){ S.resume=null; save(); }   // 回到第一段听=从头，不再挂着旧位置
       paintStoryBtn(); paintStory();
       speak(st.pages[i].text, 's_'+st.id+'_'+(i+1));
     }
@@ -911,6 +929,8 @@ function paintStory(){
   lines.forEach((el,j)=>{ el.classList.toggle('on', j===i); el.classList.toggle('done', j<i); });
   const sc = $('#storyScene');
   if(sc && st.pages[i]) sc.innerHTML = st.pages[i].scene;
+  // 首页「接着听」：停在第一页之前不记，正文开始后才值得续
+  if(i>0 && !Story.done){ S.resume={kind:'story', id:st.id, at:i}; save(); }
   revealNextLine(lines[i], $('#wrap-story .story-lines'));
 }
 // 念完一段自己接下一段，整篇一路念到底，中间不用点
@@ -934,7 +954,7 @@ function storyLine(seq, st){
     if(seq!==Story.seq) return;
     // 整篇念完就算「听过」：答对题才给星星，但「今天听这 3 个」那排得马上变成听过，
     // 不然听完了还挂着「没听过」，明天的一批也换不掉这几个
-    if(last){ Story.playing = false; Story.done = true; markLearned('story', st.id); paintStoryBtn(); return; }
+    if(last){ Story.playing = false; Story.done = true; S.resume=null; save(); markLearned('story', st.id); paintStoryBtn(); speak('听完了，点答题啦。'); return; }
     // 段间那一拍还算「正在念」：这时候按钮还是暂停，不然孩子会以为已经停了
     // 700 是老值——那时音频尾巴近一秒的静音没刨掉，两段之间实际空了一秒八
     // paintStory 必须跟着页码走：它同时管高亮、换那张场景图、把当前句滚到正中，

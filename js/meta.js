@@ -1,6 +1,21 @@
 // 奇趣乐园 · meta.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
 /* ================= 成就徽章 ================= */
 function totalDone(){ return S.today.completions + S.history.reduce((n,h)=>n+(h.done||0),0); }
+// 存档里的「已学」可能来自删掉的内容，或老版本写重过；成就是按数组长度算的，
+// 不清理就会虚高（删一个故事，读过 9 个也能点亮「读完 10 个」）。启动和导入时各清一次。
+function reconcileLearned(){
+  const pools = {story:STORIES, poem:POEMS, rhyme:RHYMES, hanzi:HANZI};
+  let changed = false;
+  Object.keys(pools).forEach(k=>{
+    if(!Array.isArray(S.learned[k])) S.learned[k] = [];
+    const valid = new Set(pools[k].map(x=>x.id));
+    const clean = [];
+    S.learned[k].forEach(id=>{ if(valid.has(id) && !clean.includes(id)) clean.push(id); });
+    if(clean.length !== S.learned[k].length){ S.learned[k] = clean; changed = true; }
+  });
+  if(changed) save();
+  return changed;
+}
 const ACH = [
   {id:'first',   name:'初次探险',   desc:'完成 1 个游戏',        icon:'rocket', c:'var(--coral)', test:()=>totalDone()>=1},
   // 里程碑章：内容涨到 50 故事 / 103 诗 / 30 儿歌之后，「全学完」那几枚一年也点不亮，
@@ -201,7 +216,7 @@ function showRest(){
   Poem.seq++; Poem.playing=false; Story.seq++; Story.playing=false;
   Hanzi.playing = false;   // 「变一变」那条 7.6s 的定时器也掐了，不清掉这个标记按钮就再也按不动
   if(current==='music') stopAuto();   // 自动弹那串定时器同理，顺手把按钮退回「自动弹」
-  if(current==='rhyme') stopRhyme(); else Rhyme.playing = false;
+  if(current==='rhyme') stopRhyme(); else { Rhyme.playing = false; Rhyme.mode = ''; }
   hush();
   paintPoemBtn(); paintStoryBtn();
   $('#rest').classList.add('show');
@@ -301,6 +316,128 @@ function applyName(){
   saveNow();
   return S.name;
 }
+
+/* ================= 存档导出 / 导入（零网络） =================
+   手机之间只传这一串码，不上传、不请求任何地址。
+   格式：QK1:<base64url(原始 deflate)>.<8位校验>  或  QK0:<base64url(JSON)>.<8位校验>
+   老包没有导出功能时，手写的纯 JSON（字段名不变）也认。字段名是跨版本契约，别改。
+   导出只带下面这些键；导入先整串校验，任何一步不对都不碰现有存档。 */
+const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','name','learned','skill','history','themes','theme','ach','today','resume'];
+function fnv1a(u8){
+  let h = 0x811c9dc5;
+  for(let i=0;i<u8.length;i++){ h ^= u8[i]; h = Math.imul(h, 0x01000193) >>> 0; }
+  return ('00000000'+h.toString(16)).slice(-8);
+}
+function bytesToB64url(u8){
+  let bin = '';
+  for(let i=0;i<u8.length;i+=0x8000) bin += String.fromCharCode.apply(null, u8.subarray(i, i+0x8000));
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function b64urlToBytes(s){
+  if(!/^[A-Za-z0-9_-]+$/.test(s)) throw new Error('存档码里有不认识的字符');
+  let t = s.replace(/-/g,'+').replace(/_/g,'/');
+  if(t.length % 4 === 1) throw new Error('存档码长度不对，可能少粘了一段');
+  while(t.length % 4) t += '=';
+  let bin;
+  try{ bin = atob(t); }catch(e){ throw new Error('存档码不是有效的 base64'); }
+  const u8 = new Uint8Array(bin.length);
+  for(let i=0;i<bin.length;i++) u8[i] = bin.charCodeAt(i);
+  return u8;
+}
+async function deflateRaw(u8){
+  if(typeof CompressionStream!=='function') return null;
+  const st = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(st).arrayBuffer());
+}
+async function inflateRaw(u8){
+  if(typeof DecompressionStream!=='function') throw new Error('这个版本的应用不会解压存档码');
+  const st = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return new Uint8Array(await new Response(st).arrayBuffer());
+}
+function pickSaveKeys(o){
+  if(!o || typeof o!=='object' || Array.isArray(o)) throw new Error('存档码不是对象');
+  const out = {}; let hit = 0;
+  SAVE_KEYS.forEach(k=>{ if(Object.prototype.hasOwnProperty.call(o,k)){ out[k] = o[k]; hit++; } });
+  if(!hit) throw new Error('这不是奇趣乐园的存档码（一个已知字段都没有）');
+  if('stars' in out && (typeof out.stars!=='number' || !isFinite(out.stars))) throw new Error('存档里的星星数不是数字');
+  return out;
+}
+async function encodeSaveCode(){
+  saveNow();
+  const data = {};
+  SAVE_KEYS.forEach(k=>{ if(S[k]!==undefined) data[k] = S[k]; });
+  const raw = new TextEncoder().encode(JSON.stringify(data));
+  let body = raw, ver = 'QK0';
+  try{ const z = await deflateRaw(raw); if(z && z.length < raw.length){ body = z; ver = 'QK1'; } }catch(e){}
+  return ver + ':' + bytesToB64url(body) + '.' + fnv1a(body);
+}
+async function decodeSaveCode(text){
+  const t = String(text||'').replace(/\s+/g,'');
+  if(!t) throw new Error('存档码是空的');
+  if(t.charAt(0) === '{'){
+    let o;
+    try{ o = JSON.parse(t); }catch(e){ throw new Error('存档码不是完整的 JSON，可能少粘了一段'); }
+    return pickSaveKeys(o);
+  }
+  const m = t.match(/^QK([01]):([A-Za-z0-9_-]+)\.([0-9a-fA-F]{8})$/);
+  if(!m) throw new Error('存档码格式不对（应以 QK1: 或 QK0: 开头）');
+  const body = b64urlToBytes(m[2]);
+  if(bytesToB64url(body) !== m[2]) throw new Error('存档码校验不过，可能少粘或改动了字符');
+  if(fnv1a(body) !== m[3].toLowerCase()) throw new Error('存档码校验不过，可能少粘或改动了字符');
+  let raw = body;
+  if(m[1] === '1'){
+    try{ raw = await inflateRaw(body); }catch(e){ throw new Error('存档码解压失败，可能没粘完整'); }
+  }
+  let o;
+  try{ o = JSON.parse(new TextDecoder().decode(raw)); }catch(e){ throw new Error('存档码内容不是合法 JSON'); }
+  return pickSaveKeys(o);
+}
+// 先整串解出来、验过，再替换内存与存档；中途任何异常都把 S 换回原对象
+function applySaveData(data){
+  const prev = S;
+  S = Object.assign(defaults(), data);
+  try{ normalize(); reconcileLearned(); }
+  catch(e){ S = prev; throw new Error('存档内容读不懂，已保持原样'); }
+  saveNow();
+  applyTheme(); applyOrient(); renderSoundBtn(); updateStars();
+  checkAch(); saveNow();
+  if(current === 'parent') renderParent();
+}
+function backupSay(msg, ok){
+  const el = $('#backupMsg');
+  if(!el) return;
+  el.textContent = msg;
+  el.style.color = ok ? 'var(--ink-soft)' : 'var(--danger)';
+}
+async function backupExport(){
+  AudioFX.click();
+  try{
+    const code = await encodeSaveCode();
+    const out = $('#backupOut');
+    if(out){ out.hidden = false; out.value = code; out.focus(); out.select(); }
+    let copied = false;
+    try{
+      if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(code); copied = true; }
+    }catch(e){}
+    if(!copied){ try{ copied = document.execCommand('copy'); }catch(e){} }
+    backupSay('已导出 '+code.length+' 个字符，'+(copied?'已复制到剪贴板':'没自动复制成，请长按上面的码手动复制')+'。用微信发给自己，别只存截图。', true);
+  }catch(e){
+    backupSay('导出失败：'+((e && e.message) || e), false);
+  }
+}
+async function backupImport(){
+  AudioFX.click();
+  const inp = $('#backupIn');
+  try{
+    const data = await decodeSaveCode(inp ? inp.value : '');
+    applySaveData(data);
+    backupSay('已恢复：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 成就 '+achCount()+' · 连续 '+streakDays()+' 天。', true);
+    if(inp) inp.value = '';
+  }catch(e){
+    backupSay('没有导入：'+((e && e.message) || e)+'。现有存档没动。', false);
+  }
+}
+
 function renderParent(){
   const t = S.today;
   const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
@@ -314,6 +451,18 @@ function renderParent(){
   const chartHTML = chart.every(x=>x.sec===0)
     ? '<div class="chart-empty">今天还没有游戏记录，先去玩一局吧！</div>'
     : chart.map(x=>'<div class="chart-row" data-chart="'+x.id+'"><span class="cl">'+x.name+'</span><span class="track"><span class="bar" style="--c:'+x.c+';width:'+Math.max(x.sec>0?6:0, x.sec/maxSec*100)+'%"></span></span><span class="cv">'+fmtTime(x.sec)+'</span></div>').join('');
+  // 今日完成清单：只认四类听读内容，游戏记录在下面的时长条里
+  const doneToday = S.today.items.map(k=>{
+    const cut = k.indexOf(':');
+    if(cut < 1) return null;
+    const kind = k.slice(0,cut), id = k.slice(cut+1);
+    const pool = {story:STORIES, poem:POEMS, rhyme:RHYMES, hanzi:HANZI}[kind];
+    const x = pool && pool.find(y=>y.id===id);
+    return x ? ({label:{story:'故事',poem:'诗词',rhyme:'儿歌',hanzi:'汉字'}[kind], title:x.title||x.char}) : null;
+  }).filter(Boolean);
+  const doneHTML = '<div class="usage-note">'+(doneToday.length
+    ? '今天完成：'+doneToday.map(x=>x.label+'《'+esc(x.title)+'》').join('、')
+    : '今天还没有完成新的听读内容；听完一篇并答对题，就会记在这里。')+'</div>';
   const recent = S.history.slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
   const maxR = Math.max(1, ...recent.map(d=>d.sec));
   const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+d.date.slice(5).replace('-','/')+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
@@ -332,7 +481,7 @@ function renderParent(){
         '<div class="stat-card" style="--c:#D9F2FF"><div class="v">'+t.correct+'</div><div class="k">今日答对</div></div>'+
         '<div class="stat-card" style="--c:#E2F5D3"><div class="v">'+t.completions+'</div><div class="k">完成挑战</div></div>'+
       '</div>'+
-      '<div style="height:12px"></div>'+chartHTML+
+      '<div style="height:12px"></div>'+chartHTML+doneHTML+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('clock',22)+'屏幕时间管理</h3>'+
       '<div class="limit-chips">'+LIMITS.map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+
@@ -395,8 +544,19 @@ function renderParent(){
         '<div class="step"><span class="n">4</span><div><b>后续可选：</b>真实录音替换合成音、继续加故事/诗词/儿歌、按孩子实际表现微调难度曲线。</div></div>'+
       '</div>'+
     '</div>'+
-    '<div style="text-align:center;padding:2px 0 8px"><button class="danger-link" type="button" data-action="wipe" id="wipeBtn">清空演示数据</button></div>'+
-    '<div class="ver-line">奇趣乐园 v'+APP_VER+' · 离线内容：故事 '+STORIES.length+' · 诗词 '+POEMS.length+' · 儿歌 '+RHYMES.length+' · 汉字 '+HANZI.length+' · 游戏 '+GAMES.length+'</div>';
+    '<div class="parent-sec"><h3>'+icon('shield',22)+'存档备份（换手机 / 重装前）</h3>'+
+      '<div class="usage-note">进度只存本机，卸载、换签名安装或换手机就会清空。导出这串码，用微信发给自己；在新手机上粘回来恢复。码只在本机生成，不经过网络，也没有设备号之类的隐私字段。</div>'+
+      '<div class="parent-actions">'+
+        '<button class="p-btn" type="button" data-action="backup-export" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('next',18)+'导出存档码</button>'+
+      '</div>'+
+      '<textarea class="backup-box" id="backupOut" readonly hidden aria-label="导出的存档码"></textarea>'+
+      '<textarea class="backup-box" id="backupIn" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="粘贴存档码" placeholder="把导出的存档码粘贴到这里，再点下面的按钮"></textarea>'+
+      '<div class="parent-actions">'+
+        '<button class="p-btn" type="button" data-action="backup-import" style="--c:var(--grass);--cd:var(--grass-d)">'+icon('check',18)+'从存档码恢复</button>'+
+      '</div>'+
+      '<div class="usage-note" id="backupMsg" role="status" style="min-height:20px"></div>'+
+    '</div>'+
+    '<div style="text-align:center;padding:2px 0 8px"><button class="danger-link" type="button" data-action="wipe" id="wipeBtn">清空演示数据</button></div>'+    '<div class="ver-line">奇趣乐园 v'+APP_VER+' · 离线内容：故事 '+STORIES.length+' · 诗词 '+POEMS.length+' · 儿歌 '+RHYMES.length+' · 汉字 '+HANZI.length+' · 游戏 '+GAMES.length+'</div>';
 }
 function updateParentLive(){
   const t = S.today;
@@ -439,6 +599,8 @@ $('#wrap-parent').addEventListener('click', e=>{
     AudioFX.click(); renderParent(); toast('以后叫她：'+n); speak(nm('{n}，我记住啦！'));
   }
   if(a==='back-home'){ AudioFX.click(); go('home'); }
+  if(a==='backup-export'){ backupExport(); }
+  if(a==='backup-import'){ backupImport(); }
   if(a==='wipe'){
     if(!wipeArmed){ wipeArmed=true; act.textContent='再点一次确认清空'; setTimeout(()=>{wipeArmed=false; const b=$('#wipeBtn'); if(b)b.textContent='清空演示数据';},2500); }
     else{ saveBlocked=true; clearTimeout(saveTimer); saveTimer=0; try{localStorage.removeItem('qiqu-v1');}catch(err){} location.reload(); }

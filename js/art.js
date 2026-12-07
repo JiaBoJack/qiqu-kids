@@ -1232,6 +1232,7 @@ function sceneSVG(kind, items){
 }
 const ICONS = {
   home:'<path d="M3 11.5 L12 3.5 L21 11.5 M5.5 10.5 V20.5 H18.5 V10.5 M10 20.5 V14.5 H14 V20.5" fill="none" stroke="'+INK+'" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  back:'<path d="M20 12 H5 M11.5 5 L4.5 12 L11.5 19" fill="none" stroke="'+INK+'" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>',
   soundOn:'<path d="M4 9.5 H7.5 L12.5 5 V19 L7.5 14.5 H4 Z" fill="'+INK+'"/><path d="M15.5 9 Q18 12 15.5 15 M18 6.5 Q22 12 18 17.5" fill="none" stroke="'+INK+'" stroke-width="2.4" stroke-linecap="round"/>',
   soundOff:'<path d="M4 9.5 H7.5 L12.5 5 V19 L7.5 14.5 H4 Z" fill="'+INK+'"/><path d="M15.5 9.5 L21 15 M21 9.5 L15.5 15" stroke="'+INK+'" stroke-width="2.6" stroke-linecap="round"/>',
   lock:'<rect x="5" y="10.5" width="14" height="10" rx="2.5" fill="none" stroke="'+INK+'" stroke-width="2.4"/><path d="M8 10.5 V7.5 A4 4 0 0 1 16 7.5 V10.5" fill="none" stroke="'+INK+'" stroke-width="2.4"/><circle cx="12" cy="15.5" r="1.8" fill="'+INK+'"/>',

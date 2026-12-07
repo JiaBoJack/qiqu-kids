@@ -95,11 +95,26 @@ function renderHome(){
     '<span class="lc-go">'+icon('gear',20)+'</span></button>';
   renderAgePill();
 }
+// 首页「接着听」：只认当前年龄档里还在的内容，内容和位置对不上就当没有
+function resumeTarget(){
+  const r = S.resume;
+  if(!r) return null;
+  if(r.kind==='story'){
+    const x = ageList(STORIES,'story').find(s=>s.id===r.id);
+    if(x && r.at>0 && r.at<x.pages.length) return {kind:'story', id:x.id, title:x.title};
+  }
+  if(r.kind==='poem'){
+    const x = ageList(POEMS,'poem').find(p=>p.id===r.id);
+    if(x && r.at>0 && r.at<=x.lines.length) return {kind:'poem', id:x.id, title:x.title};
+  }
+  return null;
+}
 function renderHomeChips(){
-  const st = streakDays(), goal = Math.min(3, S.today.completions);
+  const st = streakDays(), goal = Math.min(3, S.today.completions), rt = resumeTarget();
   $('#homeChips').innerHTML =
     '<span class="hchip">'+icon('sprout',15)+(st>0?'连续 '+st+' 天':'今天开玩')+'</span>'+
-    '<span class="hchip'+(goal>=3?' done':'')+'">'+icon('star',15)+'今日目标 '+goal+'/3'+(goal>=3?' 达成':'')+'</span>';
+    '<span class="hchip'+(goal>=3?' done':'')+'">'+icon('star',15)+'今日目标 '+goal+'/3'+(goal>=3?' 达成':'')+'</span>'+
+    (rt?'<button class="hchip hchip-resume" type="button" data-resume="'+rt.kind+':'+rt.id+'">'+icon('replay',15)+'接着听《'+esc(rt.title)+'》</button>':'');
 }
 function renderAgePill(){
   $('#agePill').innerHTML =

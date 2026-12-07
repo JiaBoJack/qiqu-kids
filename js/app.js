@@ -49,7 +49,7 @@ $('#soundBtn').addEventListener('click', ()=>{
   if(!S.sound){ hush(); toast('已静音'); }
   else{ AudioFX.click(); toast('声音已开启'); }
 });
-$('#backBtn').addEventListener('click', ()=>{ AudioFX.click(); go('home'); });
+$('#backBtn').addEventListener('click', ()=>{ AudioFX.click(); backStep(); });
 $('#parentEntry').addEventListener('click', ()=>{ AudioFX.click(); openGate(()=>{ go('parent'); }); });
 $('#gameGrid').addEventListener('click', e=>{
   const card = e.target.closest('[data-game]');
@@ -74,6 +74,18 @@ $('#agePill').addEventListener('click', e=>{
   S.age = b.dataset.age; save(); renderAgePill(); syncTtsRate(); AudioFX.click();
   toast(S.age==='small'?'已切换：2-3岁 宝宝模式':'已切换：4-5岁 挑战模式');
 });
+// 首页「接着听」：按钮上只写 kind:id，位置以存档里的 resume 为准（防止屏幕上的旧按钮点了跳到别处）
+$('#homeChips').addEventListener('click', e=>{
+  const b = e.target.closest('[data-resume]');
+  if(!b) return;
+  const r = S.resume;
+  const cut = b.dataset.resume.indexOf(':');
+  const kind = b.dataset.resume.slice(0, cut), id = b.dataset.resume.slice(cut + 1);
+  if(!r || r.kind!==kind || r.id!==id) return;
+  AudioFX.click();
+  if(kind==='story'){ go('story'); openStory(id, r.at); }
+  else if(kind==='poem'){ go('poem'); openPoem(id, r.at); }
+});
 $('#startBtn').addEventListener('click', ()=>{
   AudioFX.unlock(); AudioFX.success();
   go('home');
@@ -86,7 +98,9 @@ window.__qBack = function(){
   if($('#gate').classList.contains('show')){ closeGate(); return 'ok'; }
   if($('#celebrate').classList.contains('show')){ $('#celebrate').classList.remove('show'); go('home'); return 'ok'; }
   if(current==='home' || current==='start') return 'exit';
-  AudioFX.click(); go('home'); return 'ok';
+  AudioFX.click();
+  backStep();
+  return 'ok';
 };
 
 /* ================= 时间统计 ================= */
@@ -113,6 +127,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ hush();
 applyTheme();
 syncTtsRate();
 applyOrient();
+reconcileLearned();
 checkAch();
 renderHome();
 renderSoundBtn();

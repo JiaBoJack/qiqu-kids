@@ -7,8 +7,11 @@ const app = $('#app');
 const PALETTE = ['#FF6B6B','#FF9F1C','#FFC53D','#6BCB3D','#4CC9F0','#4361EE','#9B5DE5','#FF70A6'];
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const INK = '#4A3B32';
-// 装了哪个包一眼要能认出来：这里改了，sw.js 的 CACHE 也要跟着加一号（android 的 gradle 会自动读这里）
-const APP_VER = '1.0.41';
+// 装了哪个包一眼要能认出来：家长屏底部显示 APP_VER；改了这里，sw.js 的 CACHE 也要跟着加一号
+// （android 的 gradle 会自动读这里）。APP_BUILD 是安装序号，只增不减，和 APP_VER 解耦：
+// 0.1.42 按老的 major*10000+... 只算出 142，比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。
+const APP_VER = '0.1.42';
+const APP_BUILD = 10402;
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -53,6 +56,7 @@ function defaults(){ return {
   name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
+  resume:null,
   today:freshToday()
 }; }
 let S = defaults();
@@ -96,6 +100,13 @@ function normalize(){
     if(typeof t.bonus!=='boolean') t.bonus = false;
     if(!Array.isArray(t.items)) t.items = [];
     t.items = t.items.filter(k=>typeof k==='string');
+    // 今天的固定推荐：老包/坏码可能写成字符串或塞进数字，todayPicks 直接 .map 会当场崩
+    if(!t.picks || typeof t.picks!=='object' || Array.isArray(t.picks)) t.picks = {};
+    ['story','poem','rhyme','hanzi'].forEach(k=>{
+      const arr = Array.isArray(t.picks[k]) ? t.picks[k].filter(x=>typeof x==='string') : [];
+      t.picks[k] = Array.from(new Set(arr)).slice(0, 3);
+    });
+    if(typeof t.rec!=='string') t.rec = '';
     if(!t.per || typeof t.per!=='object') t.per = {};
     GAME_IDS.forEach(id => {
       const p = t.per[id];
@@ -116,6 +127,11 @@ function normalize(){
     if(typeof v!=='number' || !isFinite(v) || v<0 || v>1) delete S.skill[k];
   });
   if(!S.ach || typeof S.ach!=='object') S.ach = {};
+  // 接着听：只存故事/诗词的位置；内容删了或坐标坏了就当没有，首页不显示那颗按钮
+  const r = S.resume;
+  if(!r || typeof r!=='object' || (r.kind!=='story' && r.kind!=='poem') || typeof r.id!=='string' ||
+     typeof r.at!=='number' || !isFinite(r.at) || r.at<0) S.resume = null;
+  else S.resume = {kind:r.kind, id:r.id, at:Math.floor(r.at)};
   if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
   if(!Array.isArray(S.themes)) S.themes = ['cream'];
   S.themes = S.themes.filter(id=>THEMES.some(x=>x.id===id));
