@@ -1226,12 +1226,13 @@ function feedTry(key){
   if(key === Feed.pair.food){
     Feed.locked = true; Feed.sel = null;
     if(drop) drop.classList.add('nom');
-    // 这里以前放的是这动物自己的合成叫声，孩子听成「像又不太像」的怪声，还挡着夸奖的开头。
-    // 认动物叫声是「动物乐园」的考点，喂一喂只负责配对，给统一的成功音就够。
-    AudioFX.success();
+    // 有这只动物的真实录音就放录音（Wikimedia Commons，见 README「声音来源」）；
+    // 没有录音（比如小鱼）就放统一成功音，不再退回合成的仿叫声——那种「像又不太像」的怪声孩子不爱听。
+    const howl = AudioFX.hasReal(Feed.pair.sound) ? Math.round(AudioFX.animal(Feed.pair.sound)*1000) : 0;
+    if(!howl) AudioFX.success();
     FX.burstAt(drop || $('#wrap-feed'), 26, 1.1);
     const say = Feed.pair.name+'吃'+FOODS[key].name+'。'+Feed.pair.why;
-    const wait = 520;
+    const wait = howl ? howl+60 : 520;
     later(()=>speakCn(say), wait);
     S.today.correct++; S.today.per.feed.correct++;
     recordSkill('feed', true); award(1, drop); save();

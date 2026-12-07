@@ -26,7 +26,7 @@
 横屏是单独排过的一套装（首页五列、游戏区按屏高压尺寸），不是竖屏硬转过来。
 每个游戏答对后都要讲一句"为什么对"（动物的习性、颜色对应什么东西、形状几个角、规律是哪一组在重复、两边各是多少），不只是夸一句就下一题。
 颜色派对的题面只报「×色的气球」，不再把那只气球提前画出来——画出来等于把答案摆在眼前，孩子不看颜色只听声音才选得对；选项仍是几只不同颜色的气球。
-答对的声音分三层，同一层用同一个声音：单题答对是同一段上行四音（`AudioFX.success`），分步任务每走对一步是轻点一下（`pop`），整局完成才放长一点的庆祝音（`fanfare`）。合成动物叫声只在「动物乐园」里出现——那里听叫声找动物就是题目本身；喂一喂以前答对会放被喂动物的合成叫声，孩子听成「像又不太像」的怪声，现在也改成统一成功音。
+答对的声音分三层，同一层用同一个声音：单题答对是同一段上行四音（`AudioFX.success`），分步任务每走对一步是轻点一下（`pop`），整局完成才放长一点的庆祝音（`fanfare`）。动物叫声已经换成 Wikimedia Commons 上的**真实录音**（`audio/z_<动物>.mp3`，见下面「声音来源」）：动物乐园本来就要听叫声找动物；喂一喂有该动物录音就放一声再夸，小鱼这类没有录音的退回统一成功音，不再用合成仿叫。
 家长中心「屏幕方向」有四个选择：固定横屏 / 固定竖屏 / 自动·默认横屏 / 自动·默认竖屏。
 休息屏上「家长解锁」解完闸门后回到宝宝刚才那一页，而且**那一屏要真的能接着玩**：`showRest` 里的 `clearTimers()` 会把「下一题 / 下一段 / 那两张牌翻回去」的定时器全掐掉，可 `Round.locked`、`Memory.lock`、`Feed.locked`、`Puzzle.locked`、`Hanzi.playing` 这些中间标记留在原地，于是解锁后满屏按钮按什么都没反应（娃只会以为程序坏了）。`resumeAfterRest`（`js/meta.js`）按屏型把断掉那一步补完：答题游戏出下一题、翻牌把那张不匹配的扣回去（正好配对就连上并补星星）、喂一喂/拼一拼进下一轮、故事屋从当前段继续念、**诗词堂从被掐断那一句接着念**（`Poem.at` 记着断在第几行，`poemRead(p, from)` 支持中途起步）、答题界面靠 `quizPending` 补上答对后的那一步；庆祝屏正开着时到点就先收起来，解锁再放回去，星星不会重复发。顺带把静音态也理顺：休息时 `stopRhyme()`、`Hanzi.playing=false`、`stopAuto()`，免得回来时按钮还显示着「暂停」但其实没在放。只加 5 分钟时间，不再把人甩进家长中心——真想改设置，休息屏下面还有一个虚线小按钮「解锁后进家长中心」，走同一道乘法题，但不送时间。探针 `node tools/_edge.mjs rest-resume` 把 7 条路径（答题/翻牌/喂一喂/故事/诗词/答题/庆祝屏）各演一遍。
 汉字岛的古文字全部照现代字的笔画骨架重画（日、井、米、中、目、雨一眼能看出和今字同一副架子），画不像的花换成了米、井、中、舟、大、小；「变一变」不再三格来回跳，而是古文字飘进最后一格，慢慢化成现在的字。
@@ -46,7 +46,7 @@
 - `android/` —— 极薄 WebView 壳（Kotlin，无第三方依赖），构建时自动把 `index.html`/`css`/`js`/`audio`/`icons` 同步进 assets
 - `tools/` —— 内容和音频的批处理脚本（见下面两节）
 - `docs/` —— `云端交接.md`（当前状态 + 上云怎么跑）、`自愈体检提示词.md`（把"检查→修→再查"丢给 agent 的通用提示词）
-- `audio/` —— 1064 条朗读音频（约 18MB），命名规则见 `audio/README.md`；缺哪个文件就退回系统语音
+- `audio/` —— 1064 条朗读音频（约 18MB）+ 14 条真实动物叫声，命名规则见 `audio/README.md`；缺哪个文件就退回系统语音 / 合成叫声
 
 ## 本地试玩
 
@@ -145,8 +145,8 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 - **数数带量词，一串数字要排队念**（`js/games.js` 的 counting + `js/sound.js` 的 `speakSeq`）：念「一条、两条」而不是孤零零一个「一」——单音节太短，系统语音经常起头就吞掉。连着一串时不能走 `speakTts`：`AndroidTts.speak` 是 `QUEUE_FLUSH`，后一句会把前一句拦腰掐掉，「条」字只念到一半就起下一个字。一句念多久随字数和语速变，JS 里把间隔调到 660/780ms 也总会撞上，所以改成 `AndroidTts.enqueue`（原生那边 `QUEUE_ADD`）让引擎自己接上，JS 的间隔只用来和泡泡爆破对齐；第一个数字仍走 `speak` 先把题干的尾巴掐掉，收尾那句「一共三条」也排队，`next` 多留 600ms 免得被它的 hush 削掉。网页版 `speechSynthesis.speak` 本来就排队，只是别调 `cancel()`
   自查用 `node tools/_say-log.mjs`：它自动把每个小游戏点对几下、把故事诗词儿歌各念一遍，录下**语音引擎真正收到**的句子
   （话术大半是 `'一共 '+n+' 条。'` 这种拼串，静态扫源码看不到）。`node tools/_num-say.mjs` 只查数字转换本身
-- **动物叫声也是现场合成，且各动物响度对齐过**（`js/sound.js` 的 `CALLS` 表 + `AudioFX.animal`）：15 种动物每种一张"分声部时间表"，`n:1` 的是噪声层、其余走 `tone()`。
-  仿声两个坑都踩过：① 早先狗/狮/虎/熊几乎全靠白噪声滤波，手机上放出来是嘶嘶一片，谁也听不出是什么动物——现在主体一律是带音高下滑的锯齿/方波，噪声降到 .08 以下只当毛刺，吼类加 `trem`（幅度抖动）才有喉咙感；
+- **动物叫声优先放真实录音，合成只做兜底**（`js/sound.js` 的 `CALL_FILE` / `AudioFX.animal`）：15 种动物里 14 种随包带了 `audio/z_<name>.mp3`（来源与许可见「声音来源」），进「动物乐园」或喂一喂时直接放录音；没有录音的小鱼仍走 `CALLS` 合成表。录音统一剪到 2 秒上下（猪 0.71s、马 2.32s）、峰值拉到 −4dBFS，`AudioFX.animal()` 返回实际时长，调用方据此等叫声放完再念夸奖。文件缺失或加载失败会自动把该动物标成无录音、退回合成，不会报错也不会静默。
+  合成兜底本身也修过两个坑：① 早先狗/狮/虎/熊几乎全靠白噪声滤波，手机上放出来是嘶嘶一片，谁也听不出是什么动物——现在主体一律是带音高下滑的锯齿/方波，噪声降到 .08 以下只当毛刺，吼类加 `trem`（幅度抖动）才有喉咙感；
   ② 鼻音原先用 `bandpass` 做，能量被整段切掉，实测峰值差到 15 倍（鹅 0.032 对熊 0.481，手机上就是熊炸耳朵、鹅听不见）——改成 `peaking` 只顶共振峰（`tone()` 的 `fm`/`fmg`），再按量出来的数把 vol 调平，现在 15 种全落在 0.22~0.26。
   验收：`node tools/_animal.mjs` 把 `CALLS` 塞进 `OfflineAudioContext` 离线渲染，输出每种的峰值/RMS/时长/音高带（音高带狮子 106Hz、小鸟 3300Hz 这种量级差才是对的）。**别串成 for-await 串行渲染**：无头 `--dump-dom` 是虚拟时间一到就输出，串行的话只有前 3 只出结果；一次把所有渲染都发出去再逐个 await
 - **叫完再念夸奖**（`js/games.js` 的 animals/feed）：`AudioFX.animal()` 返回这声有多长（秒），调用方拿它当开口的延迟。
@@ -177,6 +177,29 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 - 音频齐了以后跑 `node tools/poem-durations.mjs` 刷新 `PD`（每条音频的整段时长，接力时再由 `sayCut` 刨掉头尾静音），再跑 `node tools/audio-catalog.mjs` 更新 `audio/README.md` 的条数
 - 换了语音音色（或觉得句间还是空）：`node tools/audio-silence.mjs` 重量一遍头尾静音，需要就调 `js/sound.js` 的 `SAY_MUTE`
 
+## 声音来源
+
+动物叫声全部取自 Wikimedia Commons，按各自许可使用。每条都只截取最清楚的一小段（约 2 秒），做了 70Hz 高通、首尾淡入淡出，并把峰值归一化到 −4dBFS；文件名对应 `audio/z_<动物>.mp3`。许可证要求署名的条目，家长中心「声音来源与许可」里也有同一份清单。
+
+| 文件 | 动物 | 原文件（Commons） | 作者 | 许可 |
+| --- | --- | --- | --- | --- |
+| `z_cat.mp3` | 猫 | [Meow of a pleading cat.oga](https://commons.wikimedia.org/wiki/File:Meow_of_a_pleading_cat.oga) | Heismark | 公有领域 |
+| `z_dog.mp3` | 狗 | [Dog barking.webm](https://commons.wikimedia.org/wiki/File:Dog_barking.webm) | Dr. Nono YesMaybe | CC BY-SA 4.0 |
+| `z_duck.mp3` | 鸭 | [Pekin duck & mallard.ogg](https://commons.wikimedia.org/wiki/File:Pekin_duck_%26_mallard.ogg) | WaderClub | CC BY-SA 4.0 |
+| `z_cow.mp3` | 牛 | [Cow in Vezo.ogg](https://commons.wikimedia.org/wiki/File:Cow_in_Vezo.ogg) | Gasybeaugosse2020 | CC0 |
+| `z_frog.mp3` | 青蛙 | [Single Frog Croak.oga](https://commons.wikimedia.org/wiki/File:Single_Frog_Croak.oga) | MichaeltheFox8621 | CC BY-SA 4.0 |
+| `z_lion.mp3` | 狮子 | [Lion sound effect.wav](https://commons.wikimedia.org/wiki/File:Lion_sound_effect.wav) | Zagzav12 | CC0 |
+| `z_bear.mp3` | 熊 | [Bear growl.ogg](https://commons.wikimedia.org/wiki/File:Bear_growl.ogg) | Shizhao | CC BY 3.0 |
+| `z_rabbit.mp3` | 兔子 | [Rabbit oinks and squeaks.wav](https://commons.wikimedia.org/wiki/File:Rabbit_oinks_and_squeaks.wav) | kessir | CC0 |
+| `z_tiger.mp3` | 老虎 | [Tiger sound effect.wav](https://commons.wikimedia.org/wiki/File:Tiger_sound_effect.wav) | Zagzav12 | CC0 |
+| `z_bird.mp3` | 小鸟 | [Birdsong mild sunny day.ogg](https://commons.wikimedia.org/wiki/File:Birdsong_mild_sunny_day.ogg) | stephan | 公有领域 |
+| `z_goose.mp3` | 鹅 | [Greylag Goose (Anser anser) - Bærum, Norway 2021-04-03.mp3](https://commons.wikimedia.org/wiki/File:Greylag_Goose_%28Anser_anser%29_-_B%C3%A6rum,_Norway_2021-04-03.mp3) | Ryan Hodnett | CC BY-SA 4.0 |
+| `z_monkey.mp3` | 猴子 | [Vervet Monkey (Chlorocebus pygerythrus) (W CERCOPITHECUS AETHIOPS R2 C2).ogg](https://commons.wikimedia.org/wiki/File:Vervet_Monkey_%28Chlorocebus_pygerythrus%29_%28W_CERCOPITHECUS_AETHIOPS_R2_C2%29.ogg) | British Library | CC BY 4.0 |
+| `z_horse.mp3` | 马 | [Wiehern.ogg](https://commons.wikimedia.org/wiki/File:Wiehern.ogg) | Hü. | 公有领域 |
+| `z_pig.mp3` | 猪 | [Pig grunt - Erdie.ogg](https://commons.wikimedia.org/wiki/File:Pig_grunt_-_Erdie.ogg) | erdie | CC BY 3.0 |
+
+小鱼没有随包录音，继续用 `js/sound.js` 里现场合成的 `CALLS.fish`；其余 14 种在录音加载失败时也会自动退回合成，不会因为缺文件就没声音。
+
 ## 安卓 APK
 
 不需要本机装工具链：推送到 GitHub 后，Actions 会自动跑 `.github/workflows/android.yml`，
@@ -195,5 +218,5 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 - 安卓壳把转屏、分屏、系统字体大小、夜间模式都写进了 `configChanges`，Activity 不重建，宝宝玩到一半转手机不会从头再来；`onPause` 先把网页里 200ms 防抖的存档同步落盘，再冻结 JS。
 - 存档 key 是 localStorage 的 `qiqu-v1`。字段是逐版加上去的，读档时逐项兜底；整份实在读不懂就退回全新进度，并把原文留在 `qiqu-v1-broken`，不会白屏也还能捞回来。
 - 仅供自用，不上架。
-- 故事与儿歌歌词为原创或改写，用的曲子都是公版旋律（小星星、伦敦桥、玛丽有只小羔羊、划小船、两只老虎/雅克兄弟、新年好、送别（奥德威曲）、卖报歌（聂耳曲，歌词另填）等，作者均已过著作权保护期）；诗词为公版唐诗宋词。`audio/` 是网络语音的合成结果，不含他人录好的成品录音。
+- 故事与儿歌歌词为原创或改写，用的曲子都是公版旋律（小星星、伦敦桥、玛丽有只小羔羊、划小船、两只老虎/雅克兄弟、新年好、送别（奥德威曲）、卖报歌（聂耳曲，歌词另填）等，作者均已过著作权保护期）；诗词为公版唐诗宋词。`audio/` 里 1064 条朗读是网络语音的合成结果；另有 14 条动物叫声取自 Wikimedia Commons，作者与许可见「声音来源」，CC BY / CC BY-SA 的已按要求署名。
 - 语音优先播 `audio/` 里的 mp3，缺失时才依赖手机系统的中文 TTS（文字转语音）引擎。
