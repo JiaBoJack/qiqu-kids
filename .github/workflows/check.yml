@@ -61,14 +61,20 @@ jobs:
         # 注意：不能写成 `node ... | tee`，那样步骤的退出码是 tee 的 0，门永远绿。
         run: |
           set +e
+          t0=$SECONDS
           node tools/_selfcheck.mjs > tools/_selfcheck-ci.log 2>&1
           ec=$?
+          SECS=$((SECONDS-t0))
           cat tools/_selfcheck-ci.log
           echo "盖章门退出码 = $ec（0 才合格）"
           if [ "$ec" != "0" ]; then
             one() { printf '%s' "$1" | tr '\n' ' ' | sed 's/%/%25/g' | tr -d '\r'; }
             echo "::error::盖章门 退出码=${ec}：$(one "$(grep -E 'UNKNOWN|FAIL|盖章：' tools/_selfcheck-ci.log | head -8)")"
           fi
+          # 逐项耗时写成标注：上一轮云端整组只花 7 秒，本机要 56 秒（其中 8 项要起浏览器）。
+          # 判定行虽然一模一样，但"7 秒跑完"这个形状说明那 8 项很可能没真跑——光看结论会给自己发假绿灯
+          ROWS="$(grep -E '^ +[A-Z]+ +[A-E] ' tools/_selfcheck-ci.log | sed -E 's/^ +([A-Z]+) +([A-E]) +(.{0,12}).*\[([0-9.]+s)\].*$/\1 \2 \3@\4/' | tr '\n' '|')"
+          echo "::notice::逐项耗时 全组 ${SECS}s（本机约 56s）：${ROWS}"
           exit $ec
 
       - name: 跑深链路探针（只留日志，不新增判定）
