@@ -1194,6 +1194,208 @@ Object.assign(ART, {
     '<path d="M60 30 Q52 16 44 12 M60 30 Q68 16 76 12" fill="none" stroke="'+INK+'" stroke-width="3.5" stroke-linecap="round"/>'+
     '<circle cx="40" cy="44" r="5" fill="#fff" opacity=".85"/><circle cx="80" cy="44" r="5" fill="#fff" opacity=".85"/>'
   );},
+  princess(){ return svgWrap(   // 公主：金冠、长发、粉裙子
+    '<path d="M60 44 L30 104 H90 Z" fill="#FF9EC4" '+ST+'/>'+
+    '<path d="M60 46 L44 104 M60 46 L60 104 M60 46 L76 104" stroke="#FF70A6" stroke-width="3.5" opacity=".7"/>'+
+    '<path d="M48 56 L36 76 M72 56 L84 76" stroke="'+INK+'" stroke-width="12" stroke-linecap="round"/>'+
+    '<path d="M48 56 L36 76 M72 56 L84 76" stroke="#FFD9B3" stroke-width="8" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="34" r="17" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M42 34 Q42 8 60 8 Q78 8 78 34 Q70 22 60 22 Q50 22 42 34" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<path d="M44 26 Q40 52 34 58 M76 26 Q80 52 86 58" fill="none" stroke="#8A5A33" stroke-width="7" stroke-linecap="round"/>'+
+    '<path d="M48 14 L52 24 L60 10 L68 24 L72 14 L74 26 H46 Z" fill="#FFC53D" '+ST+' stroke-width="3"/>'+
+    '<circle cx="54" cy="36" r="2.8" fill="'+INK+'"/><circle cx="66" cy="36" r="2.8" fill="'+INK+'"/>'+
+    '<path d="M55 44 Q60 49 65 44" fill="none" '+ST+' stroke-width="3"/>'+
+    '<ellipse cx="46" cy="42" rx="4" ry="3" fill="#FF70A6" opacity=".5"/><ellipse cx="74" cy="42" rx="4" ry="3" fill="#FF70A6" opacity=".5"/>'
+  );},
+  prince(){ return svgWrap(   // 王子：蓝外套、红披风、小金冠
+    '<path d="M36 50 Q20 62 18 100 L36 104 Z" fill="#E63946" '+ST+' stroke-width="4"/>'+
+    '<path d="M60 46 L38 104 H82 Z" fill="#4361EE" '+ST+'/>'+
+    '<path d="M60 54 V96 M52 60 H68" stroke="#FFC53D" stroke-width="3" opacity=".8"/>'+
+    '<path d="M50 58 L42 78 M70 58 L78 78" stroke="'+INK+'" stroke-width="11" stroke-linecap="round"/>'+
+    '<path d="M50 58 L42 78 M70 58 L78 78" stroke="#FFD9B3" stroke-width="7" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="32" r="15" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M45 30 Q46 12 60 12 Q74 12 75 30 Q70 20 60 20 Q50 20 45 30" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<path d="M48 18 L51 26 L58 16 L64 26 L70 16 L72 28 H46 Z" fill="#FFC53D" '+ST+' stroke-width="3"/>'+
+    '<circle cx="55" cy="34" r="2.6" fill="'+INK+'"/><circle cx="65" cy="34" r="2.6" fill="'+INK+'"/>'+
+    '<path d="M56 41 Q60 45 64 41" fill="none" '+ST+' stroke-width="3"/>'
+  );},
+  queen(){ return svgWrap(   // 王后：紫裙、黑发、高冠
+    '<path d="M60 42 L28 104 H92 Z" fill="#7B2CBF" '+ST+'/>'+
+    '<path d="M44 46 L60 60 L76 46 L70 40 H50 Z" fill="#C77DFF" '+ST+' stroke-width="4"/>'+
+    '<circle cx="60" cy="28" r="15" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M43 30 Q42 6 60 6 Q78 6 77 30 Q72 16 60 16 Q48 16 43 30" fill="#2B2A5E" '+ST+' stroke-width="4"/>'+
+    '<path d="M46 16 L48 6 L54 14 L60 4 L66 14 L72 6 L74 16 Z" fill="#FFC53D" '+ST+' stroke-width="3"/>'+
+    '<circle cx="54" cy="30" r="2.6" fill="'+INK+'"/><circle cx="66" cy="30" r="2.6" fill="'+INK+'"/>'+
+    '<path d="M50 24 L57 27 M70 24 L63 27" stroke="'+INK+'" stroke-width="2.5" stroke-linecap="round"/>'+
+    '<path d="M55 40 H65" stroke="'+INK+'" stroke-width="3" stroke-linecap="round"/>'
+  );},
+  hunter(){ return svgWrap(   // 猎人：绿外套、宽檐帽
+    '<path d="M60 44 L38 104 H82 Z" fill="#2A9D8F" '+ST+'/>'+
+    '<path d="M38 78 H82" stroke="#8A5A33" stroke-width="8"/>'+
+    '<rect x="54" y="74" width="12" height="10" rx="2" fill="#FFC53D" '+ST+' stroke-width="2.5"/>'+
+    '<path d="M50 58 L40 80 M70 58 L80 80" stroke="'+INK+'" stroke-width="11" stroke-linecap="round"/>'+
+    '<path d="M50 58 L40 80 M70 58 L80 80" stroke="#FFD9B3" stroke-width="7" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="32" r="14" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M42 22 H78" stroke="'+INK+'" stroke-width="8" stroke-linecap="round"/>'+
+    '<path d="M46 22 Q48 6 60 6 Q72 6 74 22 Z" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<circle cx="55" cy="34" r="2.6" fill="'+INK+'"/><circle cx="65" cy="34" r="2.6" fill="'+INK+'"/>'+
+    '<path d="M56 41 Q60 45 64 41" fill="none" '+ST+' stroke-width="3"/>'
+  );},
+  dwarf(){ return svgWrap(   // 小矮人：红尖帽、大白胡子、短身子
+    '<rect x="38" y="58" width="44" height="46" rx="12" fill="#4CC9F0" '+ST+'/>'+
+    '<rect x="38" y="84" width="44" height="9" fill="#8A5A33"/>'+
+    '<circle cx="60" cy="88" r="4.5" fill="#FFC53D" '+ST+' stroke-width="2"/>'+
+    '<circle cx="60" cy="42" r="16" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M44 44 Q46 76 60 82 Q74 76 76 44 Q68 54 60 54 Q52 54 44 44" fill="#F1F1F1" '+ST+' stroke-width="4"/>'+
+    '<path d="M42 32 L60 4 L78 32 Z" fill="#E63946" '+ST+' stroke-width="4"/>'+
+    '<circle cx="53" cy="36" r="2.6" fill="'+INK+'"/><circle cx="67" cy="36" r="2.6" fill="'+INK+'"/>'+
+    '<ellipse cx="60" cy="46" rx="5" ry="4" fill="#FFB0B0" '+ST+' stroke-width="2.5"/>'
+  );},
+  wolf(){ return svgWrap(   // 大灰狼：尖耳、长嘴、灰尾巴
+    '<path d="M36 34 L30 6 L56 24 Z" fill="#9AA3B2" '+ST+' stroke-width="4"/>'+
+    '<path d="M72 24 L96 8 L92 36 Z" fill="#9AA3B2" '+ST+' stroke-width="4"/>'+
+    '<circle cx="58" cy="54" r="30" fill="#B0B7C3" '+ST+'/>'+
+    '<ellipse cx="82" cy="66" rx="22" ry="14" fill="#E5E9F0" '+ST+' stroke-width="4"/>'+
+    '<ellipse cx="100" cy="62" rx="6" ry="5" fill="'+INK+'"/>'+
+    '<path d="M74 76 L80 84 L86 76" fill="none" '+ST+' stroke-width="3"/>'+
+    '<circle cx="48" cy="48" r="3.4" fill="'+INK+'"/><circle cx="64" cy="46" r="3.4" fill="'+INK+'"/>'+
+    '<path d="M36 60 Q42 64 48 60" fill="none" '+ST+' stroke-width="3"/>'+
+    '<path d="M34 78 Q22 96 12 92" fill="none" stroke="#B0B7C3" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M34 78 Q22 96 12 92" fill="none" stroke="'+INK+'" stroke-width="3" stroke-linecap="round" opacity=".5"/>'
+  );},
+  grandma(){ return svgWrap(   // 外婆：白发髻、圆眼镜、粉披肩
+    '<path d="M60 48 L34 104 H86 Z" fill="#E9AEC2" '+ST+'/>'+
+    '<path d="M42 52 Q60 70 78 52 L74 44 H46 Z" fill="#C77DFF" '+ST+' stroke-width="4"/>'+
+    '<circle cx="60" cy="30" r="15" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M45 26 Q46 8 60 8 Q74 8 75 26 Q70 16 60 16 Q50 16 45 26" fill="#F1F1F1" '+ST+' stroke-width="4"/>'+
+    '<circle cx="60" cy="10" r="7" fill="#F1F1F1" '+ST+' stroke-width="3"/>'+
+    '<circle cx="52" cy="31" r="6" fill="none" stroke="'+INK+'" stroke-width="2.5"/>'+
+    '<circle cx="68" cy="31" r="6" fill="none" stroke="'+INK+'" stroke-width="2.5"/>'+
+    '<path d="M58 31 H62" stroke="'+INK+'" stroke-width="2.5"/>'+
+    '<circle cx="52" cy="31" r="1.8" fill="'+INK+'"/><circle cx="68" cy="31" r="1.8" fill="'+INK+'"/>'+
+    '<path d="M55 42 Q60 46 65 42" fill="none" '+ST+' stroke-width="3"/>'
+  );},
+  fairy(){ return svgWrap(   // 仙女：透明翅膀、星星魔杖、蓝裙
+    '<ellipse cx="30" cy="52" rx="18" ry="26" fill="#DFF6FF" opacity=".9" '+ST+' stroke-width="3"/>'+
+    '<ellipse cx="90" cy="52" rx="18" ry="26" fill="#DFF6FF" opacity=".9" '+ST+' stroke-width="3"/>'+
+    '<path d="M60 46 L38 104 H82 Z" fill="#4CC9F0" '+ST+'/>'+
+    '<circle cx="60" cy="32" r="14" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M46 30 Q46 12 60 12 Q74 12 74 30 Q68 20 60 20 Q52 20 46 30" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<circle cx="55" cy="34" r="2.5" fill="'+INK+'"/><circle cx="65" cy="34" r="2.5" fill="'+INK+'"/>'+
+    '<path d="M56 41 Q60 45 64 41" fill="none" '+ST+' stroke-width="3"/>'+
+    '<path d="M74 62 L96 38" stroke="#8A5A33" stroke-width="5" stroke-linecap="round"/>'+
+    '<path d="M100 28 L103 36 L111 39 L103 42 L100 50 L97 42 L89 39 L97 36 Z" fill="#FFC53D" '+ST+' stroke-width="2"/>'
+  );},
+  cinderella(){ return svgWrap(   // 灰姑娘：金发、蓝舞裙、小发冠
+    '<path d="M60 42 L22 104 H98 Z" fill="#9AD3FF" '+ST+'/>'+
+    '<path d="M60 46 L44 104 M60 46 L76 104" stroke="#DFF6FF" stroke-width="3.5" opacity=".9"/>'+
+    '<path d="M50 56 L40 74 M70 56 L80 74" stroke="'+INK+'" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M50 56 L40 74 M70 56 L80 74" stroke="#FFD9B3" stroke-width="6.5" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="30" r="14" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M46 30 Q46 10 60 10 Q74 10 74 30 Q68 20 60 20 Q52 20 46 30" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<circle cx="60" cy="8" r="7" fill="#FFC53D" '+ST+' stroke-width="3"/>'+
+    '<circle cx="55" cy="32" r="2.5" fill="'+INK+'"/><circle cx="65" cy="32" r="2.5" fill="'+INK+'"/>'+
+    '<path d="M56 39 Q60 43 64 39" fill="none" '+ST+' stroke-width="3"/>'
+  );},
+  maid(){ return svgWrap(   // 灰姑娘的旧样子：褐裙、头巾、补丁
+    '<path d="M60 44 L32 104 H88 Z" fill="#B07B4F" '+ST+'/>'+
+    '<path d="M40 84 H52 V96 H40 Z" fill="#D9A566" stroke="'+INK+'" stroke-width="2.5"/>'+
+    '<path d="M50 56 L42 76 M70 56 L78 76" stroke="'+INK+'" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M50 56 L42 76 M70 56 L78 76" stroke="#FFD9B3" stroke-width="6.5" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="30" r="14" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M44 30 Q44 10 60 10 Q76 10 76 30 Q60 22 44 30" fill="#E9AEC2" '+ST+' stroke-width="4"/>'+
+    '<path d="M44 30 Q40 44 34 48" fill="none" stroke="#E9AEC2" stroke-width="6" stroke-linecap="round"/>'+
+    '<circle cx="55" cy="32" r="2.5" fill="'+INK+'"/><circle cx="65" cy="32" r="2.5" fill="'+INK+'"/>'+
+    '<path d="M56 39 Q60 43 64 39" fill="none" '+ST+' stroke-width="3"/>'
+  );},
+  woman(){ return svgWrap(   // 大人：紫裙、棕发（后妈、王后不带冠时都用它）
+    '<path d="M60 44 L34 104 H86 Z" fill="#9D4EDD" '+ST+'/>'+
+    '<path d="M50 56 L42 78 M70 56 L78 78" stroke="'+INK+'" stroke-width="10" stroke-linecap="round"/>'+
+    '<path d="M50 56 L42 78 M70 56 L78 78" stroke="#FFD9B3" stroke-width="6.5" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="30" r="14" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M45 30 Q45 8 60 8 Q75 8 75 30 Q68 18 60 18 Q52 18 45 30" fill="#8A5A33" '+ST+' stroke-width="4"/>'+
+    '<circle cx="55" cy="32" r="2.5" fill="'+INK+'"/><circle cx="65" cy="32" r="2.5" fill="'+INK+'"/>'+
+    '<path d="M56 39 Q60 43 64 39" fill="none" '+ST+' stroke-width="3"/>'
+  );},
+  castle(){ return svgWrap(   // 城堡：三座塔、城门、旗子
+    '<rect x="18" y="38" width="20" height="66" fill="#D5DAE3" '+ST+'/>'+
+    '<rect x="82" y="38" width="20" height="66" fill="#D5DAE3" '+ST+'/>'+
+    '<rect x="34" y="54" width="52" height="50" fill="#E5E9F0" '+ST+'/>'+
+    '<path d="M14 40 L28 16 L42 40 Z" fill="#E63946" '+ST+'/>'+
+    '<path d="M78 40 L92 16 L106 40 Z" fill="#E63946" '+ST+'/>'+
+    '<path d="M40 56 L52 38 L64 56 L76 38 L88 56 Z" fill="#E63946" '+ST+' stroke-width="4"/>'+
+    '<path d="M50 104 V80 Q60 66 70 80 V104 Z" fill="#8A5A33" '+ST+'/>'+
+    '<circle cx="28" cy="56" r="4" fill="#4CC9F0" '+ST+' stroke-width="2.5"/>'+
+    '<circle cx="92" cy="56" r="4" fill="#4CC9F0" '+ST+' stroke-width="2.5"/>'+
+    '<path d="M28 16 V6 M92 16 V6" stroke="'+INK+'" stroke-width="3"/>'+
+    '<path d="M28 6 L40 10 L28 14 Z" fill="#FFC53D" '+ST+' stroke-width="2"/>'+
+    '<path d="M92 6 L104 10 L92 14 Z" fill="#FFC53D" '+ST+' stroke-width="2"/>'
+  );},
+  mirror(){ return svgWrap(   // 魔镜：金框、镜面里一张会说话的脸
+    '<ellipse cx="60" cy="56" rx="34" ry="42" fill="#FFC53D" '+ST+'/>'+
+    '<ellipse cx="60" cy="56" rx="26" ry="34" fill="#DFF6FF" stroke="'+INK+'" stroke-width="3"/>'+
+    '<ellipse cx="60" cy="52" rx="14" ry="16" fill="#FFF3E0"/>'+
+    '<circle cx="54" cy="50" r="2.5" fill="'+INK+'"/><circle cx="66" cy="50" r="2.5" fill="'+INK+'"/>'+
+    '<path d="M55 58 Q60 62 65 58" fill="none" '+ST+' stroke-width="2.5"/>'+
+    '<path d="M96 18 L99 26 L107 29 L99 32 L96 40 L93 32 L85 29 L93 26 Z" fill="#fff" stroke="#FFC53D" stroke-width="2"/>'+
+    '<path d="M60 104 V112 M48 112 H72" stroke="'+INK+'" stroke-width="5" stroke-linecap="round"/>'
+  );},
+  chest(){ return svgWrap(   // 宝箱：掀开的箱盖、金币和宝石
+    '<path d="M22 62 Q60 34 98 62 L92 74 H28 Z" fill="#8A5A33" '+ST+'/>'+
+    '<rect x="24" y="66" width="72" height="38" rx="6" fill="#B07B4F" '+ST+'/>'+
+    '<path d="M24 84 H96" stroke="#8A5A33" stroke-width="4"/>'+
+    '<circle cx="46" cy="64" r="6" fill="#FFC53D" '+ST+' stroke-width="2"/>'+
+    '<circle cx="60" cy="60" r="6" fill="#FFC53D" '+ST+' stroke-width="2"/>'+
+    '<circle cx="74" cy="64" r="6" fill="#FFC53D" '+ST+' stroke-width="2"/>'+
+    '<circle cx="54" cy="72" r="4" fill="#4CC9F0" '+ST+' stroke-width="2"/>'+
+    '<circle cx="68" cy="72" r="4" fill="#FF70A6" '+ST+' stroke-width="2"/>'+
+    '<rect x="54" y="80" width="12" height="12" rx="2" fill="#FFC53D" '+ST+' stroke-width="2.5"/>'
+  );},
+  slipper(){ return svgWrap(   // 水晶鞋：玻璃质感、两点闪光
+    '<path d="M20 78 Q22 60 40 58 Q58 56 66 68 Q92 72 100 88 Q104 100 88 100 H36 Q22 100 20 90 Z" fill="#DFF6FF" opacity=".95" '+ST+' stroke-width="4"/>'+
+    '<path d="M40 60 Q44 76 38 92" fill="none" stroke="#9AD3FF" stroke-width="4"/>'+
+    '<path d="M66 70 Q84 78 96 90" fill="none" stroke="#9AD3FF" stroke-width="4"/>'+
+    '<path d="M92 58 L95 66 L103 69 L95 72 L92 80 L89 72 L81 69 L89 66 Z" fill="#fff" stroke="#4CC9F0" stroke-width="2"/>'+
+    '<circle cx="34" cy="74" r="2" fill="#fff"/><circle cx="74" cy="84" r="2" fill="#fff"/>'
+  );},
+  carriage(){ return svgWrap(   // 南瓜马车：南瓜车身、金色轮子
+    '<ellipse cx="56" cy="62" rx="38" ry="30" fill="#FF9F1C" '+ST+'/>'+
+    '<path d="M56 32 V92 M34 40 Q40 62 34 84 M78 40 Q72 62 78 84" fill="none" stroke="#E76F00" stroke-width="4"/>'+
+    '<path d="M40 62 Q40 46 56 46 Q72 46 72 62 V78 H40 Z" fill="#FFF3E0" stroke="'+INK+'" stroke-width="3"/>'+
+    '<path d="M48 46 Q56 38 64 46" fill="none" stroke="#7B2CBF" stroke-width="3"/>'+
+    '<circle cx="32" cy="96" r="11" fill="#8A5A33" '+ST+'/>'+
+    '<circle cx="80" cy="96" r="11" fill="#8A5A33" '+ST+'/>'+
+    '<circle cx="32" cy="96" r="4" fill="#FFC53D"/><circle cx="80" cy="96" r="4" fill="#FFC53D"/>'+
+    '<path d="M94 46 L96 54 L104 56 L96 58 L94 66 L92 58 L84 56 L92 54 Z" fill="#FFC53D" '+ST+' stroke-width="2"/>'
+  );},
+  cave(){ return svgWrap(   // 山洞：岩石拱门、黑洞口
+    '<path d="M10 106 Q12 44 44 24 Q60 12 76 24 Q108 44 110 106 Z" fill="#8B8B99" '+ST+'/>'+
+    '<path d="M38 106 Q40 66 60 58 Q80 66 82 106 Z" fill="#2B2A3E" stroke="'+INK+'" stroke-width="3"/>'+
+    '<path d="M22 84 Q34 80 40 88 M80 74 Q90 72 96 82" fill="none" stroke="#6B6B7B" stroke-width="4" stroke-linecap="round"/>'+
+    '<path d="M24 106 Q30 96 42 100" fill="none" stroke="#6B6B7B" stroke-width="4" stroke-linecap="round"/>'
+  );},
+  bandit(){ return svgWrap(   // 强盗：黑头巾、红蒙面、深色衣
+    '<path d="M60 44 L34 104 H86 Z" fill="#3A3A4E" '+ST+'/>'+
+    '<path d="M34 78 H86" stroke="#2B2A3E" stroke-width="7"/>'+
+    '<path d="M50 56 L40 80 M70 56 L80 80" stroke="'+INK+'" stroke-width="11" stroke-linecap="round"/>'+
+    '<path d="M50 56 L40 80 M70 56 L80 80" stroke="#C98A4B" stroke-width="7" stroke-linecap="round"/>'+
+    '<circle cx="60" cy="30" r="14" fill="#C98A4B" '+ST+'/>'+
+    '<path d="M44 28 Q44 10 60 10 Q76 10 76 28 Q60 20 44 28" fill="#2B2A3E" '+ST+' stroke-width="4"/>'+
+    '<path d="M44 30 H76 V38 H44 Z" fill="#E63946" stroke="'+INK+'" stroke-width="2.5"/>'+
+    '<circle cx="54" cy="34" r="2.4" fill="#fff"/><circle cx="66" cy="34" r="2.4" fill="#fff"/>'+
+    '<path d="M52 46 Q60 50 68 46" fill="none" '+ST+' stroke-width="3"/>'
+  );},
+  redhood(){ return svgWrap(   // 小红帽：红斗篷、红帽子、手里的小篮子
+    '<path d="M60 44 Q34 62 30 104 H90 Q86 62 60 44" fill="#E63946" '+ST+'/>'+
+    '<path d="M60 44 Q60 78 60 104" stroke="#C1121F" stroke-width="3" opacity=".8"/>'+
+    '<circle cx="60" cy="30" r="14" fill="#FFD9B3" '+ST+'/>'+
+    '<path d="M42 34 Q42 6 60 6 Q78 6 78 34 Q70 18 60 18 Q50 18 42 34" fill="#E63946" '+ST+' stroke-width="4"/>'+
+    '<path d="M42 34 Q34 44 40 52 Q46 44 50 36" fill="#E63946" '+ST+' stroke-width="3"/>'+
+    '<circle cx="55" cy="32" r="2.5" fill="'+INK+'"/><circle cx="65" cy="32" r="2.5" fill="'+INK+'"/>'+
+    '<path d="M56 39 Q60 43 64 39" fill="none" '+ST+' stroke-width="3"/>'+
+    '<path d="M84 70 Q96 70 98 80 Q100 90 88 90 H80 Q76 80 84 70 Z" fill="#D9A566" '+ST+' stroke-width="3"/>'+
+    '<path d="M82 74 Q88 78 86 86" fill="none" stroke="#8A5A33" stroke-width="2.5"/>'
+  );},
   char(ch, color){
     // 和 shape() 同型的地雷：sceneSVG 走 artInner 是无参调用，漏了参数就在色块上写一个
     // 字面 "undefined"，孩子看到的是什么也说不清。兜底一个字，和 glyph() 一个规矩
