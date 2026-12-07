@@ -80,7 +80,7 @@ const POEMS = [
    ]}},
   {id:'cottage', title:'村居', author:'清 · 高鼎', cover:'kite',
    lines:['草长莺飞二月天，','拂堤杨柳醉春烟。','儿童散学归来早，','忙趁东风放纸鸢。'],
-   scene:sceneSVG('day',[{k:'person',x:52,y:40,w:72},{k:'kite',x:150,y:22,w:60},{k:'willow',x:220,y:38,w:68},{k:'oriole',x:8,y:4,w:46},{k:'wind',x:0,y:56,w:46}]),
+   scene:sceneSVG('day',[{k:'person',x:52,y:40,w:72},{k:'kite',x:150,y:22,w:60},{k:'willow',x:220,y:38,w:68},{k:'oriole',x:8,y:4,w:46},{k:'wind',x:0,y:56,w:46},{k:'grass',x:124,y:94,w:58}]),
    quiz:{prompt:'孩子们放学回来，忙着放什么？', opts:[
      {key:'kite', correct:true, label:'风筝', svg:ART.kite('#FF70A6')},
      {key:'bed', correct:false, label:'睡觉', svg:ART.bed()}
@@ -339,7 +339,7 @@ const POEMS = [
    ]}},
   {id:'chiri', title:'迟日江山丽', author:'唐 · 杜甫', cover:'swallow',
    lines:['迟日江山丽，','春风花草香。','泥融飞燕子，','沙暖睡鸳鸯。'],
-   scene:sceneSVG('day',[{k:'mountain',x:0,y:50,w:80},{k:'flower',x:34,y:96,w:72},{k:'swallow',x:120,y:26,w:56},{k:'water',x:196,y:88,w:76},{k:'duck',x:210,y:112,w:52},{k:'wind',x:210,y:0,w:48}]),
+   scene:sceneSVG('day',[{k:'mountain',x:0,y:50,w:80},{k:'flower',x:34,y:96,w:72},{k:'swallow',x:120,y:26,w:56},{k:'water',x:196,y:88,w:76},{k:'duck',x:210,y:112,w:52},{k:'wind',x:210,y:0,w:48},{k:'grass',x:110,y:100,w:60}]),
    quiz:{prompt:'春风里飘来什么香味？', opts:[
      {key:'flower', correct:true, label:'花草香', svg:ART.flower()},
      {key:'apple', correct:false, label:'苹果香', svg:ART.apple()}
@@ -465,11 +465,11 @@ const POEMS = [
    quiz:{prompt:'浪卷起来的白沫像什么？', opts:[{key:'snow', correct:true, label:'像雪', svg:ART.snow()},{key:'fire', correct:false, label:'像火', svg:ART.fire()},{key:'corn', correct:false, label:'像玉米', svg:ART.corn()}]}},
   {id:'ci_yongyule', kind:'ci', title:'永遇乐·京口北固亭怀古', author:'宋 · 辛弃疾', cover:'mountain',
    lines:['千古江山，','英雄无觅、孙仲谋处。','斜阳草树，','寻常巷陌，','人道寄奴曾住。','金戈铁马，气吞万里如虎。'],
-   scene:sceneSVG('day',[{k:'mountain',x:40,y:14,w:110},{k:'tree',x:14,y:72,w:50},{k:'house',x:160,y:60,w:70},{k:'horse',x:232,y:66,w:64}]),
+   scene:sceneSVG('day',[{k:'mountain',x:40,y:14,w:110},{k:'tree',x:14,y:72,w:50},{k:'house',x:160,y:60,w:70},{k:'horse',x:232,y:66,w:64},{k:'grass',x:66,y:90,w:56}]),
    quiz:{prompt:'词里说以前出名的是什么人？', opts:[{key:'person', correct:true, label:'英雄', svg:ART.person()},{key:'mouse', correct:false, label:'老鼠', svg:ART.mouse()},{key:'cow', correct:false, label:'老牛', svg:ART.cow()}]}},
   {id:'ci_moyuer', kind:'ci', title:'摸鱼儿·晚春', author:'宋 · 辛弃疾', cover:'tree',
    lines:['更能消、几番风雨，','匆匆春又归去。','惜春长怕花开早，','何况落红无数！','春且住。','见说道、天涯芳草无归路。'],
-   scene:sceneSVG('day',[{k:'tree',x:40,y:30,w:100},{k:'bird',x:180,y:10,w:60},{k:'flower',x:200,y:52,w:70},{k:'rain',x:240,y:4,w:52},{k:'wind',x:150,y:72,w:52}]),
+   scene:sceneSVG('day',[{k:'tree',x:40,y:30,w:100},{k:'bird',x:180,y:10,w:60},{k:'flower',x:200,y:52,w:70},{k:'rain',x:240,y:4,w:52},{k:'wind',x:150,y:72,w:52},{k:'grass',x:148,y:92,w:54}]),
    quiz:{prompt:'词里说谁也留不住什么？', opts:[{key:'flower', correct:true, label:'春天', svg:ART.flower()},{key:'bird', correct:false, label:'小鸟', svg:ART.bird()},{key:'cloud', correct:false, label:'白云', svg:ART.cloud()}]}},
   {id:'ci_zhuyingtai', kind:'ci', title:'祝英台近·晚春', author:'宋 · 辛弃疾', cover:'peachblossom',
    lines:['宝钗分，桃叶渡，烟柳暗南浦。','怕上层楼，十日九风雨。','断肠片片飞红，都无人管，','鬓边觑。','试把花卜归期，才簪又重数。','罗帐灯昏，哽咽梦中语。'],
