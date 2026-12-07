@@ -450,6 +450,12 @@ svg{display:block}
   transition:transform .08s,border-bottom-width .08s;display:flex;align-items:center;gap:7px}
 .p-btn svg{width:18px;height:18px}
 .p-btn:active{transform:translateY(4px);border-bottom-width:3px}
+/* 存档码：等宽、可整段选中；手机上长按就能复制 */
+.backup-box{display:block;width:100%;margin:9px 0 0;padding:10px 12px;border:3px solid var(--ink);border-radius:16px;
+  background:#fffdf6;color:var(--ink);font:800 12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  resize:vertical;min-height:78px;word-break:break-all;box-sizing:border-box}
+.backup-box[hidden]{display:none}
+.backup-box:focus{outline:none;border-color:var(--coral);box-shadow:0 0 0 3px rgba(255,159,28,.3)}
 .design-card{display:flex;gap:11px;padding:10px 0;border-bottom:2px dashed var(--sand)}
 .design-card:last-child{border-bottom:none;padding-bottom:2px}
 .design-card .di{width:42px;height:42px;flex:none;border-radius:14px;background:var(--c);
