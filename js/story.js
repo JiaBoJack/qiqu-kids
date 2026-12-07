@@ -2,6 +2,9 @@
 /* ================= 学习通用 ================= */
 function markLearned(type, id){
   if(!S.learned[type].includes(id)){ S.learned[type].push(id); save(); }
+  // 听过/答完就算这一篇了结了：残留的「接着听」指向它只会把孩子拉回半截，
+  // 诗词答完题、故事答完题也会走到这里，所以统一在这里清
+  if(S.resume && S.resume.kind===type && S.resume.id===id){ S.resume=null; save(); }
 }
 // 答对之后那 950ms 的接力是定时器，休息屏一清就没了，locked 又把选项全锁死；
 // 把待办的那一步留一份在外面，解锁时 resumeAfterRest 补上，孩子那一题不白答

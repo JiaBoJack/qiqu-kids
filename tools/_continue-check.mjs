@@ -78,6 +78,20 @@ try{
   S.learned.story = ['rabbit','rabbit','deleted_story'];
   const changed = reconcileLearned();
   say('C8 清理已学  结果=' + JSON.stringify(S.learned.story) + ' 有变化=' + changed);
+
+  // C9 学完（包括直接答题完成）就清掉残留进度，首页不许再把孩子拉回半截
+  S.resume = {kind:'story', id:st.id, at:2};
+  markLearned('story', st.id);
+  go('home'); renderHome();
+  say('C9 学完清进度=' + (S.resume === null) + ' 首页无按钮=' + !document.querySelector('#homeChips [data-resume]'));
+
+  // C10 屏幕上的旧按钮遇到存档已换目标，不许乱跳（防止点了跳到别的诗）
+  const p2 = POEMS.filter(x=>x.id!==p.id)[0];
+  S.resume = {kind:'poem', id:p.id, at:3}; renderHome();
+  const stale = document.querySelector('#homeChips [data-resume]');
+  S.resume = {kind:'poem', id:p2.id, at:2};
+  if(stale) stale.click();
+  say('C10 旧按钮不乱跳  还在首页=' + (current === 'home'));
 }catch(e){ say('探针异常: ' + e.message + '\\n' + (e.stack||'').split('\\n').slice(0,3).join(' | ')); }
 const pre = document.createElement('pre'); pre.id='geo'; pre.textContent = out.join('\\n');
 document.body.appendChild(pre);
