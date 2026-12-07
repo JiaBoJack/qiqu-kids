@@ -74,6 +74,18 @@ $('#agePill').addEventListener('click', e=>{
   S.age = b.dataset.age; save(); renderAgePill(); syncTtsRate(); AudioFX.click();
   toast(S.age==='small'?'已切换：2-3岁 宝宝模式':'已切换：4-5岁 挑战模式');
 });
+// 首页「接着听」：按钮上只写 kind:id，位置以存档里的 resume 为准（防止屏幕上的旧按钮点了跳到别处）
+$('#homeChips').addEventListener('click', e=>{
+  const b = e.target.closest('[data-resume]');
+  if(!b) return;
+  const r = S.resume;
+  const cut = b.dataset.resume.indexOf(':');
+  const kind = b.dataset.resume.slice(0, cut), id = b.dataset.resume.slice(cut + 1);
+  if(!r || r.kind!==kind || r.id!==id) return;
+  AudioFX.click();
+  if(kind==='story'){ go('story'); openStory(id, r.at); }
+  else if(kind==='poem'){ go('poem'); openPoem(id, r.at); }
+});
 $('#startBtn').addEventListener('click', ()=>{
   AudioFX.unlock(); AudioFX.success();
   go('home');
@@ -113,6 +125,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ hush();
 applyTheme();
 syncTtsRate();
 applyOrient();
+reconcileLearned();
 checkAch();
 renderHome();
 renderSoundBtn();

@@ -56,6 +56,7 @@ function defaults(){ return {
   name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
+  resume:null,
   today:freshToday()
 }; }
 let S = defaults();
@@ -119,6 +120,11 @@ function normalize(){
     if(typeof v!=='number' || !isFinite(v) || v<0 || v>1) delete S.skill[k];
   });
   if(!S.ach || typeof S.ach!=='object') S.ach = {};
+  // 接着听：只存故事/诗词的位置；内容删了或坐标坏了就当没有，首页不显示那颗按钮
+  const r = S.resume;
+  if(!r || typeof r!=='object' || (r.kind!=='story' && r.kind!=='poem') || typeof r.id!=='string' ||
+     typeof r.at!=='number' || !isFinite(r.at) || r.at<0) S.resume = null;
+  else S.resume = {kind:r.kind, id:r.id, at:Math.floor(r.at)};
   if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
   if(!Array.isArray(S.themes)) S.themes = ['cream'];
   S.themes = S.themes.filter(id=>THEMES.some(x=>x.id===id));

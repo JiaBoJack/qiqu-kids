@@ -1,6 +1,21 @@
 // 奇趣乐园 · meta.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
 /* ================= 成就徽章 ================= */
 function totalDone(){ return S.today.completions + S.history.reduce((n,h)=>n+(h.done||0),0); }
+// 存档里的「已学」可能来自删掉的内容，或老版本写重过；成就是按数组长度算的，
+// 不清理就会虚高（删一个故事，读过 9 个也能点亮「读完 10 个」）。启动和导入时各清一次。
+function reconcileLearned(){
+  const pools = {story:STORIES, poem:POEMS, rhyme:RHYMES, hanzi:HANZI};
+  let changed = false;
+  Object.keys(pools).forEach(k=>{
+    if(!Array.isArray(S.learned[k])) S.learned[k] = [];
+    const valid = new Set(pools[k].map(x=>x.id));
+    const clean = [];
+    S.learned[k].forEach(id=>{ if(valid.has(id) && !clean.includes(id)) clean.push(id); });
+    if(clean.length !== S.learned[k].length){ S.learned[k] = clean; changed = true; }
+  });
+  if(changed) save();
+  return changed;
+}
 const ACH = [
   {id:'first',   name:'初次探险',   desc:'完成 1 个游戏',        icon:'rocket', c:'var(--coral)', test:()=>totalDone()>=1},
   // 里程碑章：内容涨到 50 故事 / 103 诗 / 30 儿歌之后，「全学完」那几枚一年也点不亮，
@@ -307,7 +322,7 @@ function applyName(){
    格式：QK1:<base64url(原始 deflate)>.<8位校验>  或  QK0:<base64url(JSON)>.<8位校验>
    老包没有导出功能时，手写的纯 JSON（字段名不变）也认。字段名是跨版本契约，别改。
    导出只带下面这些键；导入先整串校验，任何一步不对都不碰现有存档。 */
-const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','name','learned','skill','history','themes','theme','ach','today'];
+const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','name','learned','skill','history','themes','theme','ach','today','resume'];
 function fnv1a(u8){
   let h = 0x811c9dc5;
   for(let i=0;i<u8.length;i++){ h ^= u8[i]; h = Math.imul(h, 0x01000193) >>> 0; }
@@ -381,7 +396,7 @@ async function decodeSaveCode(text){
 function applySaveData(data){
   const prev = S;
   S = Object.assign(defaults(), data);
-  try{ normalize(); }
+  try{ normalize(); reconcileLearned(); }
   catch(e){ S = prev; throw new Error('存档内容读不懂，已保持原样'); }
   saveNow();
   applyTheme(); applyOrient(); renderSoundBtn(); updateStars();
@@ -436,6 +451,18 @@ function renderParent(){
   const chartHTML = chart.every(x=>x.sec===0)
     ? '<div class="chart-empty">今天还没有游戏记录，先去玩一局吧！</div>'
     : chart.map(x=>'<div class="chart-row" data-chart="'+x.id+'"><span class="cl">'+x.name+'</span><span class="track"><span class="bar" style="--c:'+x.c+';width:'+Math.max(x.sec>0?6:0, x.sec/maxSec*100)+'%"></span></span><span class="cv">'+fmtTime(x.sec)+'</span></div>').join('');
+  // 今日完成清单：只认四类听读内容，游戏记录在下面的时长条里
+  const doneToday = S.today.items.map(k=>{
+    const cut = k.indexOf(':');
+    if(cut < 1) return null;
+    const kind = k.slice(0,cut), id = k.slice(cut+1);
+    const pool = {story:STORIES, poem:POEMS, rhyme:RHYMES, hanzi:HANZI}[kind];
+    const x = pool && pool.find(y=>y.id===id);
+    return x ? ({label:{story:'故事',poem:'诗词',rhyme:'儿歌',hanzi:'汉字'}[kind], title:x.title||x.char}) : null;
+  }).filter(Boolean);
+  const doneHTML = '<div class="usage-note">'+(doneToday.length
+    ? '今天完成：'+doneToday.map(x=>x.label+'《'+esc(x.title)+'》').join('、')
+    : '今天还没有完成新的听读内容；听完一篇并答对题，就会记在这里。')+'</div>';
   const recent = S.history.slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
   const maxR = Math.max(1, ...recent.map(d=>d.sec));
   const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+d.date.slice(5).replace('-','/')+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
@@ -454,7 +481,7 @@ function renderParent(){
         '<div class="stat-card" style="--c:#D9F2FF"><div class="v">'+t.correct+'</div><div class="k">今日答对</div></div>'+
         '<div class="stat-card" style="--c:#E2F5D3"><div class="v">'+t.completions+'</div><div class="k">完成挑战</div></div>'+
       '</div>'+
-      '<div style="height:12px"></div>'+chartHTML+
+      '<div style="height:12px"></div>'+chartHTML+doneHTML+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('clock',22)+'屏幕时间管理</h3>'+
       '<div class="limit-chips">'+LIMITS.map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+

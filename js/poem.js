@@ -749,11 +749,12 @@ function renderPoemList(){
   };
   speak(nm('{n}，点一首诗。'));
 }
-function openPoem(id){ Poem.id=id; Poem.playing=false; Poem.done=false; Poem.seq++; Poem.at=0; $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
+function openPoem(id, at){ Poem.id=id; Poem.playing=false; Poem.done=false; Poem.seq++; Poem.at=Math.max(0, at||0); $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
 // 停下正在念的诗：连系统语音一起停，不然它会把这一句念完
 function stopPoem(){ Poem.seq++; Poem.playing=false; clearTimers(); hush(); paintPoemBtn(); }
 function poemBtnHTML(){
-  return Poem.playing ? icon('pause',20)+'暂停' : icon('soundOn',20)+(Poem.done?'再听一遍':'听一遍');
+  return Poem.playing ? icon('pause',20)+'暂停'
+    : icon('soundOn',20)+(Poem.done ? '再听一遍' : (Poem.at>0 ? '继续' : '听一遍'));
 }
 function paintPoemBtn(){
   const b = $('#wrap-poem [data-action="p-read"]');
@@ -819,10 +820,10 @@ function renderPoem(){
       else hush();   // 一条讲解十五到十八秒，不收声就是字藏起来了、声音还在念十几秒
       return;
     }
-    if(a.dataset.action==='p-read'){ poemRead(p); }
+    if(a.dataset.action==='p-read'){ poemRead(p, Poem.done ? 0 : Poem.at); }
   };
   // 进去就先念一遍：以前要孩子自己去按「听一遍」，她站在屏幕前等
-  poemRead(p);
+  poemRead(p, Poem.at);
 }
 // 从头连着念到最后一句；大按钮在念的时候是暂停，停下来是接着念
 // from：从第几句开始（0 是先报题目）——休息屏解锁后要接着刚才那句念，不能从头再来
@@ -838,7 +839,9 @@ function poemRead(p, from){
   const step=i=>{
     if(seq!==Poem.seq) return;
     Poem.at = i;
-    if(i>p.lines.length){ Poem.playing=false; Poem.done=true; markLearned('poem', p.id); paintPoemBtn(); highlightPoem(p.lines.length); return; }   // 念完就算听过，不用等答题
+    if(i>p.lines.length){ Poem.playing=false; Poem.done=true; S.resume=null; save(); markLearned('poem', p.id); paintPoemBtn(); highlightPoem(p.lines.length); return; }   // 念完就算听过，不用等答题
+    // 首页「接着听」用它：报题目那一步（i=0）不记，正文开始后才值得续
+    if(i>0){ S.resume={kind:'poem', id:p.id, at:i}; save(); }
     if(i===0){
       highlightPoem(-1);
       const g = small ? 690 : 600;   // 报完题目停一下，孩子才知道正文要开始了

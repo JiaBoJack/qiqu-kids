@@ -67,11 +67,12 @@ function renderHanziList(){
   wrap.classList.remove('is-quiz');
   wrap.classList.add('is-list');
   const list = ageList(HANZI,'hanzi');
+  const doneN = list.filter(h=>S.learned.hanzi.includes(h.id)).length;
   wrap.innerHTML = '<div class="sticker-head">'+icon('book',22)+'认一认，图画变汉字'+randBtn('hanzi')+'</div>'+
     '<div class="hanzi-grid">'+list.map(h=>
       '<button class="hanzi-cell'+(S.learned.hanzi.includes(h.id)?' done':'')+(isHard('hanzi',h.id)?' hard':'')+'" type="button" data-hanzi="'+h.id+'" aria-label="'+h.char+'，'+h.mean+'">'+
       '<span class="hz">'+h.char+'</span><span class="py">'+h.py+'</span><span class="thumb">'+ART[h.art]()+'</span></button>').join('')+'</div>'+
-    '<div class="chart-empty">已认识 '+S.learned.hanzi.length+' / '+list.length+' 个字 · '+(S.age==='small'?'先给简单的，进阶字大了再学':'标了点的字是进阶')+'</div>';
+    '<div class="chart-empty">已认识 '+doneN+' / '+list.length+' 个字 · '+(S.age==='small'?'先给简单的，进阶字大了再学':'标了点的字是进阶')+'</div>';
   wrap.onclick = e=>{
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('hanzi'); return; }

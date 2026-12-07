@@ -846,7 +846,13 @@ function renderStoryList(){
   };
   speak(nm('{n}，点一个故事。'));
 }
-function openStory(id){ Story.id=id; Story.page=0; Story.done=false; Story.playing=false; $('#wrap-story').classList.remove('is-list','is-quiz'); renderStory(); }
+function openStory(id, page){
+  const st = STORIES.find(x=>x.id===id);
+  Story.id=id;
+  Story.page = st ? Math.max(0, Math.min(page||0, st.pages.length-1)) : 0;
+  Story.done=false; Story.playing=false;
+  $('#wrap-story').classList.remove('is-list','is-quiz'); renderStory();
+}
 // 大按钮跟着状态走：正在念就是暂停，停下来了就是继续，整篇念完才变成读完啦
 function storyBtn(){
   return Story.playing ? icon('pause',24)+'暂停'
@@ -911,6 +917,8 @@ function paintStory(){
   lines.forEach((el,j)=>{ el.classList.toggle('on', j===i); el.classList.toggle('done', j<i); });
   const sc = $('#storyScene');
   if(sc && st.pages[i]) sc.innerHTML = st.pages[i].scene;
+  // 首页「接着听」：停在第一页之前不记，正文开始后才值得续
+  if(i>0 && !Story.done){ S.resume={kind:'story', id:st.id, at:i}; save(); }
   revealNextLine(lines[i], $('#wrap-story .story-lines'));
 }
 // 念完一段自己接下一段，整篇一路念到底，中间不用点
@@ -934,7 +942,7 @@ function storyLine(seq, st){
     if(seq!==Story.seq) return;
     // 整篇念完就算「听过」：答对题才给星星，但「今天听这 3 个」那排得马上变成听过，
     // 不然听完了还挂着「没听过」，明天的一批也换不掉这几个
-    if(last){ Story.playing = false; Story.done = true; markLearned('story', st.id); paintStoryBtn(); return; }
+    if(last){ Story.playing = false; Story.done = true; S.resume=null; save(); markLearned('story', st.id); paintStoryBtn(); return; }
     // 段间那一拍还算「正在念」：这时候按钮还是暂停，不然孩子会以为已经停了
     // 700 是老值——那时音频尾巴近一秒的静音没刨掉，两段之间实际空了一秒八
     // paintStory 必须跟着页码走：它同时管高亮、换那张场景图、把当前句滚到正中，
