@@ -63,9 +63,11 @@ const HANZI = [
 const Hanzi = {id:null, playing:false};
 function renderHanziList(){
   go('hanzi');
+  clearTimers(); Hanzi.playing=false;   // 从详情按返回时 go() 同屏不停，演变动画的定时器要自己收
   const wrap = $('#wrap-hanzi');
   wrap.classList.remove('is-quiz');
   wrap.classList.add('is-list');
+  paintBackBtn();
   const list = ageList(HANZI,'hanzi');
   const doneN = list.filter(h=>S.learned.hanzi.includes(h.id)).length;
   wrap.innerHTML = '<div class="sticker-head">'+icon('book',22)+'认一认，图画变汉字'+randBtn('hanzi')+'</div>'+
@@ -92,6 +94,7 @@ function hzStage(i){
 function renderHanzi(){
   const h = HANZI.find(x=>x.id===Hanzi.id);
   const wrap = $('#wrap-hanzi');
+  paintBackBtn();
   wrap.innerHTML =
     '<div class="hz-stages">'+
       '<button class="hz-stage" type="button" data-hzstage="0" aria-label="图画">'+ART[h.art]()+'<span class="cap">图画</span></button>'+

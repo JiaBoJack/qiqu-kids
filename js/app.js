@@ -49,7 +49,7 @@ $('#soundBtn').addEventListener('click', ()=>{
   if(!S.sound){ hush(); toast('已静音'); }
   else{ AudioFX.click(); toast('声音已开启'); }
 });
-$('#backBtn').addEventListener('click', ()=>{ AudioFX.click(); go('home'); });
+$('#backBtn').addEventListener('click', ()=>{ AudioFX.click(); backStep(); });
 $('#parentEntry').addEventListener('click', ()=>{ AudioFX.click(); openGate(()=>{ go('parent'); }); });
 $('#gameGrid').addEventListener('click', e=>{
   const card = e.target.closest('[data-game]');
@@ -98,7 +98,9 @@ window.__qBack = function(){
   if($('#gate').classList.contains('show')){ closeGate(); return 'ok'; }
   if($('#celebrate').classList.contains('show')){ $('#celebrate').classList.remove('show'); go('home'); return 'ok'; }
   if(current==='home' || current==='start') return 'exit';
-  AudioFX.click(); go('home'); return 'ok';
+  AudioFX.click();
+  backStep();
+  return 'ok';
 };
 
 /* ================= 时间统计 ================= */

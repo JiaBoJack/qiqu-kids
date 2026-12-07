@@ -11,6 +11,29 @@ function toast(msg){
 }
 const TITLES = {start:'奇趣乐园',home:'奇趣乐园',animals:'动物乐园',colors:'颜色派对',counting:'数字泡泡',shapes:'形状拼图',pattern:'找规律',compare:'比一比',sort:'分一分',math:'算一算',shadow:'找影子',mix:'看仔细',order:'排排队',listen:'听指令',feed:'喂一喂',puzzle:'拼一拼',music:'音乐琴键',stickers:'我的收集册',memory:'记忆翻牌',story:'故事屋',poem:'诗词堂',rhyme:'儿歌园',hanzi:'汉字岛',shop:'星星小铺',parent:'家长中心'};
 const SCREENS = Array.prototype.slice.call(document.querySelectorAll('.screen'));
+// 详情页的「返回」回它自己的列表，不该一路退回乐园：找一个故事要重新点两层，
+// 孩子按了左上角以为能回去，结果被送回首页。列表页仍然回首页（图标是房子）。
+function detailScreen(){
+  if(current==='story' && !$('#wrap-story').classList.contains('is-list')) return 'story';
+  if(current==='poem' && !$('#wrap-poem').classList.contains('is-list')) return 'poem';
+  if(current==='rhyme' && !$('#wrap-rhyme').classList.contains('is-list')) return 'rhyme';
+  if(current==='hanzi' && !$('#wrap-hanzi').classList.contains('is-list')) return 'hanzi';
+  return '';
+}
+function paintBackBtn(){
+  const d = detailScreen(), b = $('#backBtn');
+  b.innerHTML = icon(d ? 'back' : 'home', 26);
+  b.setAttribute('aria-label', d ? '返回列表' : '回首页');
+}
+function backStep(){
+  const d = detailScreen();
+  if(d==='story'){ renderStoryList(); return true; }
+  if(d==='poem'){ renderPoemList(); return true; }
+  if(d==='rhyme'){ renderRhymeList(); return true; }
+  if(d==='hanzi'){ renderHanziList(); return true; }
+  if(current==='home' || current==='start') return false;
+  go('home'); return true;
+}
 function go(id){
   clearTimers();
   // 飞行层的东西是贴在 app/body 上的，不属于任何一屏：定时器一掐就没人收，会盖在新页面上。
@@ -29,7 +52,7 @@ function go(id){
     if(current==='story'||current==='poem'||current==='rhyme'){
       Story.seq++; Story.playing=false;
       Poem.seq++; Poem.playing=false;
-      Rhyme.playing=false;
+      Rhyme.playing=false; Rhyme.mode='';
       paintStoryBtn(); paintPoemBtn();
     }
     // 「变一变」那串演变动画也全靠定时器，中途离开就没人把 playing 放回 false，
@@ -41,6 +64,7 @@ function go(id){
   SCREENS.forEach(s=>s.classList.toggle('active', s.dataset.screen===id));
   $('#topTitle').textContent = TITLES[id]||'';
   $('#backBtn').style.visibility = (id==='home'||id==='start') ? 'hidden' : 'visible';
+  paintBackBtn();
   // 回首页必须整块重建卡片：贴纸数、已学角标、小铺余额、今日推荐权重都在里面，
   // 只刷时间和芯片会让首页永远停在开机那一刻的快照
   if(id==='home'){ renderHome(); renderHomeTime(); }

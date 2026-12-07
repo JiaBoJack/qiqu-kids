@@ -644,7 +644,8 @@ button.hchip{font-family:inherit;cursor:pointer}
 /* 故事屋整篇摊开：句子比诗句长，只换底色不缩放，不然一段两三行会一跳一跳 */
 .story-lines{display:flex;flex-direction:column;gap:8px}
 .story-line{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:9px 13px;
-  font-size:clamp(14px,4vw,17px);font-weight:700;line-height:1.55;text-align:left;transition:all .2s}
+  font-family:inherit;font-size:clamp(14px,4vw,17px);font-weight:700;line-height:1.55;color:var(--ink);
+  text-align:left;width:100%;cursor:pointer;transition:all .2s}
 .story-line.on{background:var(--sunny);font-weight:900;box-shadow:0 4px 0 var(--sunny-d)}
 .story-line.done{opacity:.55}
 

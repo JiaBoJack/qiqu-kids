@@ -727,6 +727,7 @@ function renderPoemList(){
   stopPoem();
   $('#wrap-poem').classList.remove('is-quiz');
   $('#wrap-poem').classList.add('is-list');
+  paintBackBtn();
   const list = poemPool();
   const chip=(k,t,n)=>'<button class="kind-btn'+(Poem.filter===k?' on':'')+'" type="button" data-kind="'+k+'">'+t+' '+n+'</button>';
   $('#wrap-poem').innerHTML = '<div class="sticker-head">'+icon('book',22)+'点一首古诗词，先听一听'+randBtn('poem')+'</div>'+
@@ -749,7 +750,12 @@ function renderPoemList(){
   };
   speak(nm('{n}，点一首诗。'));
 }
-function openPoem(id, at){ Poem.id=id; Poem.playing=false; Poem.done=false; Poem.seq++; Poem.at=Math.max(0, at||0); $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem(); }
+function openPoem(id, at){
+  const from = Number.isFinite(at) ? Math.max(0, Math.floor(at)) : 0;
+  if(from===0 && S.resume){ S.resume=null; save(); }   // 从开头听=新的一次，旧书签不再挂首页
+  Poem.id=id; Poem.playing=false; Poem.done=false; Poem.seq++; Poem.at=from;
+  $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem();
+}
 // 停下正在念的诗：连系统语音一起停，不然它会把这一句念完
 function stopPoem(){ Poem.seq++; Poem.playing=false; clearTimers(); hush(); paintPoemBtn(); }
 function poemBtnHTML(){
@@ -786,6 +792,7 @@ function renderPoem(){
   const p = POEMS.find(x=>x.id===Poem.id);
   const tk = POEM_TALK[p.id];
   const wrap = $('#wrap-poem');
+  paintBackBtn();
   wrap.innerHTML =
     '<div class="read-scene">'+p.scene+'</div>'+
     '<div class="read-title">'+esc(p.title)+(p.kind==='ci'?'<span class="poem-tag">词</span>':'')+'</div><div class="read-author">'+esc(p.author)+'</div>'+
@@ -805,7 +812,17 @@ function renderPoem(){
     // 刚听过的那段被倒回去（stopPoem 只断链，不动 Poem.at）
     // pline 是 0 基的句号，而 Poem.at 的语义是「step(i) 里那个 i」：i=0 报题目、i=k 念第 k-1 句，
     // 所以这里要 +1。原来直接写 i，解锁会倒退一句，点第一句时干脆回到报题目
-    if(line){ AudioFX.click(); stopPoem(); const i=+line.dataset.pline; Poem.at=i+1; highlightPoem(i); speak(p.lines[i], 'p_'+p.id+'_'+(i+1)); return; }
+    if(line){
+      AudioFX.click(); stopPoem();
+      const i=+line.dataset.pline;
+      // 点句就是新的起点：done 必须放下，否则按钮还写着「再听一遍」，
+      // 按下去却从题目重来；断点也要落盘，关掉页面后首页才能接着这一句
+      Poem.done=false; Poem.at=i+1;
+      S.resume={kind:'poem', id:p.id, at:i+1}; save();
+      paintPoemBtn(); highlightPoem(i);
+      speak(p.lines[i], 'p_'+p.id+'_'+(i+1));
+      return;
+    }
     const a = e.target.closest('[data-action]');
     if(!a) return;
     AudioFX.click();
@@ -839,7 +856,7 @@ function poemRead(p, from){
   const step=i=>{
     if(seq!==Poem.seq) return;
     Poem.at = i;
-    if(i>p.lines.length){ Poem.playing=false; Poem.done=true; S.resume=null; save(); markLearned('poem', p.id); paintPoemBtn(); highlightPoem(p.lines.length); return; }   // 念完就算听过，不用等答题
+    if(i>p.lines.length){ Poem.playing=false; Poem.done=true; S.resume=null; save(); markLearned('poem', p.id); paintPoemBtn(); highlightPoem(p.lines.length-1); speak('听完了，点考考我，也可以再听一遍。'); return; }   // 念完就算听过，不用等答题
     // 首页「接着听」用它：报题目那一步（i=0）不记，正文开始后才值得续
     if(i>0){ S.resume={kind:'poem', id:p.id, at:i}; save(); }
     if(i===0){

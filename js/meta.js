@@ -216,7 +216,7 @@ function showRest(){
   Poem.seq++; Poem.playing=false; Story.seq++; Story.playing=false;
   Hanzi.playing = false;   // 「变一变」那条 7.6s 的定时器也掐了，不清掉这个标记按钮就再也按不动
   if(current==='music') stopAuto();   // 自动弹那串定时器同理，顺手把按钮退回「自动弹」
-  if(current==='rhyme') stopRhyme(); else Rhyme.playing = false;
+  if(current==='rhyme') stopRhyme(); else { Rhyme.playing = false; Rhyme.mode = ''; }
   hush();
   paintPoemBtn(); paintStoryBtn();
   $('#rest').classList.add('show');
