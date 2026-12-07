@@ -178,7 +178,7 @@ const GAME_CFG = {
       return '<div class="opt-grid">'+r.opts.map(o=>optHTML(o,'balloon-opt')).join('')+'</div>';
     },
     onCorrect(el, r, next){
-      AudioFX.pop();
+      AudioFX.success();
       FX.burstAt(el, 34, 1.2);
       const say = '这是'+r.target.name+'。'+r.target.life;
       speakCn(say);
@@ -395,7 +395,7 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       el.classList.add('correct');
-      AudioFX.pop(); FX.burstAt(el, 26, 1);
+      AudioFX.success(); FX.burstAt(el, 26, 1);
       const say = '和'+r.target.name+'一模一样。'+(r.target.fact||'');
       speakCn(say);
       sayNext(next, say, 1050);
@@ -431,7 +431,7 @@ const GAME_CFG = {
       ).join('')+'</div>';
     },
     onCorrect(el, r, next){
-      AudioFX.pop(); FX.burstAt(el, 28, 1.1);
+      AudioFX.success(); FX.burstAt(el, 28, 1.1);
       const say = r.color.name+'的'+r.shape.name+'！颜色对，形状也要对，两个都对才算。';
       speakCn(say);
       sayNext(next, say, 1150);
@@ -1226,18 +1226,20 @@ function feedTry(key){
   if(key === Feed.pair.food){
     Feed.locked = true; Feed.sel = null;
     if(drop) drop.classList.add('nom');
-    // 同动物乐园：叫完再念，不然「小猫吃鱼」的开头被叫声盖住
-    const howl = Math.round(AudioFX.animal(Feed.pair.sound)*1000);
+    // 这里以前放的是这动物自己的合成叫声，孩子听成「像又不太像」的怪声，还挡着夸奖的开头。
+    // 认动物叫声是「动物乐园」的考点，喂一喂只负责配对，给统一的成功音就够。
+    AudioFX.success();
     FX.burstAt(drop || $('#wrap-feed'), 26, 1.1);
     const say = Feed.pair.name+'吃'+FOODS[key].name+'。'+Feed.pair.why;
-    later(()=>speakCn(say), howl+60);
+    const wait = 520;
+    later(()=>speakCn(say), wait);
     S.today.correct++; S.today.per.feed.correct++;
     recordSkill('feed', true); award(1, drop); save();
     later(()=>{
       Feed.round++;
       if(Feed.round >= Feed.total) completeGame('feed');
       else feedRound();
-    }, Math.max(1400, howl+sayMs(say)));
+    }, Math.max(1400, wait+sayMs(say)));
   }else{
     recordSkill('feed', false); save();
     AudioFX.gentle();
