@@ -32,6 +32,7 @@ function backStep(){
   if(d==='rhyme'){ renderRhymeList(); return true; }
   if(d==='hanzi'){ renderHanziList(); return true; }
   if(current==='home' || current==='start') return false;
+  if(current==='parent'){ leaveParent(); return true; }
   go('home'); return true;
 }
 function go(id){

@@ -223,6 +223,18 @@ function showRest(){
   speak(nm('{n}，该休息啦。'));
 }
 function hideRest(){ restActive=false; $('#rest').classList.remove('show'); }
+// 从家长中心退回乐园时，如果今天已经到点，至少再给 5 分钟——家长刚验过身份，
+// 不该一出门就把孩子按回休息屏。家长可能顺手把限额调到比已用时间还小，
+// 所以按「从现在起再玩 5 分钟」反算 extraMin，而不是简单 +5（那样下一秒还会弹）。
+function leaveParent(){
+  const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+  if(limit>0 && S.today.seconds>=limit){
+    const need = Math.ceil((S.today.seconds+300)/60) - S.limitMin;
+    if(need>S.extraMin){ S.extraMin=need; save(); }
+    toast('已延长 5 分钟');
+  }
+  go('home');
+}
 // 到点休息时 clearTimers 把「下一题 / 下一段 / 翻回那两张牌」全掐了，locked 标记却留在原地，
 // 解锁回到那一屏就是满屏按钮按什么都没反应。这里按屏型把断掉的那一步补完，让娃接着玩下去。
 function resumeAfterRest(){
@@ -298,7 +310,7 @@ const DESIGN = [
   {c:'var(--coral)', i:'hand', t:'大目标 · 容错交互', p:'点击目标最小 53px（在安卓 48dp 建议底线之上），喂一喂同时支持拖拽和点选（点食物再点动物），不让精细动作成为障碍。答错没有惩罚，只有鼓励；错两次后自动高亮提示。'},
   {c:'var(--sky)', i:'eye', t:'不只是选择题 · 六种新玩法', p:'找影子（图形恒常）、看仔细（颜色+形状双条件）、排排队（大小排序）、听指令（两步/三步听觉记忆）、喂一喂（常识配对+拖拽）、拼一拼（2×2 / 3×3 空间拼图）。每种玩法锻炼的能力不同，家长中心按能力分组看掌握度。'},
   {c:'var(--grass)', i:'star', t:'即时正向反馈', p:'每答对一题：星星飞入计数器 + 彩带 + 音效 + 语音夸奖。每局 4-7 题短闭环（按掌握度自动加减），完成有庆祝页、贴纸奖励，攒下的星星还能在星星小铺换主题，形成「玩→奖→再玩」循环。'},
-  {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认15分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长5分钟。'},
+  {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认15分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长5分钟；从家长中心退回乐园时若已到点，也会补5分钟。'},
   {c:'var(--orange)', i:'shield', t:'无广告 · 无外链 · 无内购', p:'幼儿界面没有任何跳转、外部链接和真实付费；星星只在本地记账、只能换主题配色。所有出口都经过家长门，孩子不可能误触到浏览器或商店。'},
   {c:'var(--pink)', i:'wifiOff', t:'离线优先 · 隐私本地', p:'资源全部本地化，无网络也能玩；学习数据只存本机，不收集任何个人信息，符合《未成年人网络保护条例》与 GDPR-K 精神。'},
   {c:'var(--info)', i:'music', t:'声音与内容安全', p:'柔和音效与真实动物录音（来自 Wikimedia Commons，已逐条署名），一键全局静音。内容只含动物、颜色、数字、形状、音乐等安全主题，无任何恐怖/暴力元素。'}
@@ -620,7 +632,7 @@ $('#wrap-parent').addEventListener('click', e=>{
     const n = applyName();
     AudioFX.click(); renderParent(); toast('以后叫她：'+n); speak(nm('{n}，我记住啦！'));
   }
-  if(a==='back-home'){ AudioFX.click(); go('home'); }
+  if(a==='back-home'){ AudioFX.click(); leaveParent(); }
   if(a==='backup-export'){ backupExport(); }
   if(a==='backup-import'){ backupImport(); }
   if(a==='wipe'){
