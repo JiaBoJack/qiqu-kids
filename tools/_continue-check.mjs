@@ -92,6 +92,16 @@ try{
   S.resume = {kind:'poem', id:p2.id, at:2};
   if(stale) stale.click();
   say('C10 旧按钮不乱跳  还在首页=' + (current === 'home'));
+
+  // C11 坏存档的「今天这批」写成字符串/数字/重复项，归一后首页仍能画出来
+  S.today.picks = {story:'rabbit', poem:[123, null, 'x'], rhyme:{}, hanzi:['a','a','b','c']};
+  S.today.rec = 42;
+  normalize();
+  const picksOK = ['story','poem','rhyme','hanzi'].every(k=>
+    Array.isArray(S.today.picks[k]) && S.today.picks[k].every(x=>typeof x==='string'));
+  let drew = true;
+  try{ go('home'); renderHome(); }catch(e){ drew = false; }
+  say('C11 坏 picks 归一=' + picksOK + ' 首页能画=' + drew);
 }catch(e){ say('探针异常: ' + e.message + '\\n' + (e.stack||'').split('\\n').slice(0,3).join(' | ')); }
 const pre = document.createElement('pre'); pre.id='geo'; pre.textContent = out.join('\\n');
 document.body.appendChild(pre);

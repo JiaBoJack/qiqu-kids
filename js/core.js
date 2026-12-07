@@ -100,6 +100,13 @@ function normalize(){
     if(typeof t.bonus!=='boolean') t.bonus = false;
     if(!Array.isArray(t.items)) t.items = [];
     t.items = t.items.filter(k=>typeof k==='string');
+    // 今天的固定推荐：老包/坏码可能写成字符串或塞进数字，todayPicks 直接 .map 会当场崩
+    if(!t.picks || typeof t.picks!=='object' || Array.isArray(t.picks)) t.picks = {};
+    ['story','poem','rhyme','hanzi'].forEach(k=>{
+      const arr = Array.isArray(t.picks[k]) ? t.picks[k].filter(x=>typeof x==='string') : [];
+      t.picks[k] = Array.from(new Set(arr)).slice(0, 3);
+    });
+    if(typeof t.rec!=='string') t.rec = '';
     if(!t.per || typeof t.per!=='object') t.per = {};
     GAME_IDS.forEach(id => {
       const p = t.per[id];
