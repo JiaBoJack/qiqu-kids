@@ -892,13 +892,17 @@ function renderStoryList(){
   $('#wrap-story').classList.add('is-list');
   paintBackBtn();
   const list = ageList(STORIES,'story');
-  $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，一路听到答问题'+randBtn('story')+'</div>'+
-    '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
-    todayBox('story', list, '--grass', '听')+
-    list.map(st=>'<button class="learn-card" type="button" data-story="'+st.id+'" style="--c:var(--grass);--cd:var(--grass-d)">'+
+  const card = st=>'<button class="learn-card" type="button" data-story="'+st.id+'" style="--c:var(--grass);--cd:var(--grass-d)">'+
       (S.learned.story.includes(st.id)?'<span class="learn-badge">已学</span>':'')+
       '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+st.title+'</b><i>'+st.pages.length+' 段 · '+(st.quiz2?'听完答两题':'听完答一题')+(isHard('story',st.id)?' · 进阶':'')+'</i></span>'+
-      '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
+      '<span class="lc-go">'+icon('replay',20)+'</span></button>';
+  // 长篇经典放最前：孩子大了先给他听白雪公主这些，短故事往下翻
+  const longs = list.filter(st=>st.pages.length>=10), shorts = list.filter(st=>st.pages.length<10);
+  $('#wrap-story').innerHTML = '<div class="sticker-head">'+icon('book',22)+'选一个故事，一路听到答问题'+randBtn('story')+'</div>'+
+    '<div class="chart-empty">'+(S.age==='small'?'2-3 岁 · 共 '+list.length+' 个，经典长篇放最上面，进阶的等大了再学':ageNote(list.length))+'</div>'+
+    todayBox('story', list, '--grass', '听')+
+    (longs.length?'<div class="list-sep">经典长篇 · 每篇 '+longs[0].pages.length+' 段</div>'+longs.map(card).join(''):'')+
+    (shorts.length?'<div class="list-sep">短故事 · 一小段一小段</div>'+shorts.map(card).join(''):'');
   $('#wrap-story').onclick = e=>{
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('story'); return; }

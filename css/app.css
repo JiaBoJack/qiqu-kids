@@ -433,6 +433,9 @@ button.hchip{font-family:inherit;cursor:pointer}
 .chart-row .bar{display:block;height:100%;border-radius:999px;background:var(--c);min-width:0}
 .chart-row .cv{width:52px;flex:none;font-size:12.5px;font-weight:900;color:var(--ink-soft)}
 .chart-empty{font-size:13.5px;font-weight:700;color:var(--ink-soft);text-align:center;padding:6px 0}
+.list-sep{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;color:var(--ink-soft);
+  margin:4px 2px 2px;letter-spacing:.5px}
+.list-sep::before,.list-sep::after{content:'';flex:1;height:2px;border-radius:2px;background:rgba(70,60,50,.13)}
 .limit-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}.limit-chips button{border-radius:999px;border:3px solid var(--ink);background:var(--sand);
   padding:8px 14px;font-size:14px;font-weight:900;transition:all .15s}
 .limit-chips button.on{background:var(--sunny);box-shadow:0 3px 0 var(--sunny-d)}
@@ -962,6 +965,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   /* 列表页：三栏 / 多栏 */
   #wrap-story.is-list,#wrap-poem.is-list,#wrap-rhyme.is-list{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px 12px}
   #wrap-story.is-list > .sticker-head,#wrap-poem.is-list > .sticker-head,#wrap-rhyme.is-list > .sticker-head{grid-column:1 / -1}
+  #wrap-story.is-list > .list-sep,#wrap-poem.is-list > .list-sep,#wrap-rhyme.is-list > .list-sep{grid-column:1 / -1}
   #wrap-story.is-list > .today-box,#wrap-poem.is-list > .today-box,#wrap-rhyme.is-list > .today-box{grid-column:1 / -1;margin-bottom:2px}
   #wrap-story.is-list .today-strip,#wrap-poem.is-list .today-strip,#wrap-rhyme.is-list .today-strip{gap:8px;margin-bottom:8px}
   #wrap-story.is-list .today-chip,#wrap-poem.is-list .today-chip,#wrap-rhyme.is-list .today-chip{padding:6px 4px 5px;border-radius:16px}
