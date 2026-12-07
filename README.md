@@ -59,11 +59,13 @@
 
 ## 更新内容
 
-版本号只写一处：`js/core.js` 的 `APP_VER`（家长屏最底下会显示「奇趣乐园 v1.0.41 · 离线内容 …」，
-手机上装了哪个包一眼能认出来）。`android/app/build.gradle.kts` 构建时去读它，
-`versionName` 照抄，`versionCode` 按 `major*10000 + minor*100 + patch` 算（1.0.41 → 10041），
-所以不用两头改；minor 或 patch 写过 99 会撞号，构建脚本直接报错拦住。
-发新版：`APP_VER` 末位 +1、`sw.js` 的 `CACHE` +1，提交推送；手机上打开两次即更新到新版。
+版本号只写一处：`js/core.js`。`APP_VER` 是给人看的（家长屏最底下会显示「奇趣乐园 v0.1.42 · 离线内容 …」，
+手机上装了哪个包一眼能认出来），`android/app/build.gradle.kts` 构建时去读它照抄成 `versionName`；
+`APP_BUILD` 是只增不减的安装序号，照抄成 `versionCode`（现在是 `10402`，接在 1.0.41 的 `10401` 后面）。
+**两个都要改**：只改 `APP_VER` 不丢人，但 `APP_BUILD` 忘了 +1 会装不上；反过来 `APP_BUILD` 改了、
+`APP_VER` 没改，屏幕上就会写着旧版本。不能再用 `major*10000+minor*100+patch` 自动算：
+`0.1.42` 只有 `142`，比线上 `1.0.41` 的 `10401` 小，安卓会 `INSTALL_FAILED_VERSION_DOWNGRADE` 拒绝覆盖安装。
+发新版：`APP_VER` 按需 +1、`APP_BUILD` +1、`sw.js` 的 `CACHE` +1，提交推送；手机上打开两次即更新到新版。
 
 ## 一键体检（盖章）
 

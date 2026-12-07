@@ -7,27 +7,32 @@ android {
     namespace = "com.qiqu.kids"
     compileSdk = 34
 
-    // 版本号只有一个来源：js/core.js 里的 APP_VER（家长屏底部显示的就是它）。
-    // 三段各自占一段十进制位，省得改了一处忘了另一处，出现「屏幕上写的和装的包不一致」
-    val appVer = Regex("""APP_VER = '([\d.]+)'""")
-        .find(runCatching { rootProject.file("../js/core.js").readText() }.getOrNull() ?: "")
-        ?.groupValues?.get(1)
+    // 版本名和安装序号都只读 js/core.js，省得改了一处忘了另一处。
+    val coreJs = runCatching { rootProject.file("../js/core.js").readText() }.getOrNull() ?: ""
+    val appVer = Regex("""APP_VER = '([\d.]+)'""").find(coreJs)?.groupValues?.get(1)
     // 宁可不产出包，也别产出一个装不上的包：兜底成 1.0.0 会算出比线上更小的 versionCode，
     // 升级安装直接被 INSTALL_FAILED_VERSION_DOWNGRADE 拒掉，而 allowBackup=false 意味着
     // 唯一的出路是卸载重装 = 宝宝攒的星星和贴纸全没，构建日志却一片绿色
     if (appVer == null) throw IllegalStateException("读不到 js/core.js 里的 APP_VER，拒绝构建（别用兜底版本号，会装不上）")
-    // 只取末段当 versionCode 会在 1.0.99 → 1.1.0 时退回 0，安卓拒绝降级安装
     val verParts = appVer.split(".").map { it.toIntOrNull() ?: throw IllegalStateException("APP_VER 不是三段数字：$appVer") }
     if (verParts.size != 3) throw IllegalStateException("APP_VER 必须是三段数字：$appVer")
-    if (verParts[2] > 99) throw IllegalStateException("patch 段超过 99 会和下一个 minor 撞号：$appVer")
-    if (verParts[1] > 99) throw IllegalStateException("minor 段超过 99 会和下一个 major 撞号：$appVer")
+
+    // versionCode 只增不减，和版本名解耦：0.1.42 用 major*10000+... 只算出 142，
+    // 比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。APP_BUILD 每次发版 +1；
+    // 老分支没有这个字段时退回按三段数字算。
+    val appBuild = Regex("""APP_BUILD = (\d+)""").find(coreJs)?.groupValues?.get(1)?.toIntOrNull()
+    val fallbackCode = verParts.getOrElse(0) { 0 } * 10000 + verParts.getOrElse(1) { 0 } * 100 + verParts.getOrElse(2) { 0 }
+    if (appBuild == null) {
+        // 只取末段当 versionCode 会在 1.0.99 → 1.1.0 时退回 0，安卓拒绝降级安装
+        if (verParts[2] > 99) throw IllegalStateException("patch 段超过 99 会和下一个 minor 撞号：$appVer")
+        if (verParts[1] > 99) throw IllegalStateException("minor 段超过 99 会和下一个 major 撞号：$appVer")
+    }
 
     defaultConfig {
         applicationId = "com.qiqu.kids"
         minSdk = 26
         targetSdk = 34
-        versionCode = (verParts.getOrElse(0) { 0 } * 10000 + verParts.getOrElse(1) { 0 } * 100 + verParts.getOrElse(2) { 0 })
-            .coerceAtLeast(1)
+        versionCode = (appBuild ?: fallbackCode).coerceAtLeast(1)
         versionName = appVer
     }
 

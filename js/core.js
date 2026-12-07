@@ -7,8 +7,11 @@ const app = $('#app');
 const PALETTE = ['#FF6B6B','#FF9F1C','#FFC53D','#6BCB3D','#4CC9F0','#4361EE','#9B5DE5','#FF70A6'];
 const REDUCED = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 const INK = '#4A3B32';
-// 装了哪个包一眼要能认出来：这里改了，sw.js 的 CACHE 也要跟着加一号（android 的 gradle 会自动读这里）
-const APP_VER = '1.0.41';
+// 装了哪个包一眼要能认出来：家长屏底部显示 APP_VER；改了这里，sw.js 的 CACHE 也要跟着加一号
+// （android 的 gradle 会自动读这里）。APP_BUILD 是安装序号，只增不减，和 APP_VER 解耦：
+// 0.1.42 按老的 major*10000+... 只算出 142，比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。
+const APP_VER = '0.1.42';
+const APP_BUILD = 10402;
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
