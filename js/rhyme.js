@@ -463,9 +463,10 @@ function renderRhymeList(){
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('rhyme'); return; }
     const b = e.target.closest('[data-rhyme]');
-    if(b){ AudioFX.click(); openRhyme(b.dataset.rhyme); }
+    if(b){ AudioFX.click(); saveListScroll('rhyme'); openRhyme(b.dataset.rhyme); }
   };
   speak(nm('{n}，点一首歌。'));
+  restoreListScroll('rhyme');
 }
 function openRhyme(id){ Rhyme.id=id; Rhyme.playing=false; Rhyme.mode=''; $('#wrap-rhyme').classList.remove('is-list','is-quiz'); renderRhyme(); }
 function highlightRhyme(i){

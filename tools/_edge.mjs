@@ -748,6 +748,92 @@ const scen = {
   done(out);
   </script>`,
 
+  // 念诗途中点某一句重听：点句是新起点，旧那条朗读链必须当场断掉。
+  // 不断的话，旧链的接力定时器到点会把刚点的这一句掐掉，再按旧进度往下念
+  'poem-line-tap': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    S.sound=true;
+    var played=[];
+    voiceEl={duration:0,onloadedmetadata:null,onended:null,onerror:null,_src:'',
+      pause:function(){},
+      play:function(){ played.push(String(this._src).replace('audio/','').replace('.mp3','')); return null; }};
+    Object.defineProperty(voiceEl,'src',{get:function(){return this._src;},set:function(v){this._src=v;}});
+    go('poem'); openPoem('moon');
+    out.push('自动念 播放中='+Poem.playing+' 进度='+Poem.at+' 已播='+played.join(','));
+    var t=0, iv=setInterval(function(){
+      t+=100;
+      if(t===1000){
+        document.querySelectorAll('#wrap-poem .poem-line')[2].click();
+        out.push('点第三句后 播放中='+Poem.playing+' 进度='+Poem.at+
+          ' 按钮='+document.querySelector('#wrap-poem [data-action="p-read"]').textContent.trim()+
+          ' 已播='+played.join(',')+
+          ' 高亮='+[].slice.call(document.querySelectorAll('#wrap-poem .poem-line')).findIndex(function(e){return e.classList.contains('on');}));
+      }
+      if(t>=5000){
+        clearInterval(iv);
+        out.push('5秒后 播放中='+Poem.playing+' 进度='+Poem.at+
+          ' 按钮='+document.querySelector('#wrap-poem [data-action="p-read"]').textContent.trim()+
+          ' 已播='+played.join(','));
+        document.querySelector('#wrap-poem [data-action="p-read"]').click();
+        out.push('按大按钮后 播放中='+Poem.playing+' 进度='+Poem.at);
+        setTimeout(function(){
+          out.push('又2秒 进度='+Poem.at+' 已播='+played.join(','));
+          done(out);
+        },2000);
+      }
+    },100);
+  },300);
+  </script>`,
+
+  // 列表滚到一半点进详情，返回要接上原位；回首页再进来要从头；换筛选要回顶部
+  // 真正滚动的是 .screen 本身（列表和详情共用同一个 section），不是 #wrap-*
+  'scroll-carry': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    function scr(k){ return document.querySelector('.screen[data-screen="'+k+'"]'); }
+    go('story'); renderStoryList();
+    var s=scr('story');
+    s.scrollTop=1600; void s.scrollHeight;
+    var at0=s.scrollTop;
+    document.querySelectorAll('#wrap-story [data-story]')[5].click();
+    out.push('故事 进详情前='+at0+' 进详情后='+s.scrollTop+' 列表='+document.querySelector('#wrap-story').classList.contains('is-list'));
+    document.querySelector('#backBtn').click();
+    out.push('故事 返回后='+s.scrollTop+'（期望≈'+at0+'）');
+    go('home'); renderHome(); go('story'); renderStoryList();
+    out.push('故事 回首页再进='+s.scrollTop+'（期望 0）');
+    go('poem'); renderPoemList();
+    var p=scr('poem');
+    p.scrollTop=2000; void p.scrollHeight;
+    var pb0=p.scrollTop;
+    document.querySelectorAll('#wrap-poem [data-kind]')[1].click();
+    out.push('诗词 滚到='+pb0+' 换筛选后='+p.scrollTop+'（期望 0）');
+    p.scrollTop=1500; void p.scrollHeight;
+    var pb1=p.scrollTop;
+    document.querySelectorAll('#wrap-poem [data-poem]')[3].click();
+    document.querySelector('#backBtn').click();
+    out.push('诗词 返回后='+p.scrollTop+'（期望≈'+pb1+'）');
+    done(out);
+  },300);
+  </script>`,
+
+  // 拼图互换两块时的彩花：必须在重画之前放，否则炸在一张已经摘下来的旧方块上（坐标全 0）
+  'puzzle-burst': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    var calls=[];
+    FX.burstAt=function(el,n){
+      var r=el?el.getBoundingClientRect():null;
+      calls.push({连在页面:!!(el&&el.isConnected), 宽:r?Math.round(r.width):-1, 左:r?Math.round(r.left):-1});
+    };
+    go('puzzle'); enterPuzzle();
+    var ps=document.querySelectorAll('#wrap-puzzle .puzzle-piece');
+    ps[0].click(); ps[1].click();
+    out.push('交换两块后 burstAt 调用='+JSON.stringify(calls));
+    done(out);
+  },300);
+  </script>`,
+
   // 今日完成清单里的 kind 来自导入码：constructor / __proto__ 这类键不能把家长中心弄白屏
   'items-proto': () => `<script>
   var out=[];

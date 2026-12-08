@@ -2,6 +2,21 @@
 /* ================= 通用 UI ================= */
 let current = 'start';
 let timers = [];
+// 列表页的滚动位置：点进详情后详情内容短，浏览器会把同一个 .screen 的 scrollTop 夹回 0，
+// 回来时就又站在 64 个故事的最上面。进详情前记一份，列表重画完接上；从首页重新进来不算
+const listRestore = {story:-1, poem:-1, rhyme:-1, hanzi:-1};
+function saveListScroll(kind){
+  const el = document.querySelector('.screen[data-screen="'+kind+'"]');
+  if(el && el.scrollTop>0) listRestore[kind] = el.scrollTop;
+}
+function restoreListScroll(kind){
+  const v = listRestore[kind];
+  listRestore[kind] = -1;
+  const el = document.querySelector('.screen[data-screen="'+kind+'"]');
+  if(!el) return;
+  void el.scrollHeight;   // 先让新列表排好版，否则 scrollTop 会被还没更新的高度夹回 0
+  el.scrollTop = v>0 ? v : 0;   // 没有可接的位置（从首页新进、换筛选）就从顶部开始
+}
 function later(fn,ms){ const t=setTimeout(fn,ms); timers.push(t); return t; }
 function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
 let toastTimer = 0;
@@ -44,6 +59,9 @@ function go(id){
   // renderStoryList/renderPoemList 第一句就是同屏 go()，只清定时器不清槽的话，
   // 残留的旧回调会在下一次休息解锁时替「另一本没读完的书」记账
   quizPending = null;
+  // 从首页重新点进故事屋/诗词堂，就是重新逛：不接上次半截的滚动位置，
+  // 否则孩子明明刚回到首页再进来，列表却还停在上次走到的第 20 篇
+  if(id==='home'){ listRestore.story=listRestore.poem=listRestore.rhyme=listRestore.hanzi=-1; }
   // 换页就是换话题：上一屏没念完的话、正在唱的歌、跟唱的伴奏都当场停掉，
   // 否则回到首页还能听见刚才那道题在讲，孩子以为程序卡住了
   if(current!==id){

@@ -58,6 +58,7 @@ function ageNote(n){
     : '4-5 岁 · 一共 '+n+' 个，标了「进阶」的更难一点';
 }
 function openRandom(kind){
+  saveListScroll(kind);   // 随机打开一篇也是从这里离开列表，回来时接上原来的位置
   if(kind==='story'){ const x = randOf(ageList(STORIES,'story'), Story.id); openStory(x.id); }
   if(kind==='poem'){ const x = randOf(poemPool(), Poem.id); openPoem(x.id); }
   if(kind==='rhyme'){ const x = randOf(ageList(RHYMES,'rhyme'), Rhyme.id); openRhyme(x.id); }
@@ -1027,9 +1028,10 @@ function renderStoryList(){
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('story'); return; }
     const b = e.target.closest('[data-story]');
-    if(b){ AudioFX.click(); openStory(b.dataset.story); }
+    if(b){ AudioFX.click(); saveListScroll('story'); openStory(b.dataset.story); }
   };
   speak(nm('{n}，点一个故事。'));
+  restoreListScroll('story');
 }
 function openStory(id, page){
   const st = STORIES.find(x=>x.id===id);

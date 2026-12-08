@@ -79,9 +79,10 @@ function renderHanziList(){
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('hanzi'); return; }
     const b = e.target.closest('[data-hanzi]');
-    if(b){ AudioFX.click(); openHanzi(b.dataset.hanzi); }
+    if(b){ AudioFX.click(); saveListScroll('hanzi'); openHanzi(b.dataset.hanzi); }
   };
   speak(nm('{n}，点一个字。'));
+  restoreListScroll('hanzi');
 }
 function openHanzi(id){ Hanzi.id=id; Hanzi.playing=false; $('#wrap-hanzi').classList.remove('is-list','is-quiz'); renderHanzi(); }
 function hzStage(i){

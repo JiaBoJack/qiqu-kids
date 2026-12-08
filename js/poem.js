@@ -816,9 +816,10 @@ function renderPoemList(){
     const c = e.target.closest('[data-kind]');
     if(c){ Poem.filter=c.dataset.kind; AudioFX.click(); renderPoemList(); return; }
     const b = e.target.closest('[data-poem]');
-    if(b){ AudioFX.click(); openPoem(b.dataset.poem); }
+    if(b){ AudioFX.click(); saveListScroll('poem'); openPoem(b.dataset.poem); }
   };
   speak(nm('{n}，点一首诗。'));
+  restoreListScroll('poem');
 }
 function openPoem(id, at){
   const from = Number.isFinite(at) ? Math.max(0, Math.floor(at)) : 0;
