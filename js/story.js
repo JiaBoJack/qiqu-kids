@@ -42,7 +42,7 @@ function showQuiz(wrap, quiz, cb){
 const HARD = {
   story:['bridge','brave','water','crow','horse','pigs','race','monkey','catfish','gudong','mousewed','p3','p4','p5','waitpot','nightlight','tapwater','path','medicine','seed','blockfight','maze','skills','pushcart'],
   poem:['luzhai','xiangsi','xunyin','jueju','waterfall','baidi','willow','shanxing','wanglun','youzi','leyoub','jingting','niaomin','fengqiao','tianmen','yinhu','huichong','xilin','yuanri','chile','jiangpan','huixiang','qingming','mujiang','dongting','zhulig','farming','ci_huanxisha','ci_linjiangxian','ci_shuidiao','ci_yongmei','ci_xingxiangzi','ci_qingpine2','ci_changxiangsi','ci_lanmei','jiangkou','shanseng','duojingmen','biedongda','liangzhou','mashi','qibu','chusai','shange','jinling','jiuri','ci_yujiaao','ci_manjianghong','ci_niannujiao','ci_yongyule','ci_moyuer','ci_zhuyingtai','ci_pozhen','ci_nanxizi','ci_suzhongqing','ci_nanggezi','ci_jianzi'],
-  rhyme:['tigers','ducks','hama','laju','dashu','mouse','carrot','lullaby','maibao'],
+  rhyme:['tigers','ducks','hama','laju','dashu','mouse','carrot','lullaby','maibao','molihua','chongerfei'],
   hanzi:['xing','he','zhu','shi','li','zhong','zhou','xin','mu2','er','shou','zu','yu2','yun','men','niao','yu','yang','niu','chong','ma','hu','xiang','lu','yan','gui','shu','quan','shi2','ge','ding','gong','yu3','bei','che','hong','lin','chi','zi']
 };
 function isHard(kind, id){ return HARD[kind].indexOf(id)>=0; }
