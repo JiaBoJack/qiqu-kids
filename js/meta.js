@@ -450,6 +450,7 @@ function applySaveData(data){
   checkAch(); saveNow();
   if(current === 'parent') renderParent();
 }
+let backupSeq = 0;
 function backupSay(msg, ok){
   const el = $('#backupMsg');
   if(!el) return;
@@ -474,13 +475,18 @@ async function backupExport(){
 }
 async function backupImport(){
   AudioFX.click();
+  // 解码是异步的：家长连点两下「导入」时，第一次的结果可能晚回来。
+  // 只认最后一次点击，旧的一次既不落存档也不改提示，否则坏码旁边会挂出「已恢复」
+  const seq = ++backupSeq;
   const inp = $('#backupIn');
   try{
     const data = await decodeSaveCode(inp ? inp.value : '');
+    if(seq !== backupSeq) return;
     applySaveData(data);
     backupSay('已恢复：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 成就 '+achCount()+' · 连续 '+streakDays()+' 天。', true);
     if(inp) inp.value = '';
   }catch(e){
+    if(seq !== backupSeq) return;
     backupSay('没有导入：'+((e && e.message) || e)+'。现有存档没动。', false);
   }
 }

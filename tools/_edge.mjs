@@ -867,6 +867,29 @@ const scen = {
   },300);
   </script>`,
 
+  // 连点两次「导入」：第一次的异步解码晚回来，不能把第二次的坏码提示盖掉，
+  // 更不能把旧数据落进存档（最后一次点击说了算）
+  'import-race': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    var orig = decodeSaveCode, n = 0;
+    decodeSaveCode = function(){
+      n++;
+      if(n===1) return new Promise(function(res){ setTimeout(function(){ res({stars:999}); }, 250); });
+      return Promise.reject(new Error('坏码'));
+    };
+    go('parent'); renderParent();
+    backupImport();   // 第一次：慢慢成功
+    backupImport();   // 第二次：立刻失败，这才是最后一次点击
+    setTimeout(function(){
+      decodeSaveCode = orig;
+      out.push('最后提示='+$('#backupMsg').textContent);
+      out.push('星星='+S.stars+'（旧导入不该落地）');
+      done(out);
+    },700);
+  },300);
+  </script>`,
+
   // 拼图互换两块时的彩花：必须在重画之前放，否则炸在一张已经摘下来的旧方块上（坐标全 0）
   'puzzle-burst': () => `<script>
   setTimeout(function(){
