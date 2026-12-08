@@ -949,7 +949,9 @@ $('#wrap-music').addEventListener('click', e=>{
     autoBtn.classList.add('on');
     $('#musicTxt').textContent = '听一遍，《'+Music.song.name+'》。亮哪个键，就弹哪个音。';
     speak('听一遍，《'+Music.song.name+'》。');
-    later(()=>autoStep(0), 900);
+    // 这颗 900ms 的启动定时器也得记进 autoTimer：孩子按了又关又开时，关的那一下
+    // 只清 autoTimer（当时是 0）清不到它，旧链和新链就会各弹一遍，成了差半拍的二重奏
+    autoTimer = later(()=>autoStep(0), 900);
     return;
   }
   const songBtn = e.target.closest('[data-action="song"]');

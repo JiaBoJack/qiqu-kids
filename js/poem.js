@@ -997,7 +997,14 @@ function renderPoem(){
     if(a.dataset.action==='p-list'){ stopPoem(); renderPoemList(); }
     if(a.dataset.action==='p-repeat'){
       if(!S.repeatOn) return;          // 家长中心没勾就不开，按钮本来也不画
-      if(Poem.repeat){ Poem.repeat=false; repeatStop(); toast('先听，不跟读'); }
+      if(Poem.repeat){
+        // 正在跟读时关掉：麦克风收掉以后朗读得接上。原来只 repeatStop，poemRead 那条链停在
+        // 半空——按钮还写着「暂停」，却再也不出声，孩子只能先按暂停再按继续
+        const listening = !!Poem.recAbort;
+        Poem.repeat=false; repeatStop();
+        toast('先听，不跟读');
+        if(listening && Poem.playing){ stopPoem(); poemRead(p, Poem.at); }
+      }
       else if(!micOk()){ toast('这台设备没有麦克风，先用听的'); }
       else { Poem.repeat=true; toast('每念完一句，就轮到你读'); }
       paintRepeatBtn();

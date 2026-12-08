@@ -652,6 +652,66 @@ const scen = {
   },120);
   </script>`,
 
+  // 自动弹刚按下又关又开：第一颗 900ms 的启动定时器如果没记进 autoTimer，
+  // 两次链会各弹一遍（同一首曲子成了差半拍的二重奏），谁先弹完谁把另一条一起停掉
+  'auto-chain': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    S.sound=false;
+    var hits=0, real=AudioFX.piano;
+    AudioFX.piano=function(){ hits++; };
+    go('music'); renderMusic();
+    Music.song={name:'测试曲',seq:[0,1,2],beat:[1,1,1]};
+    var btn=document.querySelector('#wrap-music [data-action="auto"]');
+    btn.click();                                      // 开
+    setTimeout(function(){ btn.click(); },100);       // 900ms 内关
+    setTimeout(function(){ btn.click(); },200);       // 再开
+    setTimeout(function(){ hits=0; },700);            // 从 0.7s 起数琴音：只有一条链应是 3 个
+    setTimeout(function(){
+      out.push('琴音次数='+hits+'（只有一条链应为 3） autoOn='+autoOn);
+      out.push('3.5 秒后 musicTxt='+document.getElementById('musicTxt').textContent);
+      AudioFX.piano=real;
+      done(out);
+    },3500);
+  },300);
+  </script>`,
+
+  // 跟读录到一半把「跟我读」关掉：麦克风要收，朗读也得接上
+  // 原来只 repeatStop 断掉麦克风，poemRead 那条链就停在半空：按钮还是「暂停」，却再没声音
+  'repeat-off': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    S.sound=false; S.repeatOn=true;
+    var AMP=[0];
+    window.AudioContext=function(){ return {
+      close:function(){},
+      createMediaStreamSource:function(){ return {connect:function(){}}; },
+      createAnalyser:function(){ return {fftSize:1024,getFloatTimeDomainData:function(b){ for(var i=0;i<b.length;i++) b[i]=AMP[0]; }}; }
+    }; };
+    navigator.mediaDevices.getUserMedia=function(){ return Promise.resolve({getTracks:function(){return [{stop:function(){}}];}}); };
+    go('poem'); openPoem('moon');
+    var rep=document.querySelector('#wrap-poem [data-action="p-repeat"]');
+    out.push('有跟读按钮='+!!rep);
+    rep.click();
+    var waited=0, iv=setInterval(function(){
+      waited+=100;
+      if(Poem.recAbort){
+        clearInterval(iv);
+        var at0=Poem.at;
+        rep.click();                                  // 正在录的时候关掉
+        out.push('关掉后 playing='+Poem.playing+' 在录='+!!Poem.recAbort+
+          ' 按钮='+document.querySelector('#wrap-poem [data-action="p-read"]').textContent.trim()+' 进度='+at0);
+        setTimeout(function(){
+          out.push('4 秒后 playing='+Poem.playing+' 进度='+Poem.at+'（关前 '+at0+'）完成='+Poem.done);
+          done(out);
+        },4000);
+      }else if(waited>9000){
+        clearInterval(iv); out.push('9 秒内没进入跟读 at='+Poem.at); done(out);
+      }
+    },100);
+  },300);
+  </script>`,
+
   // 音乐/儿歌完成一次要记进掌握度：它们没有对错题，不补这一笔家长屏永远是 60%
   'skills': () => `<script>
   var out=[];
