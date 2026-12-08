@@ -42,8 +42,8 @@ const RHYMES = [
    lines:[
      {text:'找呀找呀找朋友', notes:[[N.G,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.G,1]]},
      {text:'找到一个好朋友', notes:[[N.G,.5],[N.C5,.5],[N.B,.5],[N.A,.5],[N.G,.5],[N.G,.5],[N.E,1]]},
-     {text:'敬个礼呀握握手', notes:[[N.G,.5],[N.G,.5],[N.E,.5],[N.E,.5],[N.G,.5],[N.G,.5],[N.E,1]]},
-     {text:'你是我的好朋友', notes:[[N.D,.5],[N.F,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.D,.5],[N.C,1]]}
+     {text:'敬个礼呀握握手', notes:[[N.G,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.G,.5],[N.E,1]]},
+     {text:'你是我的好朋友', notes:[[N.D,.5],[N.F,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.E,.5],[N.C,1]]}
    ]},
   {id:'ducks', title:'数鸭子', cover:'duck',
    scene:sceneSVG('water',[{k:'bridge',x:30,y:52,w:104},{k:'duck',x:150,y:88,w:60},{k:'duck',x:224,y:96,w:52}]),
@@ -323,14 +323,13 @@ const RHYMES = [
   {id:'xiaotuzi', title:'小兔子乖乖', cover:'rabbit',
    scene:sceneSVG('day',[{k:'rabbit',x:40,y:42,w:80},{k:'door',x:150,y:42,w:80},{k:'wolf',x:210,y:42,w:80}]),
    lines:[
-     {text:'小兔子乖乖', notes:[[N.C,1],[N.D,1],[N.E,1],[N.G,1],[N.E,2]]},
-     {text:'把门儿开开', notes:[[N.D,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
-     {text:'快点儿开开', notes:[[N.C,1],[N.D,1],[N.E,1],[N.G,1],[N.E,2]]},
-     {text:'我要进来', notes:[[N.D,1],[N.C,1],[N.D,1],[N.E,2]]},
-     {text:'不开不开', notes:[[N.E,1],[N.G,1],[N.E,1],[N.D,1]]},
-     {text:'我不开', notes:[[N.C,1],[N.D,1],[N.C,2]]},
-     {text:'妈妈没回来', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,2]]},
-     {text:'谁来也不开', notes:[[N.D,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
+     {text:'小兔子乖乖', notes:[[N.G,1],[N.C5,1],[N.A,1],[N.G,1],[N.G,2]]},
+     {text:'把门儿开开', notes:[[N.E,1],[N.G,1],[N.A,1],[N.C5,1],[N.G,1],[N.G,2]]},
+     {text:'快点儿开开', notes:[[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.D,2]]},
+     {text:'我要进来', notes:[[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.C,2]]},
+     {text:'不开不开我不开', notes:[[N.A,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.A,1],[N.G,2]]},
+     {text:'妈妈没回来', notes:[[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
+     {text:'谁来也不开', notes:[[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.C,2]]}
    ]},
   {id:'diushoujuan', title:'丢手绢', cover:'hand',
    scene:sceneSVG('day',[{k:'person',x:24,y:42,w:76},{k:'person',x:132,y:42,w:76},{k:'person',x:220,y:42,w:76}]),
@@ -410,8 +409,8 @@ const RHYMES = [
    beat:.55,
    lines:[
      {text:'如果感到幸福你就拍拍手', notes:[[N.C5,.5],[N.C5,.5],[N.F,.5],[N.F,.5],[N.F,.5],[N.F,.5],[N.F,.5],[N.F,.5],[N.E,.5],[N.F,.5],[N.G,1.5]]},
-     {text:'如果感到幸福你就拍拍手', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.F,.5],[N.G,.5],[N.A,1.5]]},
-     {text:'如果感到幸福就快快拍拍手呀', notes:[[N.C5,.5],[N.C5,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.Bb,.5],[N.A,.5],[N.G,.5],[N.F,1.5]]},
+     {text:'如果感到幸福你就拍拍手', notes:[[N.C5,.5],[N.C5,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.F,.5],[N.G,.5],[N.A,1.5]]},
+     {text:'如果感到幸福就快快拍拍手呀', notes:[[N.A,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.Bb,.5],[N.A,.5],[N.G,.5],[N.F,1.5]]},
      {text:'看那大家都一起拍拍手', notes:[[N.E,.5],[N.F,.5],[N.G,.5],[N.G,.5],[N.F,.5],[N.E,.5],[N.C5,.5],[N.D5,.5],[N.E,.5],[N.F,1.5]]}
    ]},
   {id:'nongchang', title:'王老先生有块地', cover:'farmer',
@@ -455,11 +454,16 @@ const RHYMES = [
    scene:sceneSVG('night',[{k:'firefly',x:50,y:30,w:50},{k:'firefly',x:130,y:52,w:42},{k:'firefly',x:210,y:26,w:46},{k:'moon',x:240,y:60,w:46}]),
    beat:.6,
    lines:[
-     {text:'黑黑的天空低垂', notes:[[N.E,1],[N.E,1],[N.E,1],[N.F,1],[N.G,1],[N.E,1],[N.D,2]]},
-     {text:'亮亮的繁星相随', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,1],[N.B3,2]]},
-     {text:'虫儿飞', notes:[[N.A3,1],[N.E,1],[N.D,2]]},
-     {text:'虫儿飞', notes:[[N.A3,1],[N.E,1],[N.D,2]]},
-     {text:'你在思念谁', notes:[[N.A3,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
+     {text:'黑黑的天空低垂', notes:[[N.E,1],[N.E,1],[N.E,1],[N.F,1],[N.G,1],[N.E,2],[N.D,2]]},
+     {text:'亮亮的繁星相随', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,2],[N.B,2]]},
+     {text:'虫儿飞', notes:[[N.A,1],[N.E,1],[N.D,2]]},
+     {text:'虫儿飞', notes:[[N.A,1],[N.E,1],[N.D,2]]},
+     {text:'你在思念谁', notes:[[N.A,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
+     {text:'天上的星星流泪', notes:[[N.E,1],[N.E,1],[N.E,1],[N.F,1],[N.G,1],[N.E,2],[N.D,2]]},
+     {text:'地上的玫瑰枯萎', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,2],[N.B,2]]},
+     {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
+     {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
+     {text:'只要有你陪', notes:[[N.A,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
    ]}
 ];
 const Rhyme = {id:null, playing:false, mode:''};
