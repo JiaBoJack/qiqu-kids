@@ -125,8 +125,33 @@ setInterval(()=>{
   if(limit>0 && S.today.seconds>=limit) showRest();
 }, 1000);
 window.addEventListener('pagehide', saveNow);
-// 切到后台、锁屏、下拉通知栏：声音不能还在念，壳子里 onPause 冻住 JS 之前就没人收声了
-document.addEventListener('visibilitychange', ()=>{ if(document.hidden){ hush(); saveNow(); } });
+// 切到后台、锁屏、下拉通知栏：声音不能还在念，壳子里 onPause 冻住 JS 之前就没人收声了。
+// 光收声还不够：故事/诗词的接力、儿歌跟唱、汉字的演变都是定时器链，系统会把它们冻住再一起
+// 放回来，回到屏幕时就会「没声地」往前跳一段。这里先断链、把按钮落回「继续」，回前台由孩子
+// 自己按，不能默默往下念。答题屏（is-quiz）不动：答对后的完成回调还得靠它把星星补上。
+function pauseForBackground(){
+  try{
+    if(current==='story'){ Story.seq++; Story.playing=false; paintStoryBtn(); }
+    else if(current==='poem'){ Poem.seq++; Poem.playing=false; repeatStop(); paintPoemBtn(); }
+    else if(current==='rhyme'){ stopRhyme(); }
+    else if(current==='music'){ stopAuto(); }
+    else if(current==='hanzi' && !$('#wrap-hanzi').classList.contains('is-quiz')){
+      clearTimers(); Hanzi.playing=false;
+      // 变一变正好演到「古字飘过去」那一半：负责把 morph-a 摘掉的定时器被清了，
+      // 回到前台会停在古文字盖住今字的半截画面。这里顺手收干净
+      document.querySelectorAll('#wrap-hanzi .hz-stage.morph-a').forEach(el=>el.classList.remove('morph-a'));
+    }
+    // 拖到一半被系统切走时不一定派 pointercancel：ghost 和 taken 会留在原处，
+    // 回来点食物全被 feedDrag 挡住。和休息屏一样当场收掉
+    feedDrag = null;
+    document.querySelectorAll('.feed-ghost').forEach(n=>n.remove());
+    document.querySelectorAll('#wrap-feed .feed-food.taken').forEach(n=>n.classList.remove('taken'));
+    const hotDrop = $('#feedDrop'); if(hotDrop) hotDrop.classList.remove('hot');
+  }catch(e){}
+  hush(); saveNow();
+}
+window.__qPause = pauseForBackground;   // 安卓壳 onPause 时直接调这个（老壳没有就退回 hush+saveNow）
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) pauseForBackground(); });
 
 /* ================= 启动 ================= */
 applyTheme();

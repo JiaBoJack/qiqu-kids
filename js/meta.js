@@ -113,6 +113,9 @@ let celebrateGame = null;
 // 听读内容按 id:item 判重，小游戏按「当天已玩过一局」判重
 function completeGame(id, item){
   celebrateGame = id;
+  // 音乐和儿歌没有对错题，平时走不到 recordSkill：原先家长中心的掌握度永远停在 60%，
+  // 练了十遍也还是「练习中」。完成一局本身就是一次成功，记进去
+  if(id==='music'||id==='rhyme') recordSkill(id, true);
   const key = item ? id+':'+item : '';
   const repeat = !!key ? S.today.items.includes(key) : S.today.per[id].done > 0;
   if(key && !repeat) S.today.items.push(key);
@@ -224,8 +227,21 @@ function showRest(){
   clearTimers();
   Poem.seq++; Poem.playing=false; Story.seq++; Story.playing=false;
   Hanzi.playing = false;   // 「变一变」那条 7.6s 的定时器也掐了，不清掉这个标记按钮就再也按不动
+  // 化字渐变的 morph-a 是挂在元素上的，定时器一掐就没人把它摘掉：解锁回来第三格
+  // 会永远停在古文字、汉字不显影。切后台那条路已经这么收了，到点休息也得收
+  document.querySelectorAll('#wrap-hanzi .hz-stage.morph-a').forEach(el=>el.classList.remove('morph-a'));
   if(current==='music') stopAuto();   // 自动弹那串定时器同理，顺手把按钮退回「自动弹」
   if(current==='rhyme') stopRhyme(); else { Rhyme.playing = false; Rhyme.mode = ''; }
+  // 跟读的麦克风不归 later 管，clearTimers 掐不到：不在这里收，休息屏期间还在录，
+  // 解锁后旧采样窗口还会把新一次的录音当场关掉，孩子怎么读都没星
+  repeatStop();
+  // 拖拽的 ghost 挂在 body 上、形状飞回家的 clone 和奖励星星挂在 app 上，
+  // 都不随各屏重建消失，z-index 还高过休息屏。到点那一刻正好在拖食物或看星星飞，
+  // 光掐定时器会把它留在夜空中
+  feedDrag = null;
+  document.querySelectorAll('.feed-ghost,.fly-clone,.fly-star').forEach(n=>n.remove());
+  document.querySelectorAll('#wrap-feed .feed-food.taken').forEach(n=>n.classList.remove('taken'));
+  const hotDrop = $('#feedDrop'); if(hotDrop) hotDrop.classList.remove('hot');
   hush();
   paintPoemBtn(); paintStoryBtn();
   $('#rest').classList.add('show');
@@ -269,7 +285,10 @@ function resumeAfterRest(){
       if(a.k===b.k){ a.done=b.done=true; Memory.matched++; recordSkill('memory',true); award(1,null); }
       a.up=b.up=false; Memory.open=[];
     }
-    Memory.lock=false;
+    // 休息把「先看一眼」的倒计时掐了：回来时若还在看牌阶段，牌得先全翻起来，
+    // 锁也得留着——不然孩子能趁倒计时把牌一张张点开，等于提前偷看
+    if(Memory.peeking) Memory.cards.forEach(c=>c.up=true);
+    Memory.lock = !!Memory.peeking;
     renderMemory();   // 顺手把「先看一眼」的倒计时接上（peeking 时它自己会重跑）
     if(Memory.matched>=Memory.pairs) later(()=>completeGame('memory'), 700);
     save();
@@ -472,11 +491,14 @@ function renderParent(){
     ? '<div class="chart-empty">今天还没有游戏记录，先去玩一局吧！</div>'
     : chart.map(x=>'<div class="chart-row" data-chart="'+x.id+'"><span class="cl">'+x.name+'</span><span class="track"><span class="bar" style="--c:'+x.c+';width:'+Math.max(x.sec>0?6:0, x.sec/maxSec*100)+'%"></span></span><span class="cv">'+fmtTime(x.sec)+'</span></div>').join('');
   // 今日完成清单：只认四类听读内容，游戏记录在下面的时长条里
+  const itemPools = {story:STORIES, poem:POEMS, rhyme:RHYMES, hanzi:HANZI};
   const doneToday = S.today.items.map(k=>{
     const cut = k.indexOf(':');
     if(cut < 1) return null;
     const kind = k.slice(0,cut), id = k.slice(cut+1);
-    const pool = {story:STORIES, poem:POEMS, rhyme:RHYMES, hanzi:HANZI}[kind];
+    // 导入码里的 items 是自由字符串：kind 写成 constructor / __proto__ 时，
+    // 用对象字面量取池子会拿到 Object 的原型函数，再 .find 就是白屏（2026-12-08）
+    const pool = Object.prototype.hasOwnProperty.call(itemPools, kind) ? itemPools[kind] : null;
     const x = pool && pool.find(y=>y.id===id);
     return x ? ({label:{story:'故事',poem:'诗词',rhyme:'儿歌',hanzi:'汉字'}[kind], title:x.title||x.char}) : null;
   }).filter(Boolean);

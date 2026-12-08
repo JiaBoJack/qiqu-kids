@@ -113,7 +113,9 @@ function normalize(){
       t.picks[k] = Array.from(new Set(arr)).slice(0, 3);
     });
     if(typeof t.rec!=='string') t.rec = '';
-    if(!t.per || typeof t.per!=='object') t.per = {};
+    // 数组的 typeof 也是 object：坏码把 per 写成 [] 时，今天补出来的分项会挂在数组的字符串键上，
+    // JSON.stringify 一写就丢光，重开全部归零。和 picks 一样按「必须是普通对象」收
+    if(!t.per || typeof t.per!=='object' || Array.isArray(t.per)) t.per = {};
     GAME_IDS.forEach(id => {
       const p = t.per[id];
       t.per[id] = (!p || typeof p!=='object') ? {sec:0,correct:0,done:0}
@@ -122,16 +124,18 @@ function normalize(){
     // 跨天了：先把昨天归档，再拿新的一天继续
     if(t.date !== todayStr()) archiveDay();
   }
-  if(!S.learned || typeof S.learned!=='object') S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};
+  // learned/skill/ach 都按对象读写；写成 [] 时属性挂在数组上，JSON.stringify 只序列化数字下标，
+  // 下一次启动这些进度会整块消失。同一类坑在 today.per / today.picks 上已经各修过一次
+  if(!S.learned || typeof S.learned!=='object' || Array.isArray(S.learned)) S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};
   ['story','poem','rhyme','hanzi'].forEach(k=>{ if(!Array.isArray(S.learned[k])) S.learned[k]=[]; S.learned[k]=S.learned[k].filter(x=>typeof x==='string'); });
-  if(!S.skill || typeof S.skill!=='object') S.skill = {};
+  if(!S.skill || typeof S.skill!=='object' || Array.isArray(S.skill)) S.skill = {};
   // skillOf 的值直接参与首页推荐权重求和与比较，一个字符串或 NaN 会让 dailyPick
   // 的候选池算成空数组，renderHome 当场抛错 → 开机只剩半张首页，且每次重开都白
   Object.keys(S.skill).forEach(k=>{
     const v = S.skill[k];
     if(typeof v!=='number' || !isFinite(v) || v<0 || v>1) delete S.skill[k];
   });
-  if(!S.ach || typeof S.ach!=='object') S.ach = {};
+  if(!S.ach || typeof S.ach!=='object' || Array.isArray(S.ach)) S.ach = {};
   // 接着听：只存故事/诗词的位置；内容删了或坐标坏了就当没有，首页不显示那颗按钮
   const r = S.resume;
   if(!r || typeof r!=='object' || (r.kind!=='story' && r.kind!=='poem') || typeof r.id!=='string' ||
@@ -140,7 +144,9 @@ function normalize(){
   if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
   else S.name = S.name.trim().slice(0, 6);   // 输入框限 6 个字；导入的码不该能塞进一段长文让语音念
   if(!Array.isArray(S.themes)) S.themes = ['cream'];
-  S.themes = S.themes.filter(id=>THEMES.some(x=>x.id===id));
+  // 导入码里同一个主题塞两遍，「拥有 2 个主题」徽章会被白点亮，小铺也会出现两张一样的卡
+  // （家长中心的拥有 x/4 还能超过 100%）。贴纸那边已经去了重，这里也按同一路口径收
+  S.themes = Array.from(new Set(S.themes.filter(id=>THEMES.some(x=>x.id===id))));
   if(!S.themes.includes('cream')) S.themes.unshift('cream');
   if(!S.themes.includes(S.theme)) S.theme = 'cream';
 }

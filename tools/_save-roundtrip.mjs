@@ -149,14 +149,16 @@ async function run(){
   // 6. QK0（没有 CompressionStream 时的退路）
   var savedCS = window.CompressionStream;
   window.CompressionStream = undefined;
-  S.stars = 314; S.stickers = ['only-one']; saveNow();
+  // 用真实存在的贴纸：导入会清掉不认识的 key（防止伪造「贴纸全收集」），
+  // 拿 only-one 这种假 key 测往返，测到的是清洗逻辑而不是导出/导入
+  S.stars = 314; S.stickers = [STICKERS[0].key]; saveNow();
   var code0 = await exportViaUI();
   window.CompressionStream = savedCS;
   ck('无压缩环境导出 QK0', /^QK0:[A-Za-z0-9_-]+\\.[0-9a-f]{8}$/.test(code0), '长度 ' + code0.length);
   clearAll();
   importViaUI(code0);
   await waitFor(function(){ return S.stars === 314; }, 10000, 'QK0 导入');
-  ck('QK0 能读回', S.stars === 314 && S.stickers.length === 1 && S.stickers[0] === 'only-one', '星星 ' + S.stars + ' · 贴纸 ' + S.stickers.join(','));
+  ck('QK0 能读回', S.stars === 314 && S.stickers.length === 1 && S.stickers[0] === STICKERS[0].key, '星星 ' + S.stars + ' · 贴纸 ' + S.stickers.join(','));
 
   // 7. 旧格式：纯 JSON、同名字段
   var legacy = {

@@ -29,8 +29,11 @@ async function ranged(hit, req){
   let start = m[1] ? parseInt(m[1], 10) : 0;
   let end = m[2] ? parseInt(m[2], 10) : total - 1;
   if(!m[1] && m[2]){ start = Math.max(0, total - parseInt(m[2], 10)); end = total - 1; }  // bytes=-N 取末尾 N 字节
-  if(start >= total){ return new Response(null, {status: 416, headers: {'Content-Range': 'bytes */' + total}}); }
+  if(start >= total) return new Response(null, {status: 416, headers: {'Content-Range': 'bytes */' + total}});
   end = Math.min(end, total - 1);
+  // bytes=100-50 这种倒着写/被改坏的 Range：按 RFC 该回 416。照原样 slice(100,51)
+  // 会得到空 body 却带着负数 Content-Length，部分播放器会当成文件坏了
+  if(end < start) return new Response(null, {status: 416, headers: {'Content-Range': 'bytes */' + total}});
   const headers = new Headers();
   headers.set('Content-Type', hit.headers.get('Content-Type') || 'audio/mpeg');
   headers.set('Accept-Ranges', 'bytes');
@@ -47,7 +50,9 @@ async function audioResponse(req){
   // 否则缓存里永远只有半条文件，离线时还是播不了
   const net = await fetch(new Request(req.url, {method: 'GET', credentials: 'same-origin'}));
   if(!net.ok || net.status !== 200) return net;
-  cache.put(req.url, net.clone());
+  // 缓存写失败（配额满、文件被系统清掉）不该冒成未处理的 rejection：
+  // 这一条音频照常播，下次再试缓存
+  cache.put(req.url, net.clone()).catch(()=>{});
   return ranged(net, req);
 }
 

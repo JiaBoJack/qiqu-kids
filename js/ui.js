@@ -99,7 +99,9 @@ function flyStar(fromEl, last){
   app.appendChild(el);
   const dx = (r2.left-a.left+r2.width/2) - (r1.left-a.left+r1.width/2);
   const dy = (r2.top-a.top+r2.height/2) - (r1.top-a.top+r1.height/2);
-  const land = ()=>{ el.remove(); AudioFX.star(); if(last) updateStars(true); };
+  // 换屏/到点休息会把飞在半路的星星直接摘掉；动画的 onfinish 和下面那根保险丝
+  // 不一定跟着取消，落地时得先看它还在不在——否则休息屏里还会突然「叮」一声
+  const land = ()=>{ if(!el.parentNode) return; el.remove(); AudioFX.star(); if(last) updateStars(true); };
   // 动画只是彩头：锁屏、切页、旧 WebView 都可能让它不结束，星星不能靠它入账
   if(!el.animate){ land(); return; }
   const an = el.animate([
@@ -114,5 +116,7 @@ function flyStar(fromEl, last){
 // 先记账再飞：家长中心「已经花掉的星星」= 累计-余额，漏记一次就对不上账
 function award(n, fromEl){
   S.stars += n; S.earned += n; updateStars(); save();
-  for(let i=0;i<n;i++) setTimeout(()=>flyStar(fromEl, i===n-1), i*140);
+  // 排队的星星也用 later：到点休息/换屏时 clearTimers 能一起收掉，不会在休息屏上
+  // 才把第 2、3 颗星放出来（星星数上面已经加过了，飞行动画只是彩头）
+  for(let i=0;i<n;i++) later(()=>flyStar(fromEl, i===n-1), i*140);
 }

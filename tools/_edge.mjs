@@ -446,6 +446,50 @@ const scen = {
   out.push('连续='+streakDays()+' 首页卡片='+document.querySelectorAll('#gameGrid [data-game]').length);
   try{ go('parent'); out.push('家长中心统计卡='+document.querySelectorAll('#wrap-parent .stat-card').length+' 有NaN='+/NaN/.test($('#wrap-parent').textContent)); }catch(e){ out.push('家长中心抛错:'+e.message); }
   done(out);
+  </script>`,
+
+  // 答对后气泡换成了"为什么对"，重听按钮要念气泡，不要还念题干
+  'replay-locked': () => `<script>
+  var out=[];
+  S.sound=false;
+  var said=[], real=speak;
+  speak=function(t){ said.push(String(t)); };
+  go('home'); enterGame('math');
+  var q=Round.data.speak;
+  document.querySelector('#wrap-math [data-correct="1"]').click();
+  var bubble=document.querySelector('#wrap-math .prompt-bubble').textContent.trim();
+  said=[];
+  document.querySelector('#wrap-math [data-action="replay"]').click();
+  var last=said[said.length-1]||'';
+  out.push('锁定时重听 念气泡='+(last===bubble)+' 不是题干='+(last!==q)+' 气泡='+bubble);
+  speak=real;
+  done(out);
+  </script>`,
+
+  // 音乐/儿歌完成一次要记进掌握度：它们没有对错题，不补这一笔家长屏永远是 60%
+  'skills': () => `<script>
+  var out=[];
+  S.sound=false; S.skill={};
+  completeGame('music');
+  out.push('音乐完成一次 skill='+S.skill.music+' 等级='+levelOf('music'));
+  completeGame('rhyme');
+  out.push('儿歌完成一次 skill='+S.skill.rhyme+' 等级='+levelOf('rhyme'));
+  completeGame('music'); completeGame('rhyme');
+  out.push('各两次 音乐='+S.skill.music+'/掌握='+(levelOf('music')===2)+' 儿歌='+S.skill.rhyme+'/掌握='+(levelOf('rhyme')===2));
+  done(out);
+  </script>`,
+
+  // 今日完成清单里的 kind 来自导入码：constructor / __proto__ 这类键不能把家长中心弄白屏
+  'items-proto': () => `<script>
+  var out=[];
+  S.today.items=['constructor:x','__proto__:y','toString:z','hasOwnProperty:q','story:'+STORIES[0].id];
+  try{
+    go('parent');
+    var txt=$('#wrap-parent').textContent;
+    out.push('家长中心渲染 卡片='+document.querySelectorAll('#wrap-parent .stat-card').length+
+      ' 有今日完成='+(txt.indexOf('今天完成')>=0)+' 只留真内容='+(txt.indexOf(STORIES[0].title)>=0));
+  }catch(e){ out.push('家长中心抛错:'+e.message); }
+  done(out);
   </script>`
 };
 
@@ -456,7 +500,9 @@ const BAD = [
   ['负数星星+空today', '{"stars":-8,"earned":"x","today":null,"learned":null,"themes":"cream","theme":"nope","history":"nope","skill":null,"ach":null,"name":"   ","limitMin":-5,"extraMin":null,"age":null,"sound":null,"stickers":null}'],
   ['history里有null', '{"history":[null,{"date":"2026-01-01"}],"today":{"date":"2020-01-01","seconds":3},"achievements":null}'],
   ['贴纸里有鬼', '{"stickers":[null,"nope","cat"],"stars":5,"today":{"date":"2020-01-01","seconds":9}}'],
-  ['日期里塞HTML', '{"history":[{"date":"2026-11-30<img src=x onerror=\\"window.__pwn=1\\">","sec":60}],"today":{"date":"2026-12-08","seconds":9},"name":"小柠檬"}']
+  ['日期里塞HTML', '{"history":[{"date":"2026-11-30<img src=x onerror=\\"window.__pwn=1\\">","sec":60}],"today":{"date":"2026-12-08","seconds":9},"name":"小柠檬"}'],
+  ['主题重复', '{"themes":["ocean","ocean","cream"],"theme":"ocean","stars":5,"today":{"date":"2020-01-01","seconds":9}}'],
+  ['进度写成数组', '{"learned":[],"skill":[],"ach":{},"today":{"date":"2026-12-08","seconds":0,"per":[],"picks":{}},"stars":5}']
 ];
 
 function run(body, extraHead, w = 900, h = 420){
@@ -498,7 +544,17 @@ if(!want || want === 'bad-save'){
           out.push('history='+JSON.stringify(S.history).slice(0,90)+' stickers='+JSON.stringify(S.stickers).slice(0,60));
           out.push('name='+JSON.stringify(nick()));
           try{ renderHome(); renderParent(); renderShop(); renderStickers(); out.push('渲染OK 卡片='+document.querySelectorAll('#gameGrid [data-game]').length+' 连续='+streakDays()); }catch(e){ out.push('渲染抛错: '+e.message); }
-          out.push('xss='+(!!window.__pwn)+' 坏日期已丢='+!S.history.some(function(h){return /</.test(h.date);}));
+          out.push('xss='+(!!window.__pwn)+' 坏日期已丢='+!S.history.some(function(h){return /</.test(h.date);})+' 主题已去重='+(new Set(S.themes).size===S.themes.length));
+          try{
+            recordSkill('animals', true);
+            if(!S.today.per || typeof S.today.per!=='object' || Array.isArray(S.today.per)) S.today.per = {};
+            S.today.per.animals = S.today.per.animals || {sec:0,n:0,ok:0};
+            S.today.per.animals.sec = 7;
+            saveNow();
+            var back = JSON.parse(localStorage.getItem('qiqu-v1') || '{}');
+            out.push('落盘后 数组型 learned='+Array.isArray(back.learned)+' skill='+Array.isArray(back.skill)+' ach='+Array.isArray(back.ach)+' per='+Array.isArray(back.today&&back.today.per));
+            out.push('落盘后 字符串键 skill.animals='+JSON.stringify(back.skill&&back.skill.animals)+' per.animals.sec='+JSON.stringify(back.today&&back.today.per&&back.today.per.animals&&back.today.per.animals.sec));
+          }catch(e){ out.push('落盘检查抛错: '+e.message); }
           done(out);
         },400);
       </script>`, '<script>try{localStorage.setItem("qiqu-v1",'+JSON.stringify(payload)+');}catch(e){window.__preErr=String(e);}</script>');

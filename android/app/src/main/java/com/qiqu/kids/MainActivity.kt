@@ -170,10 +170,11 @@ class MainActivity : Activity() {
         tts.cancel()
         // 网页里的存档是 200ms 防抖写的，onPause 会直接冻住 JS：先把这一笔冲下去再暂停，
         // 否则宝宝刚赚的星星和这几秒用时会在锁屏后丢掉。hush 是同一趟车：朗读和唱歌是
-        // <audio> 在放，原生 tts.cancel 管不到，不在这里停就会听见首页在背后念刚才那句
+        // <audio> 在放，原生 tts.cancel 管不到，不在这里停就会听见首页在背后念刚才那句。
+        // __qPause 还会把故事/诗词的接力链断掉，免得出后台再回来时定时器一起醒、没声地跳段
         jsFlushed = false
         try {
-            web.evaluateJavascript("if(window.hush)hush();if(window.saveNow)saveNow();") {
+            web.evaluateJavascript("if(window.__qPause)__qPause();else{if(window.hush)hush();if(window.saveNow)saveNow();}") {
                 if (paused && !jsFlushed) { jsFlushed = true; web.onPause() }
             }
         } catch (e: Exception) {

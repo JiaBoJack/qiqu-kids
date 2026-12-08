@@ -632,7 +632,17 @@ function bindGameWrap(id){
   const wrap = $('#wrap-'+id);
   wrap.addEventListener('click', e=>{
     const replay = e.target.closest('[data-action="replay"]');
-    if(replay){ AudioFX.click(); if(Round.data && Round.game===id) speak(Round.data.speak); return; }
+    if(replay){
+      AudioFX.click();
+      if(Round.data && Round.game===id){
+        // 答对后气泡已经被 teach() 换成"为什么对"，这时再听一遍应该念气泡上的话；
+        // 还念原来的题干就是嘴上说一套、耳朵听一套
+        const b = wrap.querySelector('.prompt-bubble');
+        const shown = Round.locked && b ? b.textContent.trim() : '';
+        speak(shown || Round.data.speak);
+      }
+      return;
+    }
     const btn = e.target.closest('[data-correct]');
     if(btn && Round.game===id) handleAnswer(btn);
   });
