@@ -632,6 +632,26 @@ const scen = {
   },300);
   </script>`,
 
+  // 清空存档要两次确认。第一次点完再改个设置会重画家长中心，按钮文字回到默认，
+  // 但「已武装」的标记若还留着，下一次点就会直接清空——等于没有二次确认
+  'wipe-confirm': () => `<script>
+  var out=[];
+  S.sound=false;
+  try{ localStorage.setItem('qiqu-v1','SENTINEL'); }catch(e){}
+  go('parent');
+  document.querySelector('#wipeBtn').click();
+  out.push('第一次点 文字='+document.querySelector('#wipeBtn').textContent+' 已武装='+wipeArmed);
+  document.querySelector('#wrap-parent [data-limit="30"]').click();   // 重画家长中心
+  var b2=document.querySelector('#wipeBtn');
+  out.push('改限额后 文字='+b2.textContent+' 已武装='+wipeArmed);
+  b2.click();   // 再点：应该重新要求确认，而不是直接清空
+  setTimeout(function(){
+    var b3=document.querySelector('#wipeBtn');
+    out.push('第二次点后 文字='+(b3?b3.textContent:'（页面已重载）')+' 存档还在='+(localStorage.getItem('qiqu-v1')==='SENTINEL'));
+    done(out);
+  },120);
+  </script>`,
+
   // 音乐/儿歌完成一次要记进掌握度：它们没有对错题，不补这一笔家长屏永远是 60%
   'skills': () => `<script>
   var out=[];

@@ -676,7 +676,9 @@ $('#wrap-parent').addEventListener('click', e=>{
   if(a==='backup-export'){ backupExport(); }
   if(a==='backup-import'){ backupImport(); }
   if(a==='wipe'){
-    if(!wipeArmed){ wipeArmed=true; act.textContent='再点一次确认清空'; setTimeout(()=>{wipeArmed=false; const b=$('#wipeBtn'); if(b)b.textContent='清空演示数据';},2500); }
+    // 不能只看 wipeArmed：第一次点完再改个限额，renderParent 会把按钮文字和页面一起重建，
+    // 而标记还留着，下一次点就跳过「再点一次确认」直接清空。按钮自己没写确认字样就重新武装
+    if(!wipeArmed || act.textContent.indexOf('确认')<0){ wipeArmed=true; act.textContent='再点一次确认清空'; setTimeout(()=>{wipeArmed=false; const b=$('#wipeBtn'); if(b)b.textContent='清空演示数据';},2500); }
     else{ saveBlocked=true; clearTimeout(saveTimer); saveTimer=0; try{localStorage.removeItem('qiqu-v1');}catch(err){} location.reload(); }
   }
 });
