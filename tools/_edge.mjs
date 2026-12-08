@@ -813,6 +813,38 @@ const scen = {
     document.querySelectorAll('#wrap-poem [data-poem]')[3].click();
     document.querySelector('#backBtn').click();
     out.push('诗词 返回后='+p.scrollTop+'（期望≈'+pb1+'）');
+    go('rhyme'); renderRhymeList();
+    var r=scr('rhyme');
+    r.scrollTop=900; void r.scrollHeight;
+    var rb=r.scrollTop;
+    document.querySelectorAll('#wrap-rhyme [data-rhyme]')[2].click();
+    document.querySelector('#backBtn').click();
+    out.push('儿歌 返回后='+r.scrollTop+'（期望≈'+rb+'）');
+    S.age='big'; go('hanzi'); renderHanziList();
+    var h=scr('hanzi');
+    h.scrollTop=600; void h.scrollHeight;
+    var hb=h.scrollTop;
+    document.querySelectorAll('#wrap-hanzi [data-hanzi]')[2].click();
+    document.querySelector('#backBtn').click();
+    out.push('汉字 返回后='+h.scrollTop+'（期望≈'+hb+'）');
+    done(out);
+  },300);
+  </script>`,
+
+  // 家长中心里改限额/方向会整页重建：家长正看到下半页，不该被弹回顶部
+  'parent-scroll': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    go('parent');
+    var sc=document.querySelector('.screen[data-screen="parent"]');
+    sc.scrollTop=600; void sc.scrollHeight;
+    var at=sc.scrollTop;
+    document.querySelector('#wrap-parent [data-limit]').click();
+    out.push('改限额 前='+at+' 后='+sc.scrollTop+' 限额='+S.limitMin);
+    sc.scrollTop=500; void sc.scrollHeight;
+    var at2=sc.scrollTop;
+    document.querySelector('#wrap-parent [data-orient]').click();
+    out.push('改方向 前='+at2+' 后='+sc.scrollTop+' 方向='+S.orient);
     done(out);
   },300);
   </script>`,
