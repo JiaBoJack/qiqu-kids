@@ -26,22 +26,24 @@ const RHYMES = [
    ]},
   {id:'carrot', title:'拔萝卜', cover:'carrot',
    scene:sceneSVG('field',[{k:'rabbit',x:36,y:54,w:76},{k:'carrot',x:128,y:58,w:64},{k:'bear',x:198,y:50,w:82}]),
+   beat:.6,
    lines:[
-     {text:'拔萝卜', notes:[[N.G,1],[N.G,1],[N.E,1],[N.G,1]]},
-     {text:'拔萝卜', notes:[[N.G,1],[N.G,1],[N.E,1],[N.G,1]]},
-     {text:'嘿呦嘿呦拔萝卜', notes:[[N.G,.5],[N.A,.5],[N.G,.5],[N.E,.5],[N.D,.5],[N.E,.5],[N.C,2]]},
-     {text:'嘿呦嘿呦拔不动', notes:[[N.G,.5],[N.A,.5],[N.G,.5],[N.E,.5],[N.D,.5],[N.E,.5],[N.C,2]]},
-     {text:'老婆婆', notes:[[N.G,1],[N.G,1],[N.E,1]]},
-     {text:'快快来', notes:[[N.D,1],[N.E,1],[N.G,2]]},
-     {text:'快来帮我们拔萝卜', notes:[[N.E,.5],[N.G,.5],[N.A,.5],[N.G,.5],[N.E,.5],[N.D,.5],[N.C,2]]}
+     {text:'拔萝卜', notes:[[N.G,1.5],[N.A,.5],[N.C,1],[N.E,1.5],[N.D,.5],[N.C,1]]},
+     {text:'拔萝卜', notes:[[N.G,1.5],[N.A,.5],[N.C,1],[N.E,1.5],[N.D,.5],[N.C,1]]},
+     {text:'嘿呦嘿呦拔萝卜', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.D,1],[N.E,1],[N.D,2]]},
+     {text:'嘿呦嘿呦拔不动', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.D,1],[N.E,1],[N.C,2]]},
+     {text:'老婆婆', notes:[[N.G,.5],[N.G,.5],[N.C,1]]},
+     {text:'快快来', notes:[[N.G,.5],[N.G,.5],[N.C,1]]},
+     {text:'快来帮我们拔萝卜', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.D,1],[N.E,1],[N.C,2]]}
    ]},
   {id:'friends', title:'找朋友', cover:'bear',
    scene:sceneSVG('day',[{k:'bear',x:44,y:54,w:82},{k:'duck',x:176,y:66,w:66},{k:'heart',x:126,y:14,w:44}]),
+   beat:.55,
    lines:[
-     {text:'找呀找呀找朋友', notes:[[N.G,1],[N.G,1],[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,2]]},
-     {text:'找到一个好朋友', notes:[[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.E,1],[N.E,1],[N.E,2]]},
-     {text:'敬个礼呀握握手', notes:[[N.G,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
-     {text:'你是我的好朋友', notes:[[N.D,1],[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.E,1],[N.C,2]]}
+     {text:'找呀找呀找朋友', notes:[[N.G,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.G,1]]},
+     {text:'找到一个好朋友', notes:[[N.G,.5],[N.C5,.5],[N.B,.5],[N.A,.5],[N.G,.5],[N.G,.5],[N.E,1]]},
+     {text:'敬个礼呀握握手', notes:[[N.G,.5],[N.G,.5],[N.E,.5],[N.E,.5],[N.G,.5],[N.G,.5],[N.E,1]]},
+     {text:'你是我的好朋友', notes:[[N.D,.5],[N.F,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.D,.5],[N.C,1]]}
    ]},
   {id:'ducks', title:'数鸭子', cover:'duck',
    scene:sceneSVG('water',[{k:'bridge',x:30,y:52,w:104},{k:'duck',x:150,y:88,w:60},{k:'duck',x:224,y:96,w:52}]),
