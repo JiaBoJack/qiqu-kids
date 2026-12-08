@@ -1,4 +1,4 @@
-const CACHE = 'qiqu-v50';
+const CACHE = 'qiqu-v51';
 const CORE = ['./', './index.html', './css/app.css',
   './js/core.js', './js/art.js', './js/sound.js', './js/ui.js', './js/home.js', './js/games.js',
   './js/story.js', './js/poem.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
