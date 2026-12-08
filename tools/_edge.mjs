@@ -1001,6 +1001,42 @@ const scen = {
   done(out);
   </script>`,
 
+  // 名字来自导入码（手写 JSON 也认）：带 emoji 时不能按 UTF-16 单元截。
+  // 半个代理对进首页会把渲染进程直接弄崩（headless 实测 SIGILL），也会念不出来
+  'name-emoji': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    function lone(s){
+      for(var j=0;j<s.length;j++){
+        var c=s.charCodeAt(j);
+        if(c>=0xD800&&c<=0xDBFF){
+          var n=s.charCodeAt(j+1);
+          if(n>=0xDC00&&n<=0xDFFF){ j++; continue; }   // 成对的是好 emoji，跳过整对
+          return true;
+        }
+        if(c>=0xDC00&&c<=0xDFFF) return true;
+      }
+      return false;
+    }
+    var clean = true;
+    ['小柠檬🍋🍋','🍋🍋🍋🍋','小柠檬\\ud83c','柠檬'].forEach(function(v){
+      S.name=v;
+      try{ normalize(); }catch(e){ out.push('normalize抛错 '+e.message); clean=false; return; }
+      if(lone(S.name) || Array.from(S.name).length>6) clean=false;
+      out.push('输入='+JSON.stringify(v)+' → '+JSON.stringify(S.name)+' 码点='+Array.from(S.name).length+' 断代理='+lone(S.name)+' nick='+JSON.stringify(nick()));
+    });
+    // 「五个汉字 + emoji」：第 6 个字正好是两单元 emoji，老代码会把它劈成半个
+    S.name='一二三四五🍋'; normalize();
+    out.push('边界=五个汉字+emoji → '+JSON.stringify(S.name)+' 码点='+Array.from(S.name).length+' 断代理='+lone(S.name));
+    clean = clean && !lone(S.name) && Array.from(S.name).length<=6 && S.name.indexOf('🍋')>=0;
+    out.push('名字全部合格='+clean);
+    var ok=true;
+    try{ renderHome(); renderParent(); renderStickers(); }catch(e){ ok=false; out.push('渲染抛错 '+e.message); }
+    out.push('三屏渲染='+ok+' 首页出现替换符='+(document.getElementById('app').textContent.indexOf(String.fromCharCode(0xFFFD))>=0));
+    done(out);
+  },400);
+  </script>`,
+
   // 18 个游戏的出题器：跑遍两档年龄 × 三档掌握度 × 每档 25 局，
   // 只查「一题里不可能出现的坏题」：正确答案不唯一/没有、选项数不对、重复 key、
   // 排序题已经排好、答案数和算式对不上、听指令的点名不在选项里

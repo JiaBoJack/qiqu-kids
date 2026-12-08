@@ -355,7 +355,7 @@ function fmtTime(sec){
 function applyName(){
   const el = $('#nameInput');
   if(!el) return S.name;
-  const v = el.value.replace(/[^一-龥A-Za-z0-9·]/g,'').slice(0,6);
+  const v = clipName(el.value.replace(/[^一-龥A-Za-z0-9·]/g,''));
   S.name = v || '柠檬';
   saveNow();
   return S.name;

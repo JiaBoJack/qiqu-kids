@@ -142,7 +142,7 @@ function normalize(){
      typeof r.at!=='number' || !isFinite(r.at) || r.at<0) S.resume = null;
   else S.resume = {kind:r.kind, id:r.id, at:Math.floor(r.at)};
   if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
-  else S.name = S.name.trim().slice(0, 6);   // 输入框限 6 个字；导入的码不该能塞进一段长文让语音念
+  else S.name = clipName(S.name.trim()) || '柠檬';   // 输入框限 6 个字；导入的码不该能塞进一段长文让语音念
   if(!Array.isArray(S.themes)) S.themes = ['cream'];
   // 导入码里同一个主题塞两遍，「拥有 2 个主题」徽章会被白点亮，小铺也会出现两张一样的卡
   // （家长中心的拥有 x/4 还能超过 100%）。贴纸那边已经去了重，这里也按同一路口径收
@@ -173,8 +173,21 @@ function save(){
   saveTimer = setTimeout(()=>{ saveTimer=0; writeSave(); }, 200);
 }
 function saveNow(){ clearTimeout(saveTimer); saveTimer=0; writeSave(); }
+// 名字按「字」截，不按 UTF-16 单元截：导入码（手写 JSON 也认）里带 emoji 时，
+// 直接 slice(0,6) 会把一对代理对从中间劈开，留下半个字符。首页渲染这种字符串会直接
+// 把渲染进程弄崩（headless 实测 SIGILL），语音也念不出来。半个代理对直接丢掉
+function clipName(s){
+  const out = [];
+  Array.from(String(s||'')).forEach(ch=>{
+    if(out.length >= 6) return;
+    const c = ch.codePointAt(0);
+    if(c>=0xD800 && c<=0xDFFF) return;   // 没配对的半边，留着只会让下游出怪字符
+    out.push(ch);
+  });
+  return out.join('');
+}
 // 孩子的名字：语音和文案里都会叫她名字，家长中心可改（默认「柠檬」）
-function nick(){ const n = (S.name||'柠檬').trim().slice(0,6); return n || '柠檬'; }
+function nick(){ const n = clipName((S.name||'柠檬').trim()); return n || '柠檬'; }
 function nm(t){ return String(t).replace(/\{n\}/g, nick()); }
 // 名字是家长手输的，进 HTML 前必须转义
 function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
