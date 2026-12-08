@@ -363,10 +363,10 @@ const RHYMES = [
      {text:'海鸥听了展翅飞', notes:[[N.A,.5],[N.E,.5],[N.E,.5],[N.E,.5],[N.E,.5],[N.G,.5],[N.E,1],[N.D,1]]},
      {text:'小螺号', notes:[[N.A3,.5],[N.D,.5],[N.D,.5]]},
      {text:'嘀嘀嘀吹', notes:[[N.A,.5],[N.D,.5],[N.D,.5],[N.D,1.5]]},
-     {text:'浪花听了笑微微', notes:[[N.A,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.C,1],[N.A3,1]]},
+     {text:'浪花听了笑微微', notes:[[N.A,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.C,.5],[N.A,1.5]]},
      {text:'小螺号', notes:[[N.A,.5],[N.E,.5],[N.E,.5]]},
      {text:'嘀嘀嘀吹', notes:[[N.A,.5],[N.E,.5],[N.E,.5],[N.E,1.5]]},
-     {text:'声声唤船归', notes:[[N.E,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.A,1],[N.G,.5],[N.A,.5],[N.G,.5],[N.E,1.5]]}
+     {text:'声声唤船归', notes:[[N.A,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.A,1],[N.G,.5],[N.A,.5],[N.G,.5],[N.E,1.5]]}
    ]},
   {id:'chuntianzaina', title:'春天在哪里', cover:'flower',
    scene:sceneSVG('day',[{k:'tree',x:40,y:42,w:80},{k:'flower',x:150,y:62,w:60},{k:'oriole',x:220,y:6,w:56}]),
