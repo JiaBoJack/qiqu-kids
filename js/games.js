@@ -1,6 +1,6 @@
 // 奇趣乐园 · games.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
 /* ================= 回合制游戏框架 ================= */
-const Round = { game:null, i:0, total:5, data:null, locked:false, attempts:0 };
+const Round = { game:null, i:0, total:5, data:null, locked:false, attempts:0, wrongSkill:false, wrongAt:0 };
 const ANIMALS = [
   {key:'cat', name:'小猫', sound:'cat', fact:'喵喵叫，最爱吃小鱼。'},
   {key:'dog', name:'小狗', sound:'dog', fact:'汪汪叫，骨头是它的最爱。'},
@@ -583,14 +583,14 @@ function enterGame(id){
   Round.game=id; Round.i=0;
   // 分一分只有三个筐，局数排太多就是同一筐反复，孩子会开始乱点
   Round.total = (id==='order'||id==='listen'||id==='sort') ? (lv===0?4:5) : (lv===0?5:(lv===2?7:6));
-  Round.locked=false; Round.attempts=0;
+  Round.locked=false; Round.attempts=0; Round.wrongSkill=false; Round.wrongAt=0;
   go(id);
   renderRound();
 }
 function renderRound(){
   const cfg = GAME_CFG[Round.game];
   Round.data = cfg.make();
-  Round.locked=false; Round.attempts=0;
+  Round.locked=false; Round.attempts=0; Round.wrongSkill=false; Round.wrongAt=0;
   const wrap = $('#wrap-'+Round.game);
   wrap.innerHTML = progressHTML()+promptHTML(Round.data.prompt)+'<div class="game-body">'+cfg.body(Round.data)+'</div>';
   speak(Round.data.speak);
@@ -614,13 +614,13 @@ function handleAnswer(btn){
     else{ AudioFX.success(); FX.burstAt(btn,26,1); const w = nm(pick(PRAISE)); speak(w); sayNext(nextRound, w, 950); }
     save();
   }else{
+    const talk = noteWrong(Round, Round.game);
     Round.attempts++;
-    recordSkill(Round.game, false); save();
     btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
     AudioFX.gentle();
     const cfg = GAME_CFG[Round.game];
-    if(cfg && cfg.onWrong) cfg.onWrong(btn, Round.data);
-    else speak(nm(pick(ENCOURAGE)));
+    if(cfg && cfg.onWrong){ if(talk) cfg.onWrong(btn, Round.data); }
+    else if(talk) speak(nm(pick(ENCOURAGE)));
     if(Round.attempts>=2){
       const wrap = $('#wrap-'+Round.game);
       const right = wrap.querySelector('[data-correct="1"]');
@@ -656,12 +656,12 @@ function orderTap(btn){
     if(r.step >= r.n){ finishCustom('order', btn, teach(r.descending?'排好啦，'+r.n+' 个从大到小。':'排好啦，'+r.n+' 个从小到大。')); }
     else speak(r.descending ? '选小一点的。' : '选大一点的。');
   }else{
+    const talk = noteWrong(Round, 'order');
     Round.attempts++;
-    recordSkill('order', false); save();
     btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
     AudioFX.gentle();
     // 已经点掉几个后说"先找最小的"会被当成"刚点的那个错了"，改成指方向
-    speak(rank > r.order[r.step] ? '要小一点的。' : '要大一点的。');
+    if(talk) speak(rank > r.order[r.step] ? '要小一点的。' : '要大一点的。');
     if(Round.attempts >= 2){
       $('#wrap-order').querySelectorAll('.order-item').forEach(b=>{
         if(!b.classList.contains('done') && +b.dataset.rank === r.order[r.step]) b.classList.add('hint');
@@ -680,11 +680,11 @@ function listenTap(btn){
     if(r.step >= r.steps){ finishCustom('listen', btn, teach('全对啦！先点'+r.labels[0]+'，再点'+r.labels[1]+(r.steps===3?'，最后点'+r.labels[2]:'')+'。')); }
     else speak('再点'+r.labels[r.step]+'。');
   }else{
+    const talk = noteWrong(Round, 'listen');
     Round.attempts++;
-    recordSkill('listen', false); save();
     btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
     AudioFX.gentle();
-    speak((r.step?'再点':'先点')+r.labels[r.step]+'。');
+    if(talk) speak((r.step?'再点':'先点')+r.labels[r.step]+'。');
     if(Round.attempts >= 2){
       const right = $('#wrap-listen').querySelector('[data-listen="'+r.seq[r.step]+'"]');
       if(right) right.classList.add('hint');
@@ -730,12 +730,12 @@ function sortTap(btn){
       speakCn(it.name+(r.cat.tail ? '，'+r.cat.tail : '，是'+r.cat.name)+'！还有 '+(r.belongN-r.step)+' 个。');
     }
   }else{
+    const talk = noteWrong(Round, 'sort');
     Round.attempts++;
-    recordSkill('sort', false); save();
     btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
     AudioFX.gentle();
     // 光说「不对」孩子不知道错在哪，得说清这东西真正的归属
-    speak(r.cat.neg ? it.name+r.cat.neg+'，筐里要放'+r.cat.name+'。'
+    if(talk) speak(r.cat.neg ? it.name+r.cat.neg+'，筐里要放'+r.cat.name+'。'
                     : it.name+'是'+it.cat+'，筐里要放'+r.cat.name+'。');
     if(Round.attempts >= 2){
       $('#wrap-sort').querySelectorAll('.sort-opt').forEach(b=>{
@@ -868,6 +868,13 @@ function pressKey(idx){
       updateSongUI();
       if(Music.step>=Music.song.seq.length){
         Music.songMode=false;
+        // 弹完要把「跟弹」那套 UI 收回去：原来只把 songMode 置 false，按钮还写着「退出」、
+        // 进度条还满格，孩子按下去是从第一个音重弹，不是退出
+        const sb = $('#songBtn');
+        if(sb){ sb.classList.remove('on'); sb.textContent='跟弹'; }
+        const prog = $('#songProg');
+        if(prog) prog.style.display='none';
+        updateSongUI();
         // 弹完不只鼓掌，把孩子刚完成的东西说清楚：曲名 + 一共多少个音
         const nm = Music.song.name, total = Music.song.seq.length;
         const done = '《'+nm+'》弹完啦，'+total+' 个音都对！';
@@ -1132,7 +1139,7 @@ const FEED_PAIRS = [
   {animal:'goose',  name:'大鹅', food:'corn',    sound:'goose',  eats:['corn','grass','carrot','pumpkin'], why:'扁扁的嘴正好夹住谷粒。'},
   {animal:'frog',   name:'青蛙', food:'worm',    sound:'frog',   eats:['worm'], why:'舌头一翻就把虫子粘住。'}
 ];
-const Feed = {round:0, total:4, pair:null, foods:[], locked:true, sel:null};
+const Feed = {round:0, total:4, pair:null, foods:[], locked:true, sel:null, wrongSkill:false, wrongAt:0};
 function enterFeed(){
   Feed.round = 0;
   Feed.total = S.age==='small' ? 4 : (levelOf('feed')===2 ? 6 : 5);
@@ -1150,6 +1157,7 @@ function feedRound(){
   // ghost 挂在 body 上，重建 #wrap-feed 清不掉它；先把引用用完就摘掉，别等 feedDrag 置空后再也找不到
   document.querySelectorAll('.feed-ghost').forEach(n=>n.remove());
   Feed.locked = false; Feed.sel = null; feedDrag = null;
+  Feed.wrongSkill = false; Feed.wrongAt = 0;
   $('#wrap-feed').innerHTML = pipsHTML(Feed.round, Feed.total)+
     promptHTML('喂一喂，'+pair.name+'吃什么？')+
     '<div class="game-body"><div class="feed-board">'+
@@ -1242,9 +1250,9 @@ function feedTry(key){
       else feedRound();
     }, Math.max(1400, wait+sayMs(say)));
   }else{
-    recordSkill('feed', false); save();
+    const talk = noteWrong(Feed, 'feed');
     AudioFX.gentle();
-    speak(FOODS[key].notFood ? '气球不能吃。' : Feed.pair.name+'不吃'+FOODS[key].name+'。');
+    if(talk) speak(FOODS[key].notFood ? '气球不能吃。' : Feed.pair.name+'不吃'+FOODS[key].name+'。');
     const btn = $('#wrap-feed').querySelector('.feed-food[data-food="'+key+'"]');
     if(btn){ btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong'); }
   }

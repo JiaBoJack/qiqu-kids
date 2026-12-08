@@ -18,7 +18,7 @@ const GROUPS = ["A", "B", "C", "D", "E"];
 const INFO_JSON = new Set(["主题表", "规模", "缺句例", "缺讲解例", "缺故事例", "孤儿例"]);
 // 内容规模下限（数字来自 node tools/_audio-check.mjs 的「规模」段）：
 // 删条目能让一堆检查同时变绿，所以条数缩水本身就是问题。往下调这些数＝改考卷，需用户同意。
-const FLOOR = { 诗: 103, 词: 28, 讲解: 103, 故事: 50, 儿歌: 30, "磁盘mp3": 1060 };
+const FLOOR = { 诗: 117, 词: 28, 讲解: 117, 故事: 64, 儿歌: 43, "磁盘mp3": 1300 };
 
 function num(t, re) {
   const m = t.match(re);

@@ -824,6 +824,9 @@ function openPoem(id, at){
   const from = Number.isFinite(at) ? Math.max(0, Math.floor(at)) : 0;
   if(from===0 && S.resume){ S.resume=null; save(); }   // 从开头听=新的一次，旧书签不再挂首页
   Poem.id=id; Poem.playing=false; Poem.done=false; Poem.seq++; Poem.at=from;
+  // 跟读开关不跨首保留：上一首开着「跟读中」，换一首后按钮写着「跟我读」，
+  // 念到每句却还会突然开麦——孩子不知道什么时候该读，家长也以为已经关了
+  Poem.repeat=false; repeatStop();
   $('#wrap-poem').classList.remove('is-list','is-quiz'); renderPoem();
 }
 // 停下正在念的诗：连系统语音一起停，不然它会把这一句念完
@@ -923,7 +926,7 @@ function micListen(want, done){
     Rec = {stream, ctx, an};
     const buf = new Float32Array(an.fftSize);
     const cap = Math.max(2200, Math.min(9000, want * 2.2 + 1200));
-    let spent = 0, voiced = 0, silent = 0, peak = 0, floor = 0.02;
+    let spent = 0, voiced = 0, silent = 0, peak = 0, floor = 0.02, floorSum = 0, floorN = 0;
     iv = setInterval(()=>{
       if(stop) return;
       an.getFloatTimeDomainData(buf);
@@ -931,9 +934,13 @@ function micListen(want, done){
       for(let k=0;k<buf.length;k++) sum += buf[k]*buf[k];
       const rms = Math.sqrt(sum / buf.length);
       spent += 60;
-      // 开头 300ms 当本底噪声：风扇、电视、屋里说话都算背景，不让孩子白读
-      if(spent <= 300) floor = Math.min(floor, rms);
-      const line = Math.max(0.012, floor * 2.6);
+      // 开头 300ms 当本底噪声：风扇、电视、屋里说话都算背景，不让孩子白读。
+      // 取平均而不是取最小：取最小会被某一个安静采样点拉到极低，屋里开着电视时
+      // 噪声一直被当成「开口」，不出声也能拿三星（2026-12-08 修）
+      if(spent <= 300){ floorSum += rms; floorN++; floor = Math.max(0.008, floorSum / floorN); }
+      // 底限最高只按 0.05 算：真遇到电视声很大的屋子，再往上抬就变成「怎么读都不给星」，
+      // 孩子会以为麦克风坏了；0.05×2.6≈0.13，常见的电视/风扇底噪仍压在下面
+      const line = Math.max(0.012, Math.min(floor, 0.05) * 2.6);
       if(rms > line){ voiced += 60; silent = 0; peak = Math.max(peak, rms); }
       else if(voiced > 0) silent += 60;
       const n = scoreOf(voiced, want, peak);

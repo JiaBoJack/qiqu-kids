@@ -72,7 +72,7 @@ $('#agePill').addEventListener('click', e=>{
   const b = e.target.closest('[data-age]');
   if(!b || b.dataset.age===S.age) return;
   // 换年龄档后，今天那批推荐（故事/诗/歌/字）是按旧档挑的，清掉等下次进列表重抽
-  S.age = b.dataset.age; S.today.picks = {}; save(); renderAgePill(); syncTtsRate(); AudioFX.click();
+  S.age = b.dataset.age; S.today.picks = {}; save(); renderAgePill(); renderHomeChips(); syncTtsRate(); AudioFX.click();
   toast(S.age==='small'?'已切换：2-3岁 宝宝模式':'已切换：4-5岁 挑战模式');
 });
 // 首页「接着听」：按钮上只写 kind:id，位置以存档里的 resume 为准（防止屏幕上的旧按钮点了跳到别处）
@@ -82,6 +82,10 @@ $('#homeChips').addEventListener('click', e=>{
   const r = S.resume;
   const cut = b.dataset.resume.indexOf(':');
   const kind = b.dataset.resume.slice(0, cut), id = b.dataset.resume.slice(cut + 1);
+  // 按钮上的 id 只是线索，真正能不能去要按当前年龄档再核一次：
+  // 切档后来不及重画、或别的入口留下的旧按钮，都不能把进阶内容放进来
+  const rt = resumeTarget();
+  if(!rt || rt.kind!==kind || rt.id!==id) return;
   if(!r || r.kind!==kind || r.id!==id) return;
   AudioFX.click();
   if(kind==='story'){ go('story'); openStory(id, r.at); }

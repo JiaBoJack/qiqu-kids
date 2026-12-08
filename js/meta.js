@@ -13,19 +13,28 @@ function reconcileLearned(){
     S.learned[k].forEach(id=>{ if(valid.has(id) && !clean.includes(id)) clean.push(id); });
     if(clean.length !== S.learned[k].length){ S.learned[k] = clean; changed = true; }
   });
+  // 贴纸同理：导入码里塞 14 个不存在的 key 就能白拿「贴纸全收集」，
+  // 收集册还会显示 14/14 却全是问号；只留真实贴纸并去重
+  if(!Array.isArray(S.stickers)) S.stickers = [];
+  const validSt = new Set(STICKERS.map(s=>s.key));
+  const cleanSt = [];
+  S.stickers.forEach(k=>{ if(validSt.has(k) && !cleanSt.includes(k)) cleanSt.push(k); });
+  if(cleanSt.length !== S.stickers.length){ S.stickers = cleanSt; changed = true; }
   if(changed) save();
   return changed;
 }
 const ACH = [
   {id:'first',   name:'初次探险',   desc:'完成 1 个游戏',        icon:'rocket', c:'var(--coral)', test:()=>totalDone()>=1},
-  // 里程碑章：内容涨到 50 故事 / 103 诗 / 30 儿歌之后，「全学完」那几枚一年也点不亮，
-  // 所以每类都在封顶章前面补一枚半路就能拿到的，孩子中途有反馈，家长也看得出进度
+  // 里程碑章：内容涨到 64 故事 / 117 诗 / 43 儿歌之后，「全学完」那几枚一年也点不亮，
+  // 所以每类都在封顶章前面补一枚半路就能拿到的，孩子中途有反馈，家长也看得出进度。
+  // 封顶章按「当前年龄能看到的全部」算：2-3 岁模式本来就隐掉进阶内容，
+  // 再拿全库总数当门槛，小龄孩子的徽章墙会永远差一截。
   {id:'story10', name:'故事小书虫', desc:'读完 10 个故事',       icon:'book',  c:'var(--sky)',   test:()=>S.learned.story.length>=10},
-  {id:'story',   name:'故事小学者', desc:'读完 '+STORIES.length+' 个故事', icon:'book', c:'var(--grass)', test:()=>S.learned.story.length>=STORIES.length},
+  {id:'story',   name:'故事小学者', desc:'读完适龄的全部故事',   icon:'book', c:'var(--grass)', test:()=>S.learned.story.length>=ageList(STORIES,'story').length},
   {id:'poem10',  name:'诗词小书童', desc:'学完 10 首古诗词',     icon:'book',  c:'var(--grape)', test:()=>S.learned.poem.length>=10},
-  {id:'poem',    name:'诗词小达人', desc:'学完 '+POEMS.length+' 首古诗词',   icon:'book', c:'var(--sky)',   test:()=>S.learned.poem.length>=POEMS.length},
+  {id:'poem',    name:'诗词小达人', desc:'学完适龄的全部古诗词', icon:'book', c:'var(--sky)',   test:()=>S.learned.poem.length>=ageList(POEMS,'poem').length},
   {id:'rhyme10', name:'儿歌小百灵', desc:'唱完 10 首儿歌',       icon:'music', c:'var(--orange)',test:()=>S.learned.rhyme.length>=10},
-  {id:'rhyme',   name:'小小歌唱家', desc:'唱完 '+RHYMES.length+' 首儿歌',  icon:'music',c:'var(--pink)',  test:()=>S.learned.rhyme.length>=RHYMES.length},
+  {id:'rhyme',   name:'小小歌唱家', desc:'唱完适龄的全部儿歌',   icon:'music',c:'var(--pink)',  test:()=>S.learned.rhyme.length>=ageList(RHYMES,'rhyme').length},
   {id:'hanzi',   name:'汉字小启蒙', desc:'认识 6 个汉字',        icon:'star',   c:'var(--grape)', test:()=>S.learned.hanzi.length>=6},
   {id:'hanzi20', name:'汉字小博士', desc:'认识 20 个汉字',       icon:'star',   c:'var(--coral)', test:()=>S.learned.hanzi.length>=20},
   {id:'star50',  name:'星星收藏家', desc:'累计 50 颗星星',       icon:'star',   c:'var(--sunny)', test:()=>S.earned>=50},
@@ -476,7 +485,7 @@ function renderParent(){
     : '今天还没有完成新的听读内容；听完一篇并答对题，就会记在这里。')+'</div>';
   const recent = S.history.slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
   const maxR = Math.max(1, ...recent.map(d=>d.sec));
-  const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+d.date.slice(5).replace('-','/')+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
+  const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+esc(String(d.date||'').slice(5).replace('-','/'))+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
   $('#wrap-parent').innerHTML =
     '<div class="parent-sec"><h3>'+icon('heart',22)+'宝宝的名字</h3>'+
       '<div class="name-row">'+

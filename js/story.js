@@ -16,7 +16,7 @@ function showQuiz(wrap, quiz, cb){
     '<div class="game-body"><div class="opt-grid">'+shuffle(quiz.opts).map(o=>optHTML(o)).join('')+'</div></div>';
   speak(quiz.speak||quiz.prompt);
   const skillId = wrap.id.replace('wrap-','');
-  let attempts=0, locked=false;
+  let attempts=0, locked=false, wrong={};
   quizPending = null;
   wrap.onclick = e=>{
     if(e.target.closest('[data-action="replay"]')){ AudioFX.click(); speak(quiz.speak||quiz.prompt); return; }
@@ -29,9 +29,9 @@ function showQuiz(wrap, quiz, cb){
       quizPending = ()=>{ locked=false; cb(); };
       later(()=>{ quizPending=null; cb(); }, 950);
     }else{
+      const talk = noteWrong(wrong, skillId);
       attempts++; b.classList.remove('wrong'); void b.offsetWidth; b.classList.add('wrong');
-      recordSkill(skillId, false); save();
-      AudioFX.gentle(); speak(nm(pick(ENCOURAGE)));
+      AudioFX.gentle(); if(talk) speak(nm(pick(ENCOURAGE)));
       if(attempts>=2){ const r=wrap.querySelector('[data-correct="1"]'); if(r) r.classList.add('hint'); }
     }
   };

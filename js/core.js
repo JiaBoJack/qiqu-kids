@@ -10,8 +10,8 @@ const INK = '#4A3B32';
 // 装了哪个包一眼要能认出来：家长屏底部显示 APP_VER；改了这里，sw.js 的 CACHE 也要跟着加一号
 // （android 的 gradle 会自动读这里）。APP_BUILD 是安装序号，只增不减，和 APP_VER 解耦：
 // 0.1.42 按老的 major*10000+... 只算出 142，比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。
-const APP_VER = '0.1.45';
-const APP_BUILD = 10405;
+const APP_VER = '0.1.46';
+const APP_BUILD = 10406;
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -31,6 +31,9 @@ function bagPick(key, arr){
 // 必须用本地日期：toISOString 是 UTC，东八区会在早上 8 点才换天
 const ymd = d => d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const todayStr = () => ymd(new Date());
+// 只认存档里自己写出来的那种日期；导入的码里 date 会直接进家长屏 HTML，
+// 放任意字符串过去就是一条注入口子（见 renderParent 的趋势条）
+const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /* ================= 主题 ================= */
 const THEMES = [
@@ -63,7 +66,7 @@ function defaults(){ return {
 let S = defaults();
 function archiveDay(){
   const t = S.today;
-  if(t && t.date){
+  if(t && typeof t.date==='string' && DATE_RE.test(t.date)){
     S.history.push({date:t.date, sec:t.seconds, correct:t.correct, done:t.completions, skill:Object.assign({}, S.skill)});
     if(S.history.length>90) S.history = S.history.slice(-90);
   }
@@ -81,7 +84,7 @@ function streakDays(){
 // 存档是逐版长大的，字段缺一个就整个界面白屏，所以逐个兜底；实在读不懂的整套退回全新进度
 function normalize(){
   if(!S.history || !Array.isArray(S.history)) S.history = [];
-  S.history = S.history.filter(h=>h && typeof h==='object' && typeof h.date==='string')
+  S.history = S.history.filter(h=>h && typeof h==='object' && typeof h.date==='string' && DATE_RE.test(h.date))
     .map(h=>({date:h.date, sec:num(h.sec), correct:num(h.correct), done:num(h.done), skill:h.skill&&typeof h.skill==='object'?h.skill:{}}));
   if(S.history.length>90) S.history = S.history.slice(-90);
   S.stars = num(S.stars);
@@ -96,7 +99,7 @@ function normalize(){
   // 跟读打分默认关：麦克风要家长在家长中心亲手勾一次才开（老存档没有这个字段就是关）
   if(typeof S.repeatOn!=='boolean') S.repeatOn = false;
   let t = S.today;
-  if(!t || typeof t!=='object' || typeof t.date!=='string' || !t.date){
+  if(!t || typeof t!=='object' || typeof t.date!=='string' || !DATE_RE.test(t.date)){
     S.today = freshToday(); S.extraMin = 0;
   }else{
     t.seconds = num(t.seconds); t.correct = num(t.correct); t.completions = num(t.completions);
@@ -135,6 +138,7 @@ function normalize(){
      typeof r.at!=='number' || !isFinite(r.at) || r.at<0) S.resume = null;
   else S.resume = {kind:r.kind, id:r.id, at:Math.floor(r.at)};
   if(typeof S.name!=='string' || !S.name.trim()) S.name = '柠檬';
+  else S.name = S.name.trim().slice(0, 6);   // 输入框限 6 个字；导入的码不该能塞进一段长文让语音念
   if(!Array.isArray(S.themes)) S.themes = ['cream'];
   S.themes = S.themes.filter(id=>THEMES.some(x=>x.id===id));
   if(!S.themes.includes('cream')) S.themes.unshift('cream');
@@ -181,6 +185,14 @@ const PRAISE = ['{n}真棒！','对啦！','{n}厉害！','找到了！'];
 const ENCOURAGE = ['再试试。','再找找。','{n}再看看。'];
 function skillOf(id){ return S.skill[id]==null ? .6 : S.skill[id]; }
 function recordSkill(id, ok){ S.skill[id] = Math.round((skillOf(id)*.7 + (ok?1:0)*.3)*1000)/1000; }
+// 一局里只把第一次错答记进技能值：孩子乱点时每一下都算失败，0.6 连点四次就掉到 0.14，
+// 后面的内容会突然降级。返回 true 才出声，免得第二下把上一句鼓励当场掐断。
+function noteWrong(bucket, id){
+  if(!bucket.wrongSkill){ bucket.wrongSkill=true; recordSkill(id, false); save(); }
+  const now = Date.now(), quiet = now - (bucket.wrongAt||0) < 600;
+  bucket.wrongAt = now;
+  return !quiet;
+}
 function levelOf(id){ const v = skillOf(id); return v>=.8 ? 2 : (v<=.45 ? 0 : 1); }
 function adapt(id){
   const lv = levelOf(id), small = S.age==='small';

@@ -16,11 +16,12 @@ const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const probe = `<script>
 setTimeout(function(){
   var out={bar:[],stopped:false,closed:false};
+  var AMP=[0.28];
   try{
     window.AudioContext=function(){ return {
       close:function(){ out.closed=true; },
       createMediaStreamSource:function(){ return {connect:function(){}}; },
-      createAnalyser:function(){ return {fftSize:1024,getFloatTimeDomainData:function(b){ for(var i=0;i<b.length;i++) b[i]=0.28; }}; }
+      createAnalyser:function(){ return {fftSize:1024,getFloatTimeDomainData:function(b){ for(var i=0;i<b.length;i++) b[i]=AMP[0]; }}; }
     }; };
     navigator.mediaDevices.getUserMedia=function(){ return Promise.resolve({getTracks:function(){return [{stop:function(){ out.stopped=true; }}];}}); };
     S.sound=false; S.repeatOn=false;
@@ -47,9 +48,26 @@ setTimeout(function(){
     },120);
     setTimeout(function(){
       clearInterval(iv);
-      out.at=Poem.at; out.done=Poem.done;
-      out.lines=POEMS.find(function(p){return p.id==='goose';}).lines.length;
-      var p=document.createElement('pre'); p.id='geo'; p.textContent=JSON.stringify(out); document.body.appendChild(p);
+      // 第二段：屋里只有持续底噪（0.11），孩子一句没读，不该给星。
+      // 旧实现把底噪当「开口」，这一条会红。
+      AMP[0]=0.11;
+      var seen='', iv2=setInterval(function(){
+        var b=document.getElementById('repeatBar');
+        var t=b&&!b.hidden?b.textContent:'';
+        if(t) seen=t;
+      },60);
+      micListen(1200, function(){
+        clearInterval(iv2);
+        out.noiseStars=(seen.match(/★/g)||[]).length;
+        out.at=Poem.at; out.done=Poem.done;
+        out.lines=POEMS.find(function(p){return p.id==='goose';}).lines.length;
+        // 换一首：跟读开关不能跨首保留，按钮必须回到「跟我读」
+        openPoem('moon');
+        out.reopenRepeat=Poem.repeat;
+        var rb=document.querySelector('#wrap-poem [data-action="p-repeat"]');
+        out.reopenBtn=rb?rb.textContent.trim():'';
+        var p=document.createElement('pre'); p.id='geo'; p.textContent=JSON.stringify(out); document.body.appendChild(p);
+      });
     }, 40000);
   }catch(e){
     var q=document.createElement('pre'); q.id='geo'; q.textContent='THROW '+String(e&&e.stack||e); document.body.appendChild(q);
@@ -62,7 +80,7 @@ fs.writeFileSync(file, html.replace('</body>', probe + '\n</body>'), 'utf8');
 let dom = '';
 try{
   dom = execFileSync(CHROME, ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files',
-    '--virtual-time-budget=45000','--dump-dom','file:///' + file.replace(/\\/g,'/')],
+    '--virtual-time-budget=52000','--dump-dom','file:///' + file.replace(/\\/g,'/')],
     {maxBuffer:1e8, encoding:'utf8'});
 } finally {
   fs.unlinkSync(file);
@@ -83,6 +101,8 @@ const ok = [
   ['每句都量完给星（' + scores + '/' + j.lines + '）', scores === j.lines],
   ['四句走完不卡住（at=' + j.at + '）', j.at === j.lines + 1 && j.done === true],
   ['退出时松麦克风', j.stopped === true && j.closed === true],
+  ['只有底噪时不给星（' + j.noiseStars + ' 星）', j.noiseStars === 0],
+  ['换一首跟读开关复位', j.reopenRepeat === false && j.reopenBtn === '跟我读'],
 ];
 ok.forEach(([name, pass]) => console.log((pass ? 'PASS ' : 'FAIL ') + name));
 process.exit(ok.every(x => x[1]) ? 0 : 1);

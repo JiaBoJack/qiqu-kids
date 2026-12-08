@@ -1,4 +1,7 @@
-const CACHE = 'qiqu-v51';
+const CACHE = 'qiqu-v52';
+// 音频单独一个缓存，且不跟版本号走：1296 条旁白 + 14 条动物叫声一共 27MB，
+// 每次发版把 CACHE 顶一号就整批删掉，PWA 用户听过的每一句都要重新下。
+const AUDIO_CACHE = 'qiqu-audio-v1';
 const CORE = ['./', './index.html', './css/app.css',
   './js/core.js', './js/art.js', './js/sound.js', './js/ui.js', './js/home.js', './js/games.js',
   './js/story.js', './js/poem.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
@@ -9,18 +12,67 @@ self.addEventListener('install', e => {
 });
 
 self.addEventListener('activate', e => {
-  e.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== CACHE).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k !== CACHE && k !== AUDIO_CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
 });
+
+// 音频通常带 Range 头（边下边播、拖动进度）。缓存里是整条文件，这里按请求切一段 206 回去；
+// 不处理的话，要么让请求绕过 SW（离线就播不了），要么回 200 全量（Safari 这类会不认）。
+async function ranged(hit, req){
+  const range = req.headers.get('range');
+  if(!range) return hit;
+  const m = /bytes=(\d*)-(\d*)/.exec(range);
+  if(!m) return hit;
+  const buf = await hit.clone().arrayBuffer();
+  const total = buf.byteLength;
+  let start = m[1] ? parseInt(m[1], 10) : 0;
+  let end = m[2] ? parseInt(m[2], 10) : total - 1;
+  if(!m[1] && m[2]){ start = Math.max(0, total - parseInt(m[2], 10)); end = total - 1; }  // bytes=-N 取末尾 N 字节
+  if(start >= total){ return new Response(null, {status: 416, headers: {'Content-Range': 'bytes */' + total}}); }
+  end = Math.min(end, total - 1);
+  const headers = new Headers();
+  headers.set('Content-Type', hit.headers.get('Content-Type') || 'audio/mpeg');
+  headers.set('Accept-Ranges', 'bytes');
+  headers.set('Content-Length', String(end - start + 1));
+  headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + total);
+  return new Response(buf.slice(start, end + 1), {status: 206, statusText: 'Partial Content', headers});
+}
+
+async function audioResponse(req){
+  const cache = await caches.open(AUDIO_CACHE);
+  const hit = await cache.match(req.url);
+  if(hit) return ranged(hit, req);
+  // 第一次播放通常就带 Range；去掉 Range 拿整条，存进缓存再按客户端要的那段回，
+  // 否则缓存里永远只有半条文件，离线时还是播不了
+  const net = await fetch(new Request(req.url, {method: 'GET', credentials: 'same-origin'}));
+  if(!net.ok || net.status !== 200) return net;
+  cache.put(req.url, net.clone());
+  return ranged(net, req);
+}
 
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(self.location.origin)) return;
-  e.respondWith(
-    caches.match(e.request).then(hit => {
-      const net = fetch(e.request).then(res => {
-        if (res.ok) caches.open(CACHE).then(c => c.put(e.request, res.clone()));
-        return res;
-      }).catch(() => hit || caches.match('./index.html'));
-      return hit || net;
-    })
-  );
+  const url = new URL(e.request.url);
+  const isAudio = e.request.destination === 'audio' || /\/audio\//.test(url.pathname);
+  if(isAudio){
+    e.respondWith(audioResponse(e.request).catch(() => caches.match(e.request).then(hit => hit || Response.error())));
+    return;
+  }
+  // 页面导航走网络优先，离线才回 index.html；音频/图片 404 时绝不能再被塞一页 HTML
+  if(e.request.mode === 'navigate'){
+    e.respondWith(fetch(e.request).then(res => {
+      if(res.ok) caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+      return res;
+    }).catch(() => caches.match(e.request).then(hit => hit || caches.match('./index.html'))));
+    return;
+  }
+  // 壳文件：先用缓存立刻出画面，后台再悄悄拿新版（stale-while-revalidate）
+  e.respondWith(caches.match(e.request).then(hit => {
+    const net = fetch(e.request).then(res => {
+      if(res.ok) caches.open(CACHE).then(c => c.put(e.request, res.clone()));
+      return res;
+    }).catch(() => hit);
+    return hit || net;
+  }));
 });

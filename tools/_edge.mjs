@@ -455,7 +455,8 @@ const BAD = [
   ['数组', '[1,2,3]'],
   ['负数星星+空today', '{"stars":-8,"earned":"x","today":null,"learned":null,"themes":"cream","theme":"nope","history":"nope","skill":null,"ach":null,"name":"   ","limitMin":-5,"extraMin":null,"age":null,"sound":null,"stickers":null}'],
   ['history里有null', '{"history":[null,{"date":"2026-01-01"}],"today":{"date":"2020-01-01","seconds":3},"achievements":null}'],
-  ['贴纸里有鬼', '{"stickers":[null,"nope","cat"],"stars":5,"today":{"date":"2020-01-01","seconds":9}}']
+  ['贴纸里有鬼', '{"stickers":[null,"nope","cat"],"stars":5,"today":{"date":"2020-01-01","seconds":9}}'],
+  ['日期里塞HTML', '{"history":[{"date":"2026-11-30<img src=x onerror=\\"window.__pwn=1\\">","sec":60}],"today":{"date":"2026-12-08","seconds":9},"name":"小柠檬"}']
 ];
 
 function run(body, extraHead, w = 900, h = 420){
@@ -497,6 +498,7 @@ if(!want || want === 'bad-save'){
           out.push('history='+JSON.stringify(S.history).slice(0,90)+' stickers='+JSON.stringify(S.stickers).slice(0,60));
           out.push('name='+JSON.stringify(nick()));
           try{ renderHome(); renderParent(); renderShop(); renderStickers(); out.push('渲染OK 卡片='+document.querySelectorAll('#gameGrid [data-game]').length+' 连续='+streakDays()); }catch(e){ out.push('渲染抛错: '+e.message); }
+          out.push('xss='+(!!window.__pwn)+' 坏日期已丢='+!S.history.some(function(h){return /</.test(h.date);}));
           done(out);
         },400);
       </script>`, '<script>try{localStorage.setItem("qiqu-v1",'+JSON.stringify(payload)+');}catch(e){window.__preErr=String(e);}</script>');
