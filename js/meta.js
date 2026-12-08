@@ -100,14 +100,14 @@ function buyTheme(id){
 
 /* ================= 完成庆祝 ================= */
 let celebrateGame = null;
-// item：故事/诗/歌/字的编号。同一天重复学同一个只给 1 颗星，不发贴纸、不计入今日目标，防止刷奖励
+// item：故事/诗/歌/字的编号。同一天重复只给 1 颗星、不发贴纸、不计入今日目标，防止刷奖励：
+// 听读内容按 id:item 判重，小游戏按「当天已玩过一局」判重
 function completeGame(id, item){
   celebrateGame = id;
   const key = item ? id+':'+item : '';
-  const repeat = !!key && S.today.items.includes(key);
+  const repeat = !!key ? S.today.items.includes(key) : S.today.per[id].done > 0;
   if(key && !repeat) S.today.items.push(key);
-  S.today.per[id].done++;
-  if(!repeat) S.today.completions++;
+  if(!repeat){ S.today.per[id].done++; S.today.completions++; }
   const bonus = !repeat && S.today.completions>=3 && !S.today.bonus;
   if(bonus) S.today.bonus = true;
   const st = repeat ? null : unlockSticker();
@@ -230,8 +230,7 @@ function leaveParent(){
   const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
   if(limit>0 && S.today.seconds>=limit){
     const need = Math.ceil((S.today.seconds+300)/60) - S.limitMin;
-    if(need>S.extraMin){ S.extraMin=need; save(); }
-    toast('已延长 5 分钟');
+    if(need>S.extraMin){ S.extraMin=need; save(); toast('已延长 5 分钟'); }
   }
   go('home');
 }

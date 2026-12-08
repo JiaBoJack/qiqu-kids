@@ -322,7 +322,7 @@ function renderRhymeList(){
     todayBox('rhyme', list, '--pink', '唱')+
     list.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--pink);--cd:var(--pink-d)">'+
       (S.learned.rhyme.includes(r.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[r.cover]()+'</span><span class="lc-txt"><b>'+r.title+'</b><i>'+r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':'')+'</i></span>'+
+      '<span class="lc-art">'+ART[r.cover]()+'</span><span class="lc-txt"><b>'+esc(r.title)+'</b><i>'+r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':'')+'</i></span>'+
       '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
   $('#wrap-rhyme').onclick = e=>{
     const rb = e.target.closest('[data-rand]');
@@ -374,7 +374,7 @@ function renderRhyme(){
   paintBackBtn();
   wrap.innerHTML =
     '<div class="read-scene">'+r.scene+'</div>'+
-    '<div class="read-title">'+r.title+'</div>'+
+    '<div class="read-title">'+esc(r.title)+'</div>'+
     '<div class="rhyme-lines">'+r.lines.map((ln,i)=>'<div class="rhyme-line">'+ln.text+'</div>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
       '<button class="m-btn pri-btn" type="button" data-action="r-play" style="--c:var(--pink);--cd:var(--pink-d)">'+icon('soundOn',20)+'播放跟唱</button>'+

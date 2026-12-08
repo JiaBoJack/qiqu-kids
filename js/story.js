@@ -894,7 +894,7 @@ function renderStoryList(){
   const list = ageList(STORIES,'story');
   const card = st=>'<button class="learn-card" type="button" data-story="'+st.id+'" style="--c:var(--grass);--cd:var(--grass-d)">'+
       (S.learned.story.includes(st.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+st.title+'</b><i>'+st.pages.length+' 段 · '+(st.quiz2?'听完答两题':'听完答一题')+(isHard('story',st.id)?' · 进阶':'')+'</i></span>'+
+      '<span class="lc-art">'+ART[st.cover]()+'</span><span class="lc-txt"><b>'+esc(st.title)+'</b><i>'+st.pages.length+' 段 · '+(st.quiz2?'听完答两题':'听完答一题')+(isHard('story',st.id)?' · 进阶':'')+'</i></span>'+
       '<span class="lc-go">'+icon('replay',20)+'</span></button>';
   // 长篇经典放最前：孩子大了先给他听白雪公主这些，短故事往下翻
   const longs = list.filter(st=>st.pages.length>=10), shorts = list.filter(st=>st.pages.length<10);
@@ -938,7 +938,7 @@ function renderStory(){
   const wrap = $('#wrap-story');
   paintBackBtn();
   wrap.innerHTML =
-    '<div class="read-title">'+st.title+'</div>'+
+    '<div class="read-title">'+esc(st.title)+'</div>'+
     '<div class="read-scene" id="storyScene">'+st.pages[0].scene+'</div>'+
     '<div class="story-lines">'+st.pages.map((p,i)=>'<button class="story-line" type="button" data-sline="'+i+'">'+p.text+'</button>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+

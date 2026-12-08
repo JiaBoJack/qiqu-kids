@@ -119,7 +119,6 @@ function normalize(){
     // 跨天了：先把昨天归档，再拿新的一天继续
     if(t.date !== todayStr()) archiveDay();
   }
-  t = S.today;
   if(!S.learned || typeof S.learned!=='object') S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};
   ['story','poem','rhyme','hanzi'].forEach(k=>{ if(!Array.isArray(S.learned[k])) S.learned[k]=[]; S.learned[k]=S.learned[k].filter(x=>typeof x==='string'); });
   if(!S.skill || typeof S.skill!=='object') S.skill = {};
@@ -168,7 +167,7 @@ function saveNow(){ clearTimeout(saveTimer); saveTimer=0; writeSave(); }
 function nick(){ const n = (S.name||'柠檬').trim().slice(0,6); return n || '柠檬'; }
 function nm(t){ return String(t).replace(/\{n\}/g, nick()); }
 // 名字是家长手输的，进 HTML 前必须转义
-function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function esc(t){ return String(t).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 // 一句句念的时候跟着往下滚：下一句还完整露着就不动（省得开头白白晃一下），
 // 等它被容器底边挡住时，把当前这句滚到正中 —— 下一句会露出一半，孩子知道还没念完。
 // 诗词堂横屏是「4 行一栏、往右分栏」，下一句在右边不在下面，不适用这套，那边仍用就近滚动。

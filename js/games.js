@@ -858,7 +858,7 @@ function pressKey(idx){
   AudioFX.piano(k.f);
   const el = document.querySelector('#wrap-music .key[data-key-idx="'+idx+'"]');
   if(el){
-    el.classList.add('pressed'); setTimeout(()=>el.classList.remove('pressed'), 160);
+    el.classList.add('pressed'); later(()=>el.classList.remove('pressed'), 160);
     FX.burstAt(el, 8, .6);
   }
   if(Music.songMode){

@@ -71,7 +71,8 @@ $('#gameGrid').addEventListener('click', e=>{
 $('#agePill').addEventListener('click', e=>{
   const b = e.target.closest('[data-age]');
   if(!b || b.dataset.age===S.age) return;
-  S.age = b.dataset.age; save(); renderAgePill(); syncTtsRate(); AudioFX.click();
+  // 换年龄档后，今天那批推荐（故事/诗/歌/字）是按旧档挑的，清掉等下次进列表重抽
+  S.age = b.dataset.age; S.today.picks = {}; save(); renderAgePill(); syncTtsRate(); AudioFX.click();
   toast(S.age==='small'?'已切换：2-3岁 宝宝模式':'已切换：4-5岁 挑战模式');
 });
 // 首页「接着听」：按钮上只写 kind:id，位置以存档里的 resume 为准（防止屏幕上的旧按钮点了跳到别处）
