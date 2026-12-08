@@ -836,6 +836,10 @@ function updateSongUI(){
 /* 自动弹：把这首曲子从头放一遍，亮哪个键就是哪个音，孩子先看一遍再自己上手。
    用 later 排队，所以离开这一页时 go() 里的 clearTimers 会一起停掉 */
 let autoOn = false;
+// 自动弹自己那串定时器单独记着：stopAuto 原来图省事调 clearTimers()，会把同一个槽里
+// 「刚弹完一首、等旁白念完再发星星」的 musicPending 一起清掉——孩子按一下琴键，
+// 明明弹完了却什么都没拿到。现在只掐自动弹这一根链，别的待办不受影响
+let autoTimer = 0;
 // 弹完整首曲子的「发星星」那一笔：只挂在定时器上的话，中途到点休息或换屏都会被 clearTimers 掐掉，
 // 孩子明明弹对了却什么都没得到，进度条还永久停在满格。留个槽，休息解锁和换屏时补跑
 let musicPending = null;
@@ -843,7 +847,7 @@ const AUTO_BEAT = 480;
 function stopAuto(){
   if(!autoOn) return;
   autoOn = false;
-  clearTimers();
+  clearTimeout(autoTimer); autoTimer = 0;
   document.querySelectorAll('#wrap-music .key').forEach(k=>k.classList.remove('hint','pressed','dim'));
   const b = $('#autoBtn');
   if(b) b.classList.remove('on');
@@ -863,7 +867,7 @@ function autoStep(i){
   keys.forEach(k=>{ if(k!==el) k.classList.add('dim'); });
   document.querySelectorAll('#songProg i').forEach((p,j)=>p.classList.toggle('done', j<i));
   AudioFX.piano(KEYS[idx].f);
-  later(()=>autoStep(i+1), Math.round((Music.song.beat[i]||1)*AUTO_BEAT));
+  autoTimer = later(()=>autoStep(i+1), Math.round((Music.song.beat[i]||1)*AUTO_BEAT));
 }
 function pressKey(idx){
   stopAuto();   // 孩子一上手就自动停，让给他弹

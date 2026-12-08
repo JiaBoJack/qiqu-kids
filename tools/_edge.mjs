@@ -611,6 +611,27 @@ const scen = {
   done(out);
   </script>`,
 
+  // 一首弹完的奖励已经进槽，不该因为孩子接着按「自动弹」再碰一下琴键就被清掉
+  'music-pending': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    S.sound=false; go('music'); renderMusic();
+    Music.song={name:'测试曲',seq:[0,1,2],beat:[1,1,1]};
+    document.querySelector('#wrap-music [data-action="song"]').click();
+    pressKey(0); pressKey(1); pressKey(2);
+    var pend1=!!musicPending;
+    document.querySelector('#wrap-music [data-action="auto"]').click();
+    var auto1=autoOn;
+    pressKey(3);   // 孩子一上手，自动弹停；以前这里连补发奖励的定时器一起清掉了
+    var pend2=!!musicPending, auto2=autoOn;
+    setTimeout(function(){
+      out.push('弹完 pending='+pend1+' 开自动='+auto1+' 再按琴键后 pending='+pend2+' auto='+auto2);
+      out.push('6.5 秒后 完成数='+S.today.per.music.done+' 庆祝屏='+document.getElementById('celebrate').classList.contains('show')+' 星星='+S.stars);
+      done(out);
+    },6500);
+  },300);
+  </script>`,
+
   // 音乐/儿歌完成一次要记进掌握度：它们没有对错题，不补这一笔家长屏永远是 60%
   'skills': () => `<script>
   var out=[];
