@@ -307,7 +307,7 @@ const RHYMES = [
      {text:'大家一起笑哈哈', notes:[[N.G,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.G,2]]}
    ]},
   {id:'xiaotuzi', title:'小兔子乖乖', cover:'rabbit',
-   scene:sceneSVG('day',[{k:'rabbit',x:40,y:42,w:80},{k:'door',x:150,y:42,w:80},{k:'wolf',x:230,y:42,w:80}]),
+   scene:sceneSVG('day',[{k:'rabbit',x:40,y:42,w:80},{k:'door',x:150,y:42,w:80},{k:'wolf',x:210,y:42,w:80}]),
    lines:[
      {text:'小兔子乖乖', notes:[[N.C,1],[N.D,1],[N.E,1],[N.G,1],[N.E,2]]},
      {text:'把门儿开开', notes:[[N.D,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
