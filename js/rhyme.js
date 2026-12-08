@@ -105,7 +105,7 @@ const RHYMES = [
      {text:'扑通扑通跳下水', notes:[[N.E,1],[N.E,1],[N.D,1],[N.D,1],[N.C,1],[N.D,1],[N.C,2]]}
    ]},
   {id:'paishou', title:'拍手歌', cover:'person',
-   scene:sceneSVG('day',[{k:'person',x:40,y:46,w:80},{k:'heart',x:130,y:14,w:42},{k:'balloon',x:200,y:24,w:56}]),
+   scene:sceneSVG('day',[{k:'person',x:40,y:46,w:80},{k:'heart',x:130,y:14,w:42},{k:'balloon',x:200,y:66,w:56}]),
    lines:[
      {text:'你拍一，我拍一', notes:[[N.G,1],[N.G,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1]]},
      {text:'一个小孩坐飞机', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
@@ -136,7 +136,7 @@ const RHYMES = [
      {text:'蹦蹦跳跳真可爱', notes:[[N.G,.5],[N.G,.5],[N.E,.5],[N.E,.5],[N.D,1],[N.E,1],[N.C,2]]}
    ]},
   {id:'piqiu', title:'小皮球', cover:'balloon',
-   scene:sceneSVG('day',[{k:'balloon',x:56,y:26,w:64},{k:'flower',x:152,y:64,w:56},{k:'person',x:216,y:50,w:66}]),
+   scene:sceneSVG('day',[{k:'balloon',x:56,y:58,w:64},{k:'flower',x:152,y:64,w:56},{k:'person',x:216,y:50,w:66}]),
    lines:[
      {text:'小皮球', notes:[[N.G,1],[N.E,1],[N.C,2]]},
      {text:'香蕉梨', notes:[[N.E,1],[N.D,1],[N.C,2]]},
@@ -146,7 +146,7 @@ const RHYMES = [
      {text:'二八二九三十一', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
    ]},
   {id:'sanlun', title:'三轮车', cover:'person',
-   scene:sceneSVG('day',[{k:'person',x:36,y:50,w:72},{k:'balloon',x:136,y:26,w:56},{k:'tree',x:208,y:34,w:76}]),
+   scene:sceneSVG('day',[{k:'person',x:36,y:50,w:72},{k:'balloon',x:136,y:66,w:56},{k:'tree',x:208,y:34,w:76}]),
    lines:[
      {text:'三轮车', notes:[[N.E,1],[N.E,1],[N.C,2]]},
      {text:'跑得快', notes:[[N.G,1],[N.E,1],[N.C,2]]},
@@ -305,6 +305,74 @@ const RHYMES = [
      {text:'啦啦啦 啦啦啦', notes:[[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.G,2]]},
      {text:'我是小小歌唱家', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.G,2]]},
      {text:'大家一起笑哈哈', notes:[[N.G,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.G,2]]}
+   ]},
+  {id:'xiaotuzi', title:'小兔子乖乖', cover:'rabbit',
+   scene:sceneSVG('day',[{k:'rabbit',x:40,y:42,w:80},{k:'door',x:150,y:42,w:80},{k:'wolf',x:230,y:42,w:80}]),
+   lines:[
+     {text:'小兔子乖乖', notes:[[N.C,1],[N.D,1],[N.E,1],[N.G,1],[N.E,2]]},
+     {text:'把门儿开开', notes:[[N.D,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
+     {text:'快点儿开开', notes:[[N.C,1],[N.D,1],[N.E,1],[N.G,1],[N.E,2]]},
+     {text:'我要进来', notes:[[N.D,1],[N.C,1],[N.D,1],[N.E,2]]},
+     {text:'不开不开', notes:[[N.E,1],[N.G,1],[N.E,1],[N.D,1]]},
+     {text:'我不开', notes:[[N.C,1],[N.D,1],[N.C,2]]},
+     {text:'妈妈没回来', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,2]]},
+     {text:'谁来也不开', notes:[[N.D,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
+   ]},
+  {id:'diushoujuan', title:'丢手绢', cover:'hand',
+   scene:sceneSVG('day',[{k:'person',x:24,y:42,w:76},{k:'person',x:132,y:42,w:76},{k:'person',x:220,y:42,w:76}]),
+   lines:[
+     {text:'丢手绢', notes:[[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'丢手绢', notes:[[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'轻轻地放在', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,2]]},
+     {text:'小朋友的后面', notes:[[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.E,1],[N.C,2]]},
+     {text:'大家不要告诉他', notes:[[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.A,1],[N.G,2]]},
+     {text:'快点快点捉住他', notes:[[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.C,2]]},
+     {text:'快点快点捉住他', notes:[[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.C,2]]}
+   ]},
+  {id:'xiaoyanzi', title:'小燕子', cover:'swallow',
+   scene:sceneSVG('day',[{k:'swallow',x:60,y:6,w:60},{k:'tree',x:150,y:42,w:80},{k:'flower',x:220,y:62,w:60}]),
+   lines:[
+     {text:'小燕子', notes:[[N.G,1],[N.E,1],[N.G,2]]},
+     {text:'穿花衣', notes:[[N.A,1],[N.G,1],[N.E,2]]},
+     {text:'年年春天来这里', notes:[[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.G,2]]},
+     {text:'我问燕子你为啥来', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.D,2]]},
+     {text:'燕子说', notes:[[N.E,1],[N.D,1],[N.C,2]]},
+     {text:'这里的春天最美丽', notes:[[N.D,1],[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
+   ]},
+  {id:'xiaoluohao', title:'小螺号', cover:'shell',
+   scene:sceneSVG('water',[{k:'shell',x:40,y:34,w:70},{k:'boat',x:140,y:24,w:80},{k:'crane',x:230,y:6,w:60},{k:'sun',x:20,y:6,w:44}]),
+   lines:[
+     {text:'小螺号', notes:[[N.G,1],[N.G,1],[N.E,2]]},
+     {text:'嘀嘀嘀吹', notes:[[N.E,1],[N.G,1],[N.G,1],[N.E,2]]},
+     {text:'海鸥听了展翅飞', notes:[[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.G,1],[N.E,2]]},
+     {text:'小螺号', notes:[[N.G,1],[N.G,1],[N.E,2]]},
+     {text:'嘀嘀嘀吹', notes:[[N.E,1],[N.G,1],[N.G,1],[N.E,2]]},
+     {text:'浪花听了笑微微', notes:[[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.D,1],[N.E,2]]},
+     {text:'小螺号', notes:[[N.G,1],[N.G,1],[N.E,2]]},
+     {text:'嘀嘀嘀吹', notes:[[N.E,1],[N.G,1],[N.G,1],[N.E,2]]},
+     {text:'声声唤船归', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.C,2]]}
+   ]},
+  {id:'chuntianzaina', title:'春天在哪里', cover:'flower',
+   scene:sceneSVG('day',[{k:'tree',x:40,y:42,w:80},{k:'flower',x:150,y:62,w:60},{k:'oriole',x:220,y:6,w:56}]),
+   lines:[
+     {text:'春天在哪里呀', notes:[[N.C,1],[N.E,1],[N.G,1],[N.G,1],[N.A,1],[N.G,2]]},
+     {text:'春天在哪里', notes:[[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.C,2]]},
+     {text:'春天在那青翠的山林里', notes:[[N.E,1],[N.G,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
+     {text:'这里有红花呀', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,2]]},
+     {text:'这里有绿草', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'还有那会唱歌的小黄鹂', notes:[[N.E,1],[N.G,1],[N.A,1],[N.C5,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.A,1],[N.G,2]]}
+   ]},
+  {id:'shishang', title:'世上只有妈妈好', cover:'heart',
+   scene:sceneSVG('day',[{k:'woman',x:50,y:42,w:80},{k:'baby',x:150,y:52,w:70},{k:'heart',x:220,y:10,w:50}]),
+   lines:[
+     {text:'世上只有妈妈好', notes:[[N.E,1],[N.G,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,2]]},
+     {text:'有妈的孩子像块宝', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.C,2]]},
+     {text:'投进妈妈的怀抱', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
+     {text:'幸福享不了', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.C,2]]},
+     {text:'世上只有妈妈好', notes:[[N.E,1],[N.G,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,2]]},
+     {text:'没妈的孩子像根草', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.C,2]]},
+     {text:'离开妈妈的怀抱', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
+     {text:'幸福哪里找', notes:[[N.D,1],[N.E,1],[N.G,1],[N.D,1],[N.C,2]]}
    ]}
 ];
 const Rhyme = {id:null, playing:false, mode:''};

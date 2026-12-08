@@ -48,6 +48,7 @@ function skipReason(w, t, i){
     if(['风光', '风景', '风流'].includes(from(2))) return '词素';
     if(['无', '不', '没'].includes(prev)) return '否定';
   }
+  if(w === '松' && at(1) === '放松') return '词素';
   if(w === '水' && ['水晶', '水沉'].includes(from(2))) return '词素';
   if(w === '花'){
     if(['浪花', '柳花', '稻花', '雪花', '灯花', '烟花'].includes(at(1))) return '词素';
