@@ -904,6 +904,20 @@ const scen = {
   },300);
   </script>`,
 
+  // 转屏/窗口缩放后彩花画布要跟着重算，否则还按开机时的 px 尺寸画，只盖住半个屏
+  'fx-resize': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    var cv=document.getElementById('fx');
+    var before=cv.width+'x'+cv.height;
+    app.style.width='400px'; app.style.height='700px';
+    window.dispatchEvent(new Event('resize'));
+    out.push('开机='+before+' 缩放后画布='+cv.width+'x'+cv.height+' 容器='+app.clientWidth+'x'+app.clientHeight);
+    out.push('画布跟上容器='+(cv.width===app.clientWidth && cv.height===app.clientHeight));
+    done(out);
+  },300);
+  </script>`,
+
   // 拼图互换两块时的彩花：必须在重画之前放，否则炸在一张已经摘下来的旧方块上（坐标全 0）
   'puzzle-burst': () => `<script>
   setTimeout(function(){
