@@ -956,6 +956,33 @@ const scen = {
   },300);
   </script>`,
 
+  // 每首歌的音必须落在同一个自然大调里，且句内不出现凭空一个大八度的跳进（孩子会听成「跑调」）。
+  // 只剩生日快乐第三句的高八度是曲谱本来就有的。
+  'rhyme-key': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    var MAJ=[0,2,4,5,7,9,11], ROOTS=[0,5,7,2,10,3,9,4]; // C F G D Bb Eb A E
+    var pc=function(f){ var x=Math.round(1200*Math.log2(f/261.63)/100); return ((x%12)+12)%12; };
+    var white={ 'bday#3#1':1 };
+    var badKey=[], badJump=[];
+    RHYMES.forEach(function(r){
+      var pcs={}, all=[];
+      r.lines.forEach(function(l){ l.notes.forEach(function(n){ var p=pc(n[0]); pcs[p]=1; if(all.indexOf(p)<0) all.push(p); }); });
+      var ok=ROOTS.some(function(o){ return all.every(function(p){ return MAJ.indexOf(((p-o)%12+12)%12)>=0; }); });
+      if(!ok) badKey.push(r.id+'['+all.join(',')+']');
+      r.lines.forEach(function(l,li){
+        for(var i=1;i<l.notes.length;i++){
+          var iv=Math.round(12*Math.log2(l.notes[i][0]/l.notes[i-1][0]));
+          if(Math.abs(iv)>=12 && !white[r.id+'#'+(li+1)+'#'+(i-1)]) badJump.push(r.id+'#L'+(li+1)+'N'+(i+1)+'='+iv);
+        }
+      });
+    });
+    out.push('调内='+(badKey.length===0)+' 违例='+badKey.join(' '));
+    out.push('无多余八度跳='+(badJump.length===0)+' 违例='+badJump.join(' '));
+    done(out);
+  },300);
+  </script>`,
+
   // 自动弹中途被孩子按琴键接管/自己关掉：这一遍没听完，半截进度条要收起，
   // 不能留在屏幕上不动，看着像卡住了
   'auto-stop': () => `<script>
