@@ -230,7 +230,7 @@ function showRest(){
   // 化字渐变的 morph-a 是挂在元素上的，定时器一掐就没人把它摘掉：解锁回来第三格
   // 会永远停在古文字、汉字不显影。切后台那条路已经这么收了，到点休息也得收
   document.querySelectorAll('#wrap-hanzi .hz-stage.morph-a').forEach(el=>el.classList.remove('morph-a'));
-  if(current==='music') stopAuto();   // 自动弹那串定时器同理，顺手把按钮退回「自动弹」
+  if(current==='music') stopAuto(true);   // 自动弹那串定时器同理，顺手把按钮退回「自动弹」，半截进度条也别留着
   if(current==='rhyme') stopRhyme(); else { Rhyme.playing = false; Rhyme.mode = ''; }
   // 跟读的麦克风不归 later 管，clearTimers 掐不到：不在这里收，休息屏期间还在录，
   // 解锁后旧采样窗口还会把新一次的录音当场关掉，孩子怎么读都没星

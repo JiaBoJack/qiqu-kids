@@ -844,13 +844,23 @@ let autoTimer = 0;
 // 孩子明明弹对了却什么都没得到，进度条还永久停在满格。留个槽，休息解锁和换屏时补跑
 let musicPending = null;
 const AUTO_BEAT = 480;
-function stopAuto(){
+function stopAuto(clear){
   if(!autoOn) return;
   autoOn = false;
   clearTimeout(autoTimer); autoTimer = 0;
   document.querySelectorAll('#wrap-music .key').forEach(k=>k.classList.remove('hint','pressed','dim'));
   const b = $('#autoBtn');
   if(b) b.classList.remove('on');
+  // 手动停（按琴键接管、再点一下「自动弹」、去选歌/切跟弹）时，这一遍还没听完：
+  // 进度条留在半格不动，看着像卡住了。收起并且清空，下次再放从头亮。
+  // 放完整首那条路不传 clear，由 autoStep 自己把最后一格补满
+  if(clear){
+    const prog = $('#songProg');
+    if(prog){
+      prog.querySelectorAll('i').forEach(p=>p.classList.remove('done'));
+      prog.style.display = 'none';
+    }
+  }
 }
 function autoStep(i){
   if(!autoOn) return;
@@ -872,7 +882,7 @@ function autoStep(i){
   autoTimer = later(()=>autoStep(i+1), Math.round((Music.song.beat[i]||1)*AUTO_BEAT));
 }
 function pressKey(idx){
-  stopAuto();   // 孩子一上手就自动停，让给他弹
+  stopAuto(true);   // 孩子一上手就自动停，让给他弹；半截进度条也收起来
   const k = KEYS[idx];
   AudioFX.piano(k.f);
   const el = document.querySelector('#wrap-music .key[data-key-idx="'+idx+'"]');
@@ -913,7 +923,7 @@ $('#wrap-music').addEventListener('click', e=>{
   const pickBtn = e.target.closest('[data-action="pick"]');
   if(pickBtn){
     AudioFX.click();
-    stopAuto();
+    stopAuto(true);
     const box = $('#songPick');
     box.style.display = box.style.display==='none'?'flex':'none';
     return;
@@ -921,7 +931,7 @@ $('#wrap-music').addEventListener('click', e=>{
   const chip = e.target.closest('[data-song]');
   if(chip){
     AudioFX.click();
-    stopAuto();
+    stopAuto(true);
     Music.song = SONGS[+chip.dataset.song];
     Music.step = 0; Music.songMode = true;
     document.querySelectorAll('#songPick button').forEach(b=>b.classList.toggle('on', b===chip));
@@ -939,7 +949,7 @@ $('#wrap-music').addEventListener('click', e=>{
   const autoBtn = e.target.closest('[data-action="auto"]');
   if(autoBtn){
     AudioFX.click();
-    if(autoOn){ stopAuto(); return; }
+    if(autoOn){ stopAuto(true); return; }
     Music.songMode = false; Music.step = 0;
     const sb = $('#songBtn');
     sb.classList.remove('on'); sb.textContent = '跟弹';
@@ -959,7 +969,7 @@ $('#wrap-music').addEventListener('click', e=>{
   const songBtn = e.target.closest('[data-action="song"]');
   if(songBtn){
     AudioFX.click();
-    stopAuto();
+    stopAuto(true);
     Music.songMode = !Music.songMode; Music.step=0;
     songBtn.classList.toggle('on', Music.songMode);
     songBtn.textContent = Music.songMode?'退出':'跟弹';

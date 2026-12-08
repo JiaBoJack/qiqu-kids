@@ -935,6 +935,42 @@ const scen = {
   },300);
   </script>`,
 
+  // 自动弹中途被孩子按琴键接管/自己关掉：这一遍没听完，半截进度条要收起，
+  // 不能留在屏幕上不动，看着像卡住了
+  'auto-stop': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    go('music'); renderMusic();
+    // 换一首够长的，保证中途停的时候还没弹完
+    Music.song={name:'测试曲',seq:[0,1,2,3,4,5,6,7,8,9],beat:[1,1,1,1,1,1,1,1,1,1]};
+    renderMusic();
+    document.querySelector('#wrap-music [data-action="auto"]').click();
+    setTimeout(function(){
+      var p=document.querySelectorAll('#songProg i');
+      var lit=[].slice.call(p).filter(function(x){return x.classList.contains('done');}).length;
+      out.push('中途 显示='+document.getElementById('songProg').style.display+' 点亮='+lit+'/'+p.length);
+      // 孩子按一个琴键接管
+      document.querySelector('#wrap-music [data-key-idx="3"]').click();
+      var q=document.querySelectorAll('#songProg i');
+      var lit2=[].slice.call(q).filter(function(x){return x.classList.contains('done');}).length;
+      var disp2=document.getElementById('songProg').style.display;
+      out.push('按琴键接管 显示='+disp2+' 点亮='+lit2+' 自动弹='+autoOn);
+      out.push('按琴键后已收起='+(disp2==='none' && lit2===0 && !autoOn));
+      // 再开一次，用「自动弹」按钮自己关
+      document.querySelector('#wrap-music [data-action="auto"]').click();
+      setTimeout(function(){
+        document.querySelector('#wrap-music [data-action="auto"]').click();
+        var r=document.querySelectorAll('#songProg i');
+        var lit3=[].slice.call(r).filter(function(x){return x.classList.contains('done');}).length;
+        var disp3=document.getElementById('songProg').style.display;
+        out.push('按钮再关 显示='+disp3+' 点亮='+lit3+' 自动弹='+autoOn);
+        out.push('按钮关也已收起='+(disp3==='none' && lit3===0 && !autoOn));
+        done(out);
+      },1600);
+    },1700);
+  },300);
+  </script>`,
+
   // 拼图互换两块时的彩花：必须在重画之前放，否则炸在一张已经摘下来的旧方块上（坐标全 0）
   'puzzle-burst': () => `<script>
   setTimeout(function(){

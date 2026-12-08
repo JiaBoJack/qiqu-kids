@@ -134,7 +134,7 @@ function pauseForBackground(){
     if(current==='story'){ Story.seq++; Story.playing=false; paintStoryBtn(); }
     else if(current==='poem'){ Poem.seq++; Poem.playing=false; repeatStop(); paintPoemBtn(); }
     else if(current==='rhyme'){ stopRhyme(); }
-    else if(current==='music'){ stopAuto(); }
+    else if(current==='music'){ stopAuto(true); }
     else if(current==='hanzi' && !$('#wrap-hanzi').classList.contains('is-quiz')){
       clearTimers(); Hanzi.playing=false;
       // 变一变正好演到「古字飘过去」那一半：负责把 morph-a 摘掉的定时器被清了，

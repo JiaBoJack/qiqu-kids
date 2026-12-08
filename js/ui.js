@@ -66,7 +66,7 @@ function go(id){
   // 否则回到首页还能听见刚才那道题在讲，孩子以为程序卡住了
   if(current!==id){
     if(current==='rhyme') stopRhyme();   // 先把播放按钮和亮词复原，再统一收声
-    if(current==='music') stopAuto();    // 自动弹那串定时器同样会被下面掐掉，不先停按钮就停在「停止」上
+    if(current==='music') stopAuto(true);    // 自动弹那串定时器同样会被下面掐掉，不先停按钮就停在「停止」上
     hush();
     if(current==='story'||current==='poem'||current==='rhyme'){
       Story.seq++; Story.playing=false;
