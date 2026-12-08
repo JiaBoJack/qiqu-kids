@@ -309,10 +309,15 @@ $('#restUnlock').addEventListener('click', ()=>{
   AudioFX.click();
   openGate(()=>{
     hideRest();
-    S.extraMin += 5; save();
+    // 只有真的到点才记这 5 分钟：家长中心的「立即休息」只是提前锁屏，
+    // 孩子本来还有时间，解锁后不该把当天的限额悄悄加长
+    const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+    const atLimit = limit>0 && S.today.seconds>=limit;
+    if(atLimit) S.extraMin += 5;
+    save();
     resumeAfterRest();
     // 不再另外播「再继续玩 5 分钟吧」：接回去的那一屏自己会开口，两句叠在一起孩子分不清在听哪个
-    toast('已延长 5 分钟，回到刚才的内容');
+    toast(atLimit?'已延长 5 分钟，回到刚才的内容':'已解锁，回到刚才的内容');
   });
 });
 $('#restParent').addEventListener('click', ()=>{

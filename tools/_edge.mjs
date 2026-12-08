@@ -712,6 +712,29 @@ const scen = {
   },300);
   </script>`,
 
+  // 家长中心「立即休息」只是提前锁屏：孩子没到点时解锁，不该偷偷把当天限额加长
+  // 到点自动进休息屏那一条仍然要补 5 分钟，否则一解锁下一秒又弹回来
+  'manual-rest': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    S.sound=false;
+    var realGate=openGate;
+    openGate=function(cb){ if(cb) cb(); };
+    S.limitMin=15; S.extraMin=0; S.today=freshToday(); S.today.seconds=300;
+    go('parent');
+    document.querySelector('#wrap-parent [data-action="rest-now"]').click();
+    out.push('立即休息 屏='+current+' 休息='+restActive+' extra='+S.extraMin);
+    document.querySelector('#restUnlock').click();
+    out.push('未到点解锁 extra='+S.extraMin+' 休息='+restActive+' 提示='+document.getElementById('toast').textContent);
+    S.limitMin=10; S.extraMin=0; S.today=freshToday(); S.today.seconds=605;
+    showRest();
+    document.querySelector('#restUnlock').click();
+    out.push('到点解锁 extra='+S.extraMin+' 提示='+document.getElementById('toast').textContent);
+    openGate=realGate;
+    done(out);
+  },300);
+  </script>`,
+
   // 音乐/儿歌完成一次要记进掌握度：它们没有对错题，不补这一笔家长屏永远是 60%
   'skills': () => `<script>
   var out=[];
