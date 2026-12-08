@@ -918,6 +918,23 @@ const scen = {
   },300);
   </script>`,
 
+  // 自动弹放完整首：进度条最后一格也要点亮，不能停在「少一个音」的样子
+  'auto-pips': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    go('music'); renderMusic();
+    document.querySelector('#wrap-music [data-action="auto"]').click();
+    var total=Music.song.seq.length;
+    setTimeout(function(){
+      var pips=document.querySelectorAll('#songProg i');
+      var lit=[].slice.call(pips).filter(function(p){return p.classList.contains('done');}).length;
+      out.push('曲目='+Music.song.name+' 音数='+total+' 进度条='+lit+'/'+pips.length+' 自动弹='+autoOn);
+      out.push('文案='+document.querySelector('#musicTxt').textContent);
+      done(out);
+    }, 12000);
+  },300);
+  </script>`,
+
   // 拼图互换两块时的彩花：必须在重画之前放，否则炸在一张已经摘下来的旧方块上（坐标全 0）
   'puzzle-burst': () => `<script>
   setTimeout(function(){

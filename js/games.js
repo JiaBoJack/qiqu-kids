@@ -858,6 +858,8 @@ function autoStep(i){
   keys.forEach(k=>k.classList.remove('hint','pressed','dim'));
   if(i >= Music.song.seq.length){
     stopAuto();
+    // 最后一个音播完就收工，进度条还差最后一格没点亮，看着像少弹了一个音
+    document.querySelectorAll('#songProg i').forEach(p=>p.classList.add('done'));
     const txt = $('#musicTxt');
     if(txt) txt.textContent = '听完了，轮到你按《'+Music.song.name+'》。';
     return;
