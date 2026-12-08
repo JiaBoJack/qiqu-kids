@@ -426,10 +426,10 @@ const RHYMES = [
    scene:sceneSVG('day',[{k:'jar',x:70,y:50,w:84},{k:'person',x:176,y:54,w:66}]),
    beat:.6,
    lines:[
-     {text:'我是小茶壶，矮又胖', notes:[[N.C,1],[N.D,1],[N.E,1],[N.F,1],[N.G,1],[N.A,1],[N.C5,1],[N.G,2]]},
-     {text:'这是我的把手，这是我的嘴', notes:[[N.F,1],[N.F,1],[N.F,1],[N.E,1],[N.E,1],[N.D,1],[N.D,1],[N.D,1],[N.C,2]]},
-     {text:'听到水开咕咕叫', notes:[[N.C,1],[N.D,1],[N.E,1],[N.F,1],[N.G,1],[N.C5,2]]},
-     {text:'我就把水倒出来', notes:[[N.A,1],[N.C5,1],[N.G,1],[N.C5,1],[N.A,1],[N.G,1],[N.G,1],[N.F,1],[N.E,1],[N.D,1],[N.C,2]]}
+     {text:'我是小小茶壶，矮又胖', notes:[[N.C,1],[N.D,1],[N.E,1],[N.F,1],[N.G,1],[N.C5,1],[N.A,1],[N.C5,1],[N.G,2]]},
+     {text:'这是我的把手，这是我的嘴', notes:[[N.F,1],[N.F,1],[N.F,1],[N.F,1],[N.E,1],[N.E,1],[N.D,1],[N.D,1],[N.D,1],[N.E,1],[N.C,2]]},
+     {text:'当我灌满开水我就喊', notes:[[N.C,1],[N.D,1],[N.E,1],[N.F,1],[N.G,1],[N.C5,1],[N.A,1],[N.C5,1],[N.G,2]]},
+     {text:'提起我，倒杯水', notes:[[N.C5,1],[N.G,1],[N.G,1],[N.F,1],[N.E,1],[N.D,1],[N.C,2]]}
    ]},
   {id:'shuibaobei', title:'睡吧宝贝', cover:'moon',
    scene:sceneSVG('night',[{k:'baby',x:70,y:58,w:80},{k:'moon',x:220,y:14,w:52},{k:'star',x:40,y:24,w:34}]),
