@@ -963,6 +963,161 @@ const scen = {
       ' 有今日完成='+(txt.indexOf('今天完成')>=0)+' 只留真内容='+(txt.indexOf(STORIES[0].title)>=0));
   }catch(e){ out.push('家长中心抛错:'+e.message); }
   done(out);
+  </script>`,
+
+  // 18 个游戏的出题器：跑遍两档年龄 × 三档掌握度 × 每档 25 局，
+  // 只查「一题里不可能出现的坏题」：正确答案不唯一/没有、选项数不对、重复 key、
+  // 排序题已经排好、答案数和算式对不上、听指令的点名不在选项里
+  'game-invariants': () => `<script>
+  setTimeout(function(){
+    var bad=[], made=0;
+    function chk(id,tag,cond,detail){ if(!cond) bad.push(id+' · '+tag+(detail?(' · '+detail):'')); }
+    function uniq(a){ return new Set(a).size===a.length; }
+    function nCorrect(opts){ return opts.filter(function(o){return o.correct;}).length; }
+    function keys(a){ return a.map(function(x){return x.key;}); }
+    var ages=['small','big'], lvs=[0,.5,1];
+    Object.keys(GAME_CFG).forEach(function(id){
+      ages.forEach(function(age){
+        lvs.forEach(function(skv){
+          S.age=age; S.skill[id]=skv;
+          var want=adapt(id).opts;
+          for(var t=0;t<25;t++){
+            var r;
+            try{ r=GAME_CFG[id].make(); }
+            catch(e){ chk(id,'make 抛错',false,age+'/'+skv+' · '+e.message); break; }
+            made++;
+            if(id==='animals'||id==='colors'||id==='shapes'||id==='pattern'){
+              chk(id,'选项数='+want,r.opts.length===want,age+'/'+skv+' 实际 '+r.opts.length);
+              chk(id,'正确答案唯一',nCorrect(r.opts)===1,age+'/'+skv+' 有 '+nCorrect(r.opts)+' 个');
+              chk(id,'选项 key 不重复',uniq(keys(r.opts)),keys(r.opts).join(','));
+              chk(id,'选项都有图',r.opts.every(function(o){return typeof o.svg==='string'&&o.svg.length>18;}),age+'/'+skv);
+            }
+            if(id==='mix'){
+              var lv=levelOf(id);
+              var mixWant=S.age==='small'?(lv===2?3:2):(lv===0?3:lv===2?5:4);
+              chk(id,'选项数按难度曲线='+mixWant,r.opts.length===mixWant,age+'/'+skv+' 实际 '+r.opts.length);
+              chk(id,'正确答案唯一',nCorrect(r.opts)===1,age+'/'+skv+' 有 '+nCorrect(r.opts)+' 个');
+              chk(id,'选项 key 不重复',uniq(keys(r.opts)),keys(r.opts).join(','));
+              chk(id,'选项都有图',r.opts.every(function(o){return typeof o.svg==='string'&&o.svg.length>18;}),age+'/'+skv);
+              chk(id,'答案组合唯一', nCorrect(r.opts)===1 && r.opts.filter(function(o){return o.correct;})[0].key===r.color.key+'-'+r.shape.key,age+'/'+skv);
+            }
+            if(id==='animals') chk(id,'target 在选项里且唯一',r.opts.filter(function(o){return o.key===r.target.key;}).length===1,age+'/'+skv);
+            if(id==='colors') chk(id,'target 在选项里且唯一',r.opts.filter(function(o){return o.key===r.target.key;}).length===1,age+'/'+skv);
+            if(id==='shapes') chk(id,'target 在选项里且唯一',r.opts.filter(function(o){return o.key===r.target.key;}).length===1,age+'/'+skv);
+            if(id==='pattern'){
+              chk(id,'序列长度',r.seq.length===4||r.seq.length===6,age+'/'+skv+' 实际 '+r.seq.length);
+              chk(id,'答案在选项里',r.opts.some(function(o){return o.key===r.answer.key;}),age+'/'+skv);
+            }
+            if(id==='shadow'){
+              chk(id,'正确答案唯一',nCorrect(r.opts)===1,age+'/'+skv);
+              chk(id,'选项 key 不重复',uniq(keys(r.opts)),keys(r.opts).join(','));
+              chk(id,'target 在选项里且唯一',r.opts.filter(function(o){return o.key===r.target.key;}).length===1,age+'/'+skv);
+              chk(id,'至少 2 个影子',r.opts.length>=2,age+'/'+skv+' 实际 '+r.opts.length);
+              var clash=function(a,b){ return (SHADOW_SAME[a]||'').split(' ').indexOf(b)>=0||(SHADOW_SAME[b]||'').split(' ').indexOf(a)>=0; };
+              var same=false;
+              for(var x=0;x<r.opts.length;x++) for(var y=x+1;y<r.opts.length;y++) if(clash(r.opts[x].key,r.opts[y].key)) same=true;
+              chk(id,'同框没有两个一样的影子',!same,age+'/'+skv);
+            }
+            if(id==='compare'){
+              chk(id,'答案侧合法',r.answer==='left'||r.answer==='right',age+'/'+skv+' 实际 '+r.answer);
+              chk(id,'两边都在',!!(r.left&&r.right),age+'/'+skv);
+              if(r.mode==='more'||r.mode==='long'){
+                chk(id,'两边数量不等',r.left.n!==r.right.n,age+'/'+skv+' 左 '+r.left.n+' 右 '+r.right.n);
+                chk(id,'两边数量为正',r.left.n>0&&r.right.n>0,age+'/'+skv);
+                chk(id,'答案侧更多',r.answer==='left'?r.left.n>r.right.n:r.right.n>r.left.n,age+'/'+skv);
+              }else{
+                chk(id,'大小不同',r.left.px!==r.right.px,age+'/'+skv);
+                chk(id,'答案侧更大',r.answer==='left'?r.left.px>r.right.px:r.right.px>r.left.px,age+'/'+skv);
+              }
+            }
+            if(id==='counting'){
+              chk(id,'答案在范围内',r.answer>=1&&r.answer<=adapt(id).countMax,age+'/'+skv+' 答案 '+r.answer);
+              chk(id,'小鱼数=答案',r.slots.length===r.answer,age+'/'+skv+' '+r.slots.length+'!='+r.answer);
+              chk(id,'数字盘 1..10',r.nums.length===10&&r.nums.join(',')==='1,2,3,4,5,6,7,8,9,10',age+'/'+skv);
+              chk(id,'正确数字唯一',r.nums.filter(function(n){return n===r.answer;}).length===1,age+'/'+skv);
+            }
+            if(id==='order'){
+              var n=r.n;
+              chk(id,'slots 是排列',uniq(r.slots)&&r.slots.length===n&&r.slots.every(function(v){return v>=0&&v<n;}),age+'/'+skv+' '+r.slots.join(','));
+              chk(id,'order 是排列',r.order.length===n&&r.order.every(function(v,i){return v===i;})||r.order.join(',')===r.order.slice().sort(function(a,b){return b-a;}).join(','),age+'/'+skv+' '+r.order.join(','));
+              chk(id,'大小各不相同',uniq(r.sizes)&&r.sizes.length===n,age+'/'+skv+' '+r.sizes.join(','));
+              chk(id,'没有预先排好',!r.slots.every(function(rank,pos){return rank===r.order[pos];}),age+'/'+skv);
+            }
+            if(id==='listen'){
+              chk(id,'点名不重复',uniq(r.seq)&&r.seq.length===r.steps,age+'/'+skv+' '+r.seq.join(','));
+              chk(id,'点名都在选项里',r.seq.every(function(k){return r.opts.some(function(o){return o.key===k;});}),age+'/'+skv);
+              chk(id,'点名和标签对齐',r.labels.length===r.steps&&r.labels.every(function(x){return !!x;}),age+'/'+skv);
+              chk(id,'选项 key 不重复',uniq(keys(r.opts)),keys(r.opts).join(','));
+              chk(id,'步骤不超过选项数',r.steps<=r.opts.length,age+'/'+skv+' '+r.steps+'/'+r.opts.length);
+            }
+            if(id==='sort'){
+              var nb=r.items.filter(function(x){return x.belong;}).length;
+              chk(id,'该放进去的件数=需要数',nb===r.belongN,age+'/'+skv+' '+nb+'!='+r.belongN);
+              chk(id,'选项 key 不重复',uniq(keys(r.items)),keys(r.items).join(','));
+              chk(id,'总数在需要数..出题数之间',r.items.length>=r.belongN+1&&r.items.length<=6,age+'/'+skv+' 总 '+r.items.length+' 需 '+r.belongN);
+              if(!r.cat.attr){
+                chk(id,'干扰项不属于这一筐',r.items.filter(function(x){return !x.belong;}).every(function(x){return x.cat!==r.cat.name;}),age+'/'+skv);
+              }else{
+                chk(id,'属性筐只放会飞的',r.items.filter(function(x){return x.belong;}).every(function(x){return x.fly==='y';}),age+'/'+skv);
+                chk(id,'属性筐干扰项都不会飞',r.items.filter(function(x){return !x.belong;}).every(function(x){return x.fly==='n';}),age+'/'+skv);
+              }
+            }
+            if(id==='math'){
+              chk(id,'算式成立',r.sub ? (r.a-r.b===r.ans&&r.a>r.b) : (r.a+r.b===r.ans),age+'/'+skv+' '+r.a+(r.sub?'-':'+')+r.b+'='+r.ans);
+              chk(id,'正确答案唯一',nCorrect(r.opts)===1,age+'/'+skv);
+              chk(id,'正确档就是答案',r.opts.filter(function(o){return o.correct;})[0].v===r.ans,age+'/'+skv);
+              chk(id,'选项数',r.opts.length===want,age+'/'+skv+' 实际 '+r.opts.length);
+              chk(id,'选项是正数且不重复',uniq(r.opts.map(function(o){return o.v;}))&&r.opts.every(function(o){return o.v>0&&o.v<=10;}),age+'/'+skv+' '+r.opts.map(function(o){return o.v;}).join(','));
+            }
+          }
+        });
+      });
+    });
+    S.age='small'; S.skill={};
+    done({跑了多少题:made, 坏题:bad.slice(0,40), 坏题数:bad.length});
+  },300);
+  </script>`,
+
+  // 故事/诗词/汉字的答题卡：每张都必须「只有一个正确答案、选项 key 不重复、都有图有字」，
+  // 并且默认选项数符合适用年龄。内容表里写成两个 correct 或漏 svg，出题时才看得出来。
+  'quiz-invariants': () => `<script>
+  setTimeout(function(){
+    var bad=[];
+    function chk(tag,cond,detail){ if(!cond) bad.push(tag+(detail?(' · '+detail):'')); }
+    function audit(tag,q){
+      if(!q){ chk(tag+' 整个提问缺失',false,''); return; }
+      chk(tag+' 提示为空',!!(q.prompt&&String(q.prompt).trim()),'');
+      chk(tag+' 选项>=2',!!(q.opts&&q.opts.length>=2),'实际 '+((q.opts||[]).length));
+      var opts=q.opts||[];
+      var corr=opts.filter(function(o){return o.correct;}).length;
+      chk(tag+' 正确答案唯一',corr===1,'有 '+corr+' 个');
+      var ks=opts.map(function(o){return o.key;});
+      chk(tag+' 选项 key 不重复',new Set(ks).size===ks.length,ks.join(','));
+      chk(tag+' 都有 label',opts.every(function(o){return typeof o.label==='string'&&o.label.length>0;}),'');
+      chk(tag+' 都有 svg',opts.every(function(o){return typeof o.svg==='string'&&o.svg.length>20;}),'');
+    }
+    STORIES.forEach(function(s){
+      audit('故事 '+s.id+' quiz',s.quiz);
+      if(s.quiz2) audit('故事 '+s.id+' quiz2',s.quiz2);
+    });
+    POEMS.forEach(function(p){ audit('诗 '+p.id, p.quiz); });
+    ['small','big'].forEach(function(age){
+      S.age=age;
+      var n=adapt('hanzi').opts, pool=ageList(HANZI,'hanzi');
+      HANZI.forEach(function(h){
+        if(pool.indexOf(h)<0) return;      // 当前年龄看不到的字不检查
+        var others=shuffle(pool.filter(function(x){return x.id!==h.id;})).slice(0,n-1);
+        var opts=shuffle([h].concat(others)).map(function(x,i){return {key:x.id,correct:x.id===h.id,label:x.py,svg:ART.char(x.char,'#FFC53D')};});
+        audit('汉字 '+age+' '+h.id,{prompt:'「'+h.mean+'」是哪个字？',opts:opts});
+        var corr=opts.filter(function(o){return o.correct;}).length;
+        chk('汉字 '+age+' '+h.id+' 正确数=1',corr===1,'有 '+corr+' 个');
+        chk('汉字 '+age+' '+h.id+' 选项数',opts.length===n,'实际 '+opts.length);
+      });
+    });
+    S.age='small';
+    var storyQ=STORIES.reduce(function(a,s){return a+(s.quiz?1:0)+(s.quiz2?1:0);},0);
+    done({故事题:storyQ, 诗题:POEMS.filter(function(p){return !!p.quiz;}).length, 坏卡:bad.slice(0,40), 坏卡数:bad.length});
+  },300);
   </script>`
 };
 
