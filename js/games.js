@@ -161,8 +161,11 @@ const GAME_CFG = {
       const howl = Math.round(AudioFX.animal(r.target.sound)*1000);
       FX.burstAt(el, 30, 1.1);
       const say = r.target.name+'！'+r.target.fact;
-      later(()=>speakCn(say), howl+60);
-      sayNext(next, say, howl+1250);
+      // 下一题的定时器从按键这一瞬起算，而夸奖要等叫声放完才开口。只按 sayMs(say)
+      // 排就会从叫声那 2 秒里扣时间，后半句「它爱吃什么」还没念完就被下一题切掉
+      const wait = howl+60;
+      later(()=>speakCn(say), wait);
+      sayNext(next, say, wait + sayMs(say) + 150);
     }
   },
   colors:{

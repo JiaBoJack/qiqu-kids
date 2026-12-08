@@ -472,6 +472,127 @@ const scen = {
   done(out);
   </script>`,
 
+  // 答对后的夸奖有延迟（动物先叫、形状先飞回家）时，下一题必须等夸奖念完，
+  // 不能从按键那一刻起按 sayMs 到点就切，把后半句「为什么对」拦腰截断
+  'speak-cut': () => `<script>
+  setTimeout(function(){
+    var out=[], T0=performance.now(), log=[];
+    S.sound=true; renderSoundBtn();
+    var rs=speechSynthesis.speak, rc=speechSynthesis.cancel, ra=AudioFX.animal;
+    speechSynthesis.speak=function(u){ log.push({at:performance.now()-T0, text:String(u.text)}); };
+    speechSynthesis.cancel=function(){};
+    AudioFX.animal=function(){ return 1.9; };
+    go('home'); enterGame('animals');
+    var a=Round.data.target, praiseA=a.name+'！'+a.fact;
+    document.querySelector('#wrap-animals [data-correct="1"]').click();
+    setTimeout(function(){
+      var pi=log.findIndex(function(x){ return x.text.indexOf(a.fact)>=0; });
+      var nx=log[pi+1];
+      var end=pi>=0 ? log[pi].at+sayMs(praiseA) : 0;
+      out.push('动物 夸奖@'+Math.round(pi>=0?log[pi].at:-1)+' 下一题@'+Math.round(nx?nx.at:-1)+
+        ' 夸奖应到@'+Math.round(end)+' 提前='+Math.round(end-(nx?nx.at:0))+'ms');
+      log=[]; T0=performance.now();
+      enterGame('shapes');
+      var sh=Round.data.target, praiseS=sh.name+'回家啦！'+sh.hint;
+      document.querySelector('#wrap-shapes [data-correct="1"]').click();
+      setTimeout(function(){
+        var qi=log.findIndex(function(x){ return x.text.indexOf('回家啦')>=0; });
+        var qn=log[qi+1];
+        var qe=qi>=0 ? log[qi].at+sayMs(praiseS) : 0;
+        out.push('形状 夸奖@'+Math.round(qi>=0?log[qi].at:-1)+' 下一题@'+Math.round(qn?qn.at:-1)+
+          ' 夸奖应到@'+Math.round(qe)+' 提前='+Math.round(qe-(qn?qn.at:0))+'ms');
+        speechSynthesis.speak=rs; speechSynthesis.cancel=rc; AudioFX.animal=ra;
+        done(out);
+      }, 9000);
+    }, 9000);
+  },300);
+  </script>`,
+
+  // 出题器不变量：两种年龄档 × 三档掌握度各跑一批，选项必须恰好一个对、
+  // key 不重、一个空图都没有；数量/答案范围也要落在配置里，不能出现两个都对的题
+  'inv': () => `<script>
+  setTimeout(function(){
+    var out=[], bad=[];
+    function chk(cond, msg){ if(!cond) bad.push(msg); }
+    S.sound=false;
+    Object.keys(GAME_CFG).forEach(function(id){
+      [ ['small',0],['small',1],['small',2],['big',0],['big',1],['big',2] ].forEach(function(cfg){
+        S.age=cfg[0]; S.skill[id]=[0,.6,.9][cfg[1]];
+        for(var k=0;k<120;k++){
+          var tag=id+'/'+cfg[0]+'/lv'+cfg[1];
+          var r;
+          try{ r=GAME_CFG[id].make(); }catch(e){ bad.push(tag+' 抛错 '+e.message); break; }
+          chk(r && typeof r.prompt==='string' && r.prompt, tag+' 没题干');
+          chk(r && typeof r.speak==='string' && r.speak, tag+' 没语音稿');
+          if(r && r.opts){   // listen 的选项靠 seq 出场顺序判对，不是 correct 标记
+            if(id!=='listen'){
+              var nCor=r.opts.filter(function(o){return o.correct;}).length;
+              chk(nCor===1, tag+' 正确项='+nCor);
+            }
+            var keys=r.opts.map(function(o){return o.key;});
+            chk(new Set(keys).size===keys.length, tag+' key重复 '+keys.join(','));
+            r.opts.forEach(function(o){ chk(o.label&&(o.svg||id==='math'), tag+' 选项空 '+o.key); });
+          }
+          if(id==='counting'){
+            var hit=r.nums.filter(function(n){return n===r.answer;}).length;
+            chk(hit===1, tag+' 数字盘正确个数='+hit);
+            chk(r.slots.length===r.answer, tag+' 泡泡数≠答案 '+r.slots.length+'/'+r.answer);
+            var max=adapt(id).countMax;
+            chk(r.answer>=1&&r.answer<=max, tag+' 答案越界 '+r.answer+'/'+max);
+            if(cfg[0]==='big') chk(r.answer>=2, tag+' 大档答案<2');
+          }
+          if(id==='math'){
+            chk(r.opts.filter(function(o){return o.correct;}).length===1, tag+' 正确项不唯一');
+            chk(r.ans===(r.sub?r.a-r.b:r.a+r.b), tag+' 算式和答案对不上');
+            chk(r.a>0&&r.b>0&&r.ans>0, tag+' 出现非正数 '+r.a+','+r.b+'='+r.ans);
+            var vals=r.opts.map(function(o){return o.v;});
+            chk(new Set(vals).size===vals.length, tag+' 选项数字重复');
+            chk(r.opts.every(function(o){return o.v>0&&o.v<=10;}), tag+' 选项越界 '+vals.join(','));
+          }
+          if(id==='order'){
+            chk(r.sizes.length===r.n && new Set(r.sizes).size===r.n, tag+' 尺寸不唯一');
+            chk(r.slots.slice().sort(function(a,b){return a-b;}).every(function(v,i){return v===i;}), tag+' 槽位不是排列');
+            chk(r.order.slice().sort(function(a,b){return a-b;}).every(function(v,i){return v===i;}), tag+' 顺序不是排列');
+            chk(!r.slots.every(function(v,i){return v===r.order[i];}), tag+' 开局已排好');
+          }
+          if(id==='listen'){
+            chk(r.seq.length===r.steps, tag+' 指令长度≠步数');
+            chk(new Set(r.seq).size===r.seq.length, tag+' 指令目标重复');
+            var ks=r.opts.map(function(o){return o.key;});
+            chk(r.seq.every(function(x){return ks.indexOf(x)>=0;}), tag+' 指令目标不在选项里');
+          }
+          if(id==='sort'){
+            var bel=r.items.filter(function(x){return x.belong;}).length;
+            chk(bel===r.belongN, tag+' 属于筐的个数='+bel+'/'+r.belongN);
+            var ik=r.items.map(function(x){return x.key;});
+            chk(new Set(ik).size===ik.length, tag+' 素材重复');
+            chk(r.items.every(function(x){return x.svg;}), tag+' 素材空图');
+          }
+          if(id==='compare'){
+            var side=r.answer==='left'?'left':'right', oth=side==='left'?'right':'left';
+            var cv=function(s){ return r[s].n!=null ? r[s].n : r[s].px; };
+            chk(cv(side)>cv(oth), tag+' 答案不是更大/更多/更长 '+JSON.stringify([r[side],r[oth]]));
+          }
+          if(id==='mix'){
+            var good=r.opts.filter(function(o){return o.correct;})[0];
+            chk(good && good.key===r.color.key+'-'+r.shape.key, tag+' 正确项不是目标组合');
+          }
+          if(id==='pattern'){
+            var good2=r.opts.filter(function(o){return o.correct;})[0];
+            chk(good2 && good2.key===r.answer.key, tag+' 正确项不是规律下一项');
+            chk(r.seq.length>=4, tag+' 规律太短');
+          }
+        }
+      });
+    });
+    out.push('组合='+(Object.keys(GAME_CFG).length*6*120)+' 问题='+bad.length);
+    out.push(bad.slice(0,12).join(' | ') || '没有问题');
+    // 恢复年龄档，别影响后面的探针
+    S.age='small'; S.skill={};
+    done(out);
+  },300);
+  </script>`,
+
   // 答对后气泡换成了"为什么对"，重听按钮要念气泡，不要还念题干
   'replay-locked': () => `<script>
   var out=[];
