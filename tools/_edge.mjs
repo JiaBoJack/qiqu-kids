@@ -849,6 +849,24 @@ const scen = {
   },300);
   </script>`,
 
+  // 诗词按「词」筛选不该把今天推荐的那一批改写掉：切回「全部」看板要还是原来两三首
+  'poem-today-filter': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    // 先钉一批「诗」当今日推荐，切到「词」时一首都不在里面，最容易被整批覆盖
+    S.today.picks.poem = POEMS.filter(function(p){return p.kind!=='ci';}).slice(0,3).map(function(p){return p.id;});
+    var before = S.today.picks.poem.slice();
+    go('poem'); renderPoemList();
+    document.querySelectorAll('#wrap-poem [data-kind]')[2].click();   // 词
+    var after = S.today.picks.poem.slice();
+    document.querySelectorAll('#wrap-poem [data-kind]')[0].click();   // 全部
+    var back = S.today.picks.poem.slice();
+    out.push('原='+before.join(',')+' 切词后='+after.join(',')+' 回全部='+back.join(','));
+    out.push('今日推荐被筛选改写='+(before.join()!==back.join()));
+    done(out);
+  },300);
+  </script>`,
+
   // 拼图互换两块时的彩花：必须在重画之前放，否则炸在一张已经摘下来的旧方块上（坐标全 0）
   'puzzle-burst': () => `<script>
   setTimeout(function(){

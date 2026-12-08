@@ -805,7 +805,9 @@ function renderPoemList(){
       chip('shi','诗',ageList(POEMS.filter(p=>p.kind!=='ci'),'poem').length)+
       chip('ci','词',ageList(POEMS.filter(p=>p.kind==='ci'),'poem').length)+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
-    todayBox('poem', list, '--sky', '听')+
+    // 「今天听这几个」按整池挑，不能跟着「诗/词」筛选重抽：在词里挑不出原来那几首，
+    // todayPicks 会把存档里的今日推荐整批改写成词，切回全部也回不来了
+    todayBox('poem', ageList(POEMS,'poem'), '--sky', '听')+
     list.map(p=>'<button class="learn-card" type="button" data-poem="'+p.id+'" style="--c:var(--sky);--cd:var(--sky-d)">'+
       (S.learned.poem.includes(p.id)?'<span class="learn-badge">已学</span>':'')+
       '<span class="lc-art">'+ART[p.cover]()+'</span><span class="lc-txt"><b>'+esc(p.title)+(p.kind==='ci'?'<span class="poem-tag">词</span>':'')+'</b><i>'+esc(p.author)+' · 听一遍 + 赏析'+(isHard('poem',p.id)?' · 进阶':'')+'</i></span>'+
