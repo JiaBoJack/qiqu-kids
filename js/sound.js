@@ -61,12 +61,10 @@ const AudioFX = (() => {
     src.connect(f); f.connect(g); g.connect(master);
     src.start(t); src.stop(t+dur+.05);
   }
-  // ===== 跟唱编曲：木琴弹旋律，下面垫三和弦，2、4 拍上轻拍手；全是现场合成，一个字节音频都不占 =====
+  // ===== 跟唱编曲：八音盒现场合成（照 WorkBuddy 流程 B 的配方：正弦基频 + 2/3 次谐波，
+  // 短起音、指数衰减、按音符时值收尾，一条短延迟给"叮咚"余韵）。纯旋律、不垫和弦不拍手——
+  // 之前垫三和弦+拍手反而把调子糊住，听不出旋律。全现场合成，一个字节音频都不占 =====
   let songTrack = null;
-  const CHORD = {C:[130.81,164.81,196.00], F:[174.61,220.00,261.63], G:[196.00,246.94,293.66]};
-  // C 大调里按音级认和弦：E 归 C，F/A 归 F，D/G/B 归 G；认不出的一律按 C
-  const PC2CHORD = {0:'C',4:'C',5:'F',9:'F',2:'G',7:'G',11:'G'};
-  const chordName = f => PC2CHORD[Math.round(12*Math.log2(f/16.352))%12] || 'C';
   function kill(n){ try{ if(n.stop) n.stop(0); }catch(e){} try{ n.disconnect(); }catch(e){} }
   function beginSong(){
     const c = ensure(); if(!c) return null;
@@ -75,18 +73,19 @@ const AudioFX = (() => {
     let head = out;
     if(c.createDynamicsCompressor){
       const k = c.createDynamicsCompressor();
-      k.threshold.value = -9; k.ratio.value = 3;
+      k.threshold.value = -10; k.ratio.value = 2.5;
       out.connect(k); head = k;
     }
     head.connect(master);
-    const len = Math.floor(c.sampleRate*.12);
-    const buf = c.createBuffer(1,len,c.sampleRate);
-    const d = buf.getChannelData(0);
-    for(let i=0;i<len;i++) d[i] = Math.random()*2-1;
-    songTrack = {c, t0:c.currentTime+.14, out, noise:buf, nodes:[]};
+    // 八音盒余韵：一条短延迟（约 55ms、反馈很小），给每个音拖一点"叮咚"尾巴
+    const echo = c.createDelay(1.0); echo.delayTime.value = .055;
+    const fb = c.createGain(); fb.gain.value = .18;
+    const wet = c.createGain(); wet.gain.value = .22;
+    out.connect(echo); echo.connect(fb); fb.connect(echo); echo.connect(wet); wet.connect(out);
+    songTrack = {c, t0:c.currentTime+.14, out, nodes:[echo, fb, wet]};
     return songTrack;
   }
-  // 收尾时先淡出再拆节点，不然最后一小节的话筒还没响完就被掐掉
+  // 收尾时先淡出再拆节点，不然最后一个音还没响完就被掐掉
   function endSong(){
     const tr = songTrack; if(!tr) return;
     songTrack = null;
@@ -96,87 +95,40 @@ const AudioFX = (() => {
       tr.out.gain.linearRampToValueAtTime(.0001,t+.3);
     }catch(e){}
     const nodes = tr.nodes; tr.nodes = [];
-    setTimeout(()=>{ nodes.forEach(kill); try{ tr.out.disconnect(); }catch(e){} },380);
+    setTimeout(()=>{ nodes.forEach(kill); try{ tr.out.disconnect(); }catch(e){} },420);
   }
-  function bell(tr,f,at,dur,vol){
+  // 一个音 = 敲一下钢片琴：基频 + 2、3 次谐波（幅度 1 / .35 / .15，WorkBuddy 配方），
+  // 起音几毫秒后指数衰减，衰减尾巴固定 +0.15s——八分音短响、长音长响，
+  // 快速段落不会再糊成一团，调子就听得清了
+  function musicbox(tr,f,at,dur,vol){
     const c = tr.c, t = tr.t0+at;
-    const base = Math.min(1.5,Math.max(.5,dur*.9));
-    [[1,1,1],[2,.28,.5],[3.01,.12,.32],[4.98,.05,.2]].forEach(pt=>{
+    const end = t + dur + .15;
+    [[1,1],[2,.35],[3,.15]].forEach(pt=>{
       const o = c.createOscillator(), g = c.createGain();
       o.type = 'sine'; o.frequency.value = f*pt[0];
-      const d = Math.max(.12,base*pt[2]);
       g.gain.setValueAtTime(.0001,t);
-      g.gain.linearRampToValueAtTime(vol*pt[1],t+.004);
-      g.gain.exponentialRampToValueAtTime(.0006,t+d);
-      o.connect(g); g.connect(tr.out); o.start(t); o.stop(t+d+.04);
+      g.gain.linearRampToValueAtTime(vol*pt[1], t+.003);
+      g.gain.exponentialRampToValueAtTime(.0005, end);
+      o.connect(g); g.connect(tr.out); o.start(t); o.stop(end+.03);
       tr.nodes.push(o,g);
     });
   }
-  function pad(tr,freqs,at,dur,vol){
-    const c = tr.c, t = tr.t0+at;
-    const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 780;
-    lp.connect(tr.out); tr.nodes.push(lp);
-    freqs.forEach(f=>{
-      const o = c.createOscillator(), g = c.createGain();
-      o.type = 'triangle'; o.frequency.value = f;
-      g.gain.setValueAtTime(.0001,t);
-      g.gain.linearRampToValueAtTime(vol,t+.06);
-      g.gain.exponentialRampToValueAtTime(.0006,t+dur);
-      o.connect(g); g.connect(lp); o.start(t); o.stop(t+dur+.05);
-      tr.nodes.push(o,g);
-    });
-  }
-  function clap(tr,at,vol){
-    const c = tr.c;
-    [0,.013,.028].forEach(off=>{
-      const t = tr.t0+at+off;
-      const s = c.createBufferSource(); s.buffer = tr.noise; s.playbackRate.value = 1+Math.random()*.06;
-      const bp = c.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1500; bp.Q.value = .9;
-      const g = c.createGain();
-      g.gain.setValueAtTime(vol,t);
-      g.gain.exponentialRampToValueAtTime(.0006,t+.07);
-      s.connect(bp); bp.connect(g); g.connect(tr.out);
-      s.start(t); s.stop(t+.08);
-      tr.nodes.push(s,bp,g);
-    });
-  }
-  // 旋律照旧一句句走，和弦与拍手按 4 拍一小节铺开；摇篮曲（calm）只留旋律和和弦
   function arrange(lines, opt){
     const o = opt || {};
     const beat = o.beat || .48, gap = o.gap==null ? .28 : o.gap;
     const tr = beginSong();
-    const starts = [], hits = [];
-    let t = 0, b = 0;
+    const starts = [];
+    let t = 0;
     for(const ln of lines){
       starts.push(t);
       for(const nt of ln.notes){
         const dur = (nt[1]||1)*beat;
-        hits.push({f:nt[0], at:t, b0:b, b1:(nt[1]||1)});
-        if(tr) bell(tr,nt[0],t,dur,.34);
-        t += dur; b += (nt[1]||1);
+        if(tr) musicbox(tr,nt[0],t,dur,.4);
+        t += dur;
       }
       t += gap;
     }
-    const total = t;
-    // 小节跟着旋律的拍数走，不跟着秒走：句间那段空白不算拍，不然拍手会越拍越歪
-    const refOf = bp => { let r = hits[0]; for(const h of hits) if(h.b0 <= bp) r = h; return r; };
-    const timeOf = bp => {
-      const r = refOf(bp);
-      return r ? Math.min(r.at + (bp-r.b0)*beat, Math.max(0,total-.12)) : 0;
-    };
-    if(tr){
-      for(let k = 0; k*4 < b; k++){
-        const ref = refOf(k*4), at = timeOf(k*4);
-        if(!ref) break;
-        pad(tr, CHORD[chordName(ref.f)], at, Math.min(4*beat,total-at)*.95, .06);
-        if(!o.calm){
-          clap(tr,timeOf(k*4+1),.065);
-          const at4 = timeOf(k*4+3);
-          if(at4 < total-.12) clap(tr,at4,.055);
-        }
-      }
-    }
-    return {starts, total};
+    return {starts, total: t};
   }
   // 动物叫声的配方表。键是 ANIMALS[].sound，值是一段声的先后顺序（n:1 的是噪声层，其余走 tone）。
   // 仿声的两个要点：① **主体必须有音高**——一条下滑的锯齿波像喉咙，一段白噪声只像嘶嘶，所以噪声一律

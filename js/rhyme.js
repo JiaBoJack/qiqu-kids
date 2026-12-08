@@ -376,8 +376,6 @@ const RHYMES = [
    ]}
 ];
 const Rhyme = {id:null, playing:false, mode:''};
-// 哄睡和慢歌不加拍手，一拍手就不是摇篮曲了
-const CALM_RHYME = ['lullaby','yueliangzou','shuijiao','stars','shuxing','songbie'];
 function renderRhymeList(){
   go('rhyme');
   stopRhyme();   // 同屏换列表时 go() 不会停声，这里自己兜住：歌不能跟着孩子回列表
@@ -490,7 +488,7 @@ function renderRhyme(){
       Rhyme.playing=true; Rhyme.mode='play';
       hush();   // 同 r-song：别让「点播放」的旁白跟旋律叠在一起
       paintRhymeBtns();
-      const plan = AudioFX.arrange(r.lines, {calm: CALM_RHYME.includes(r.id)});
+      const plan = AudioFX.arrange(r.lines);
       plan.starts.forEach((s,i)=>later(()=>{ if(Rhyme.playing && Rhyme.mode==='play') highlightRhyme(i); }, Math.round(s*1000)+140));
       later(()=>{
         if(!Rhyme.playing || Rhyme.mode!=='play') return;
