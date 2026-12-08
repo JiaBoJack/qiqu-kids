@@ -890,6 +890,20 @@ const scen = {
   },300);
   </script>`,
 
+  // 从汉字详情/考考我按返回，离开时那股语音要收掉，不能跟到列表上继续念
+  'hanzi-leave-mute': () => `<script>
+  setTimeout(function(){
+    var out=[]; var cancels=0, speaks=0;
+    window.AndroidTts = {speak:function(){speaks++;}, enqueue:function(){}, cancel:function(){cancels++;}, setRate:function(){}};
+    S.sound=true;
+    go('hanzi'); openHanzi(HANZI[0].id);
+    var c0=cancels, s0=speaks;
+    document.querySelector('#backBtn').click();
+    out.push('打开时开口='+(s0>0)+' 返回后 cancel 次数='+(cancels-c0));
+    done(out);
+  },300);
+  </script>`,
+
   // 拼图互换两块时的彩花：必须在重画之前放，否则炸在一张已经摘下来的旧方块上（坐标全 0）
   'puzzle-burst': () => `<script>
   setTimeout(function(){
