@@ -439,6 +439,9 @@ function applySaveData(data){
   catch(e){ S = prev; throw new Error('存档内容读不懂，已保持原样'); }
   saveNow();
   applyTheme(); applyOrient(); renderSoundBtn(); updateStars();
+  // 导进来的存档可能把年龄档换了：安卓壳的系统语音倍速是原生侧的一次性设置，
+  // 不在这里重推，恢复完还按旧档的语速念（2-3 岁会偏快）
+  syncTtsRate();
   checkAch(); saveNow();
   if(current === 'parent') renderParent();
 }

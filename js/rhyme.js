@@ -538,7 +538,8 @@ function renderRhyme(){
       // 没听完不该结算，正好）
       const settle = ()=>{ if(!Rhyme.playing || Rhyme.mode!=='song') return; stopRhyme(); markLearned('rhyme',Rhyme.id); completeGame('rhyme', Rhyme.id); };
       songEl.onended = settle;
-      songEl.onerror = ()=>{ stopRhyme(); };
+      // 已经切到「跟唱」时，上一首演唱的加载/解码错误不该再把新的旋律停掉
+      songEl.onerror = ()=>{ if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); };
       songEl.src = 'audio/r_'+r.id+'.mp3';
       const startSong = ()=>{
         const total = isFinite(songEl.duration) && songEl.duration>0 ? songEl.duration*1000 : r.lines.length*2600;
@@ -548,7 +549,9 @@ function renderRhyme(){
       };
       if(isFinite(songEl.duration) && songEl.duration>0) startSong();
       else songEl.onloadedmetadata = ()=>{ if(Rhyme.playing && Rhyme.mode==='song') startSong(); };
-      songEl.play().catch(()=>{ stopRhyme(); });
+      // 切歌/切到跟唱时 pause 会让这次 play() 以 AbortError 收场：那一单已经作废，
+      // 不能再拿它去 stopRhyme，否则孩子刚按下的跟唱会被上一首的尾部当场停掉
+      songEl.play().catch(e=>{ if(isAbort(e)) return; if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); });
       return;
     }
     if(a.dataset.action==='r-play'){

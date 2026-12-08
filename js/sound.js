@@ -245,7 +245,9 @@ const AudioFX = (() => {
           try{
             a.currentTime = 0; a.volume = .85;
             const pr = a.play();
-            if(pr && pr.catch) pr.catch(()=>{ delete CALL_FILE[name]; delete callEls[name]; });
+            // 被下一声 stopCalls 掐掉时 play() 会抛 AbortError：那只是这一声被抢了，
+            // 文件本身好好的。照旧当「文件坏了」删表，这只动物整局就再也放不出真录音了
+            if(pr && pr.catch) pr.catch(e=>{ if(isAbort(e)) return; delete CALL_FILE[name]; delete callEls[name]; });
           }catch(e){ delete CALL_FILE[name]; delete callEls[name]; }
           // 元数据还没到时用剪好的实际时长，宁可多等半拍，也别让夸奖压在叫声上
           return callDur[name] || CALL_SECONDS[name] || 1.7;

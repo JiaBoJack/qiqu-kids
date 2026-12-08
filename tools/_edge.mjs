@@ -44,6 +44,30 @@ const scen = {
   },300);
   </script>`,
 
+  // 演唱还没起来就切「跟唱」：被 pause 掉的 play() 会拿 AbortError 回来，
+  // 不能把刚按下的跟唱旋律一起停掉
+  'rhyme-abort': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    var r=RHYMES[0]; SONG_HAS[r.id]=true;
+    go('rhyme'); openRhyme(r.id);
+    var origPlay=HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play=function(){
+      var e=new Error('interrupted by pause'); e.name='AbortError';
+      return Promise.reject(e);
+    };
+    document.querySelector('#wrap-rhyme [data-action="r-song"]').click();
+    document.querySelector('#wrap-rhyme [data-action="r-play"]').click();
+    Promise.resolve().then(function(){ Promise.resolve().then(function(){
+      out.push('切跟唱后 模式='+Rhyme.mode+' 在响='+Rhyme.playing+
+        ' 按钮='+document.querySelector('#wrap-rhyme [data-action="r-play"]').textContent.trim());
+      HTMLMediaElement.prototype.play=origPlay;
+      stopRhyme();
+      done(out);
+    });});
+  },300);
+  </script>`,
+
   // 句间到底空多久：拿实测的音频时长桩掉 voiceEl，量相邻两句真正开播的时刻差
   'poem-gap': () => `<script>
   var REAL={p_moon_0:3096,p_moon_1:2160,p_moon_2:2160,p_moon_3:2064,p_moon_4:2160,
