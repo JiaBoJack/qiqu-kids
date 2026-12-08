@@ -1,6 +1,6 @@
 // 奇趣乐园 · rhyme.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
 /* ================= 儿歌园 ================= */
-const N = {C:261.63,D:293.66,E:329.63,F:349.23,G:392,A:440,B:493.88,C5:523.25,D5:587.33,E5:659.25,Bb:466.16,G3:196,A3:220,B3:246.94};
+const N = {C:261.63,D:293.66,E:329.63,F:349.23,G:392,A:440,B:493.88,C5:523.25,D5:587.33,E5:659.25,Bb:466.16,F3:174.61,G3:196,A3:220,B3:246.94};
 const RHYMES = [
   {id:'tigers', title:'两只老虎', cover:'tiger',
    scene:sceneSVG('day',[{k:'tiger',x:48,y:54,w:86},{k:'tiger',x:172,y:60,w:76}]),
@@ -365,13 +365,14 @@ const RHYMES = [
    ]},
   {id:'chuntianzaina', title:'春天在哪里', cover:'flower',
    scene:sceneSVG('day',[{k:'tree',x:40,y:42,w:80},{k:'flower',x:150,y:62,w:60},{k:'oriole',x:220,y:6,w:56}]),
+   beat:.5,
    lines:[
-     {text:'春天在哪里呀', notes:[[N.C,1],[N.E,1],[N.G,1],[N.G,1],[N.A,1],[N.G,2]]},
-     {text:'春天在哪里', notes:[[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.C,2]]},
-     {text:'春天在那青翠的山林里', notes:[[N.E,1],[N.G,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
-     {text:'这里有红花呀', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,2]]},
-     {text:'这里有绿草', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.C,2]]},
-     {text:'还有那会唱歌的小黄鹂', notes:[[N.E,1],[N.G,1],[N.A,1],[N.C5,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.A,1],[N.G,2]]}
+     {text:'春天在哪里呀', notes:[[N.A,.5],[N.A,.5],[N.A,.5],[N.F,.5],[N.C,1],[N.C,1]]},
+     {text:'春天在哪里', notes:[[N.A,.5],[N.A,.5],[N.A,.5],[N.F,.5],[N.A,1]]},
+     {text:'春天在那青翠的山林里', notes:[[N.C5,.5],[N.C5,.5],[N.A,.5],[N.F,.5],[N.C,.5],[N.C,.5],[N.C,1],[N.D,.5],[N.E,.5],[N.F,.5],[N.A,.5],[N.G,2]]},
+     {text:'这里有红花呀', notes:[[N.A,.5],[N.A,.5],[N.A,.5],[N.F,.5],[N.C,1],[N.C,1]]},
+     {text:'这里有绿草', notes:[[N.A,.5],[N.A,.5],[N.A,.5],[N.F,.5],[N.A,1]]},
+     {text:'还有那会唱歌的小黄鹂', notes:[[N.C5,.5],[N.D5,.5],[N.C5,.5],[N.D5,.5],[N.C5,.5],[N.Bb,.5],[N.A,.5],[N.F,.5],[N.C,1],[N.A3,1],[N.G3,1],[N.F3,1]]}
    ]},
   {id:'shishang', title:'世上只有妈妈好', cover:'heart',
    scene:sceneSVG('day',[{k:'woman',x:50,y:42,w:80},{k:'baby',x:150,y:52,w:70},{k:'heart',x:220,y:10,w:50}]),
