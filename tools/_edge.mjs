@@ -935,6 +935,27 @@ const scen = {
   },300);
   </script>`,
 
+  // 儿歌连唱：句与句之间不能另插静音，后一句必须正好接在前一句最后一个音符的时值上
+  'rhyme-gap': () => `<script>
+  setTimeout(function(){
+    var out=[]; S.sound=false;
+    var L=[{text:'一',notes:[[261.63,1]]},{text:'二',notes:[[293.66,2]]}];
+    var p=AudioFX.arrange(L,{beat:.5});
+    out.push('两句 starts='+JSON.stringify(p.starts)+' total='+p.total+' 期望=[0,0.5]/1.5');
+    out.push('两句无空档='+(p.starts[1]===0.5 && Math.abs(p.total-1.5)<1e-9));
+    var bad=[];
+    RHYMES.forEach(function(r){
+      var q=AudioFX.arrange(r.lines,{beat:.5});
+      for(var i=1;i<r.lines.length;i++){
+        var sum=0; r.lines[i-1].notes.forEach(function(n){ sum+=(n[1]||1)*.5; });
+        if(Math.abs(q.starts[i]-(q.starts[i-1]+sum))>1e-6) bad.push(r.id+'#'+i);
+      }
+    });
+    out.push('43 首句间都紧挨='+(bad.length===0)+' 违例='+bad.join(','));
+    done(out);
+  },300);
+  </script>`,
+
   // 自动弹中途被孩子按琴键接管/自己关掉：这一遍没听完，半截进度条要收起，
   // 不能留在屏幕上不动，看着像卡住了
   'auto-stop': () => `<script>

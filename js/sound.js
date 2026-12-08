@@ -115,7 +115,9 @@ const AudioFX = (() => {
   }
   function arrange(lines, opt){
     const o = opt || {};
-    const beat = o.beat || .48, gap = o.gap==null ? .28 : o.gap;
+    // 句与句之间不再插空：歌词的停顿已经由音符时值写进去了，另外塞 .28s 会让孩子
+    // 听成「唱一句、断一下」，跟真歌的连唱完全不一样。需要留气口的调用方可以显式传 gap。
+    const beat = o.beat || .48, gap = o.gap==null ? 0 : o.gap;
     const tr = beginSong();
     const starts = [];
     let t = 0;
