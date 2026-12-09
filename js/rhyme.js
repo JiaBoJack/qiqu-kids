@@ -609,6 +609,9 @@ function renderRhyme(){
     if(a.dataset.action==='r-song'){
       if(Rhyme.playing && Rhyme.mode==='song'){ stopRhyme(); return; }
       if(Rhyme.playing) stopRhyme();   // 旋律在响：先停下，再换成成品演唱，不能只停不换
+      // 全局静音时不能再从这条路把 <audio> 放出来：成品演唱不走 AudioFX/speak，
+      // S.sound 管不到它，孩子刚点静音又听见歌声会以为开关坏了
+      if(!S.sound){ toast('已静音，先点右上角打开声音'); return; }
       if(!SONG_HAS[r.id]){ probeSong(r.id); return; }
       Rhyme.playing=true; Rhyme.mode='song';
       hush();   // 进来时那句「点播放」还没念完时按下去，不能让它压在歌上

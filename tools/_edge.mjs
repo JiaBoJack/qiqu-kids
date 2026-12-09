@@ -951,7 +951,7 @@ const scen = {
         if(Math.abs(q.starts[i]-(q.starts[i-1]+sum))>1e-6) bad.push(r.id+'#'+i);
       }
     });
-    out.push('43 首句间都紧挨='+(bad.length===0)+' 违例='+bad.join(','));
+    out.push(RHYMES.length+' 首句间都紧挨='+(bad.length===0)+' 违例='+bad.join(','));
     done(out);
   },300);
   </script>`,
@@ -980,6 +980,48 @@ const scen = {
     out.push('调内='+(badKey.length===0)+' 违例='+badKey.join(' '));
     out.push('无多余八度跳='+(badJump.length===0)+' 违例='+badJump.join(' '));
     done(out);
+  },300);
+  </script>`,
+
+  // 静音这把闸必须管住最后一条漏网的 <audio>：静音时点「听演唱」不能出声，
+  // 演唱中途按静音要立刻把这一屏的歌停干净，结算定时器到点也不能再发星星
+  'rhyme-mute': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    var r=RHYMES[0]; SONG_HAS[r.id]=true;
+    var played=0;
+    Object.defineProperty(HTMLMediaElement.prototype,'duration',{configurable:true,get:function(){return 2;}});
+    Object.defineProperty(HTMLMediaElement.prototype,'src',{configurable:true,get:function(){return '';},set:function(){}});
+    HTMLMediaElement.prototype.play=function(){ played++; return Promise.resolve(); };
+    HTMLMediaElement.prototype.pause=function(){};
+    function btn(t){ return document.querySelector('#wrap-rhyme [data-action="'+t+'"]'); }
+    function lit(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme .rhyme-line')).filter(function(e){return e.classList.contains('on')||e.classList.contains('done');}).length; }
+    go('rhyme'); openRhyme(r.id);
+    S.sound=false; renderSoundBtn();
+    btn('r-song').click();
+    out.push('静音起点 出声='+(played>0)+' playing='+Rhyme.playing+' 模式='+JSON.stringify(Rhyme.mode)+' 提示='+/已静音/.test($('#toast').textContent));
+    var stars0=S.stars, had0=(S.learned.rhyme||[]).indexOf(r.id)>=0;
+    S.sound=true; renderSoundBtn();
+    btn('r-song').click();
+    out.push('开声后 出声='+(played>0)+' playing='+Rhyme.playing+' 模式='+Rhyme.mode+' 按钮='+btn('r-song').textContent.trim());
+    setTimeout(function(){
+      out.push('唱到一半 高亮行='+lit()+' 按钮='+btn('r-song').textContent.trim());
+      $('#soundBtn').click();
+      out.push('按静音后 playing='+Rhyme.playing+' 模式='+JSON.stringify(Rhyme.mode)+' 高亮行='+lit()+' 按钮='+btn('r-song').textContent.trim()+' sound='+S.sound);
+      setTimeout(function(){
+        var had1=(S.learned.rhyme||[]).indexOf(r.id)>=0;
+        out.push('结算时点过后 星星加='+(S.stars-stars0)+' 记为已学='+(had1&&!had0));
+        out.push('静音中途停 不结星='+(S.stars===stars0 && had1===had0));
+        $('#soundBtn').click();
+        btn('r-song').click();
+        setTimeout(function(){
+          var had2=(S.learned.rhyme||[]).indexOf(r.id)>=0;
+          out.push('重新完整听完 星星加='+(S.stars-stars0)+' 记为已学='+had2+' playing='+Rhyme.playing+' 按钮='+btn('r-song').textContent.trim());
+          out.push('正常结算='+(S.stars>stars0 && had2 && !Rhyme.playing));
+          done(out);
+        }, 5000);
+      }, 5000);
+    }, 600);
   },300);
   </script>`,
 

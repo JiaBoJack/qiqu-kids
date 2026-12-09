@@ -46,7 +46,13 @@ $('#sceneHills').innerHTML = ART.hills();
 function renderSoundBtn(){ $('#soundBtn').innerHTML = icon(S.sound?'soundOn':'soundOff',26); }
 $('#soundBtn').addEventListener('click', ()=>{
   S.sound = !S.sound; save(); renderSoundBtn();
-  if(!S.sound){ hush(); toast('已静音'); }
+  if(!S.sound){
+    // 静音是当场收声：跟唱旋律和成品演唱不走 speak/AudioFX 的同一把闸，
+    // 单靠 hush 只停了 <audio>，Rhyme.playing 还挂着「停止」，演唱那条结算定时器
+    // 到点还会发星星。先把这一屏的歌彻底停掉，按钮和奖励都落回未开始
+    if(current==='rhyme') stopRhyme();
+    hush(); toast('已静音');
+  }
   else{ AudioFX.click(); toast('声音已开启'); }
 });
 $('#backBtn').addEventListener('click', ()=>{ AudioFX.click(); backStep(); });
