@@ -386,7 +386,14 @@ const RHYMES = [
      {text:'浪花听了笑微微', notes:[[N.A,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.C,.5],[N.A,1.5]]},
      {text:'小螺号', notes:[[N.A,.5],[N.E,.5],[N.E,.5]]},
      {text:'嘀嘀嘀吹', notes:[[N.A,.5],[N.E,.5],[N.E,.5],[N.E,1.5]]},
-     {text:'声声唤船归', notes:[[N.A,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.A,1],[N.G,.5],[N.A,.5],[N.G,.5],[N.E,1.5]]}
+     {text:'声声唤船归啰', notes:[[N.A,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.A,1],[N.G,.5],[N.A,.5],[N.G,.5],[N.E,1.5]]},
+     {text:'小螺号', notes:[[N.A3,.5],[N.D,.5],[N.D,.5]]},
+     {text:'嘀嘀嘀吹', notes:[[N.A,.5],[N.D,.5],[N.D,.5],[N.D,1.5]]},
+     {text:'阿爸听了快快回啰', notes:[[N.D,.5],[N.E,.5],[N.D,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.A3,.5],[N.C,1],[N.C,1]]},
+     {text:'茫茫的海滩', notes:[[N.A,1],[N.A,1],[N.G,.5],[N.E,.5],[N.D,.5],[N.A,1.5],[N.A,1]]},
+     {text:'蓝蓝的海水', notes:[[N.A,1],[N.A,1],[N.G,.5],[N.E,.5],[N.D,.5],[N.G,1.5],[N.G,1]]},
+     {text:'吹起了螺号', notes:[[N.G,1],[N.G,1],[N.A,.5],[N.G,.5],[N.E,.5],[N.D,.5],[N.E,1.5],[N.E,1]]},
+     {text:'心里美也', notes:[[N.D,1],[N.D,.5],[N.E,.5],[N.C,.5],[N.C,.5],[N.A,.5],[N.C,1.5],[N.C,1]]}
    ]},
   {id:'chuntianzaina', title:'春天在哪里', cover:'flower',
    scene:sceneSVG('day',[{k:'tree',x:40,y:42,w:80},{k:'flower',x:150,y:62,w:60},{k:'oriole',x:220,y:6,w:56}]),
@@ -489,12 +496,12 @@ const RHYMES = [
    beat:.6,
    lines:[
      {text:'黑黑的天空低垂', notes:[[N.E,1],[N.E,1],[N.E,1],[N.F,1],[N.G,1],[N.E,2],[N.D,2]]},
-     {text:'亮亮的繁星相随', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,2],[N.B,2]]},
+     {text:'亮亮的繁星相随', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,2],[N.B3,2]]},
      {text:'虫儿飞', notes:[[N.A,1],[N.E,1],[N.D,2]]},
      {text:'虫儿飞', notes:[[N.A,1],[N.E,1],[N.D,2]]},
      {text:'你在思念谁', notes:[[N.A,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
      {text:'天上的星星流泪', notes:[[N.E,1],[N.E,1],[N.E,1],[N.F,1],[N.G,1],[N.E,2],[N.D,2]]},
-     {text:'地上的玫瑰枯萎', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,2],[N.B,2]]},
+     {text:'地上的玫瑰枯萎', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,2],[N.B3,2]]},
      {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
      {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
      {text:'只要有你陪', notes:[[N.A,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
