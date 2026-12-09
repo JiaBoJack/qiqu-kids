@@ -1305,6 +1305,20 @@ button.hchip{font-family:inherit;cursor:pointer}
   #celebrate .modal-btns{margin-top:4px;gap:6px}
   #celebrate .m-btn{padding:8px 12px;font-size:14px;border-bottom-width:6px}
 }
+/* 670–739 高：默认尺寸下若庆祝弹窗同时有「再玩一次 / 下一首 / 回乐园」三个按钮，
+   一行放不下会折成两三行，把最后一个按钮挤出卡片。只把按钮排紧一点，让三个回到一行；
+   吉祥物和标题仍用默认尺寸，不做整卡压缩 */
+@media (min-height:670px) and (max-height:739px){
+  #celebrate .modal{padding:16px 18px}
+  #celebrate .celebrate-mascot{width:92px}
+  #celebrate h2{font-size:24px;margin:2px 0 0}
+  #celebrate .earn-row{font-size:17px;margin:6px auto 2px;padding:4px 12px}
+  #celebrate .sticker-reveal{margin:6px auto 2px;padding:8px 12px}
+  #celebrate .sticker-reveal svg{width:50px;height:50px}
+  #celebrate .ach-reveal{margin-top:2px}
+  #celebrate .modal-btns{gap:6px;margin-top:6px}
+  #celebrate .m-btn{padding:9px 12px;font-size:16px}
+}
 /* 极矮横屏（高 ≤309）再收一档：庆祝弹窗的贴纸+成就+奖励最满时，669 档仍差 20 多像素，
    两个主按钮会掉到弹窗滚动区下面。只压缩庆祝弹窗，不动游戏屏 */
 @media (max-height:309px){
