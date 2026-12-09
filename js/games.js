@@ -139,12 +139,17 @@ const MATH_ITEMS = [
 ];
 // 剪影相似度是实测出来的（把每个图标压成黑块渲染 60x60，逐对算像素重合率），不是手写猜的：
 // SAME = 重合 >70%，一起出题等于给两个一样大的影子，永不同框；NEAR = 55-70%，最高难度才当考点。
+// 这张表是手抄的，图一改就会漂，所以 tools/_games-check.mjs 每次体检都当场重渲一遍 17x17 复核：
+// 实测越过 70% 却没进 SAME 的，门直接红（上一版就是小鸭/大白鹅 0.7009 漏在 NEAR 里）。
 const SHADOW_SAME = {
   cat:'dog frog lion bear rabbit tiger gift', dog:'cat lion bear tiger gift',
   frog:'cat lion bear rabbit tiger gift', lion:'cat dog frog bear rabbit tiger gift',
   bear:'cat dog frog lion rabbit tiger gift', rabbit:'cat frog lion bear tiger gift',
   tiger:'cat dog frog lion bear rabbit gift', gift:'cat dog frog lion bear rabbit tiger',
-  tree:'flower balloon', flower:'tree balloon', balloon:'tree flower'
+  tree:'flower balloon', flower:'tree balloon', balloon:'tree flower',
+  // 小鸭/大白鹅 实测 0.7009，正好压过 70% 那条线：同一个「长脖子水鸟」的轮廓，
+  // 放一屏就是给两张一样的影子，所以按规则进 SAME（原来只在 NEAR 里，最高难度会同框）
+  duck:'goose', goose:'duck'
 };
 const SHADOW_NEAR = {
   cat:'duck cow tree flower', dog:'duck cow frog rabbit bird tree flower',

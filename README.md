@@ -89,8 +89,8 @@
 
 - 云端也跑：`.github/workflows/check.yml` 在每次 push / 开 PR 时，用 GitHub 的 Linux 机把**同一道门**跑一遍
   （Node 24 + 官方 Chrome deb + `fonts-noto-cjk`），完整日志传成 Artifact `selfcheck-log`。
-  判据不写在流水线里，只写在脚本里：盖章门 21 项在 `_selfcheck.mjs` 的 `CHECKS`，另外八道**强制门**各在自己的脚本里
-  ——`_baseline-check`（兼容基线：越过 Chrome 85 / Safari 14.1 的语法与写法、`dvh` 漏 `vh` 兜底）、`_overlay-check`（弹窗主按钮可达）、`_save-roundtrip`（存档码导出→清空→导入逐项相等）、`_star-cap-check`（每日给星上限：撞顶后账、文案、语音、跨天都跟实际到账走）、`_clock-check`（时钟与计时：改系统时间不能白拿当日额度、卡顿不能少算时长、家长门冷却与两处语音限速不吃墙钟）、`_multitab-check`（多窗口同开：旧窗口落盘不能吞掉另一边的进度，跟上之后限额照旧拦人）、`_mic-check`（跟读麦克风：拿不到授权或采不到声音时当场退回「先用听的」，不能让孩子干等、也不能把设备的失灵判成她没读；打分按首末过线的跨度量时长）、`_contrast-check`（文字对比度 WCAG AA 4.5:1）。
+  判据不写在流水线里，只写在脚本里：盖章门 21 项在 `_selfcheck.mjs` 的 `CHECKS`，另外九道**强制门**各在自己的脚本里
+  ——`_baseline-check`（兼容基线：越过 Chrome 85 / Safari 14.1 的语法与写法、`dvh` 漏 `vh` 兜底）、`_overlay-check`（弹窗主按钮可达）、`_save-roundtrip`（存档码导出→清空→导入逐项相等）、`_star-cap-check`（每日给星上限：撞顶后账、文案、语音、跨天都跟实际到账走）、`_clock-check`（时钟与计时：改系统时间不能白拿当日额度、卡顿不能少算时长、家长门冷却与两处语音限速不吃墙钟）、`_multitab-check`（多窗口同开：旧窗口落盘不能吞掉另一边的进度，跟上之后限额照旧拦人）、`_mic-check`（跟读麦克风：拿不到授权或采不到声音时当场退回「先用听的」，不能让孩子干等、也不能把设备的失灵判成她没读；打分按首末过线的跨度量时长）、`_contrast-check`（文字对比度 WCAG AA 4.5:1）、`_games-check`（题库：12 个出题函数 × 2 年龄 × 3 熟练度档共 2880 轮的唯一正确项/不平局/规律自洽/图文个数一致/泡泡不叠不被裁，剪影相似度表当场渲 17×17 复测，汉字近形字不许同框，内容分层表与 README 写给家长的 40/60/37/15 对齐）。
   顺带还跑 `_edge` `_walk` `_math-check` `_fit-check` `_art-bounds` `_continue-check` `_repeat-check`，只留日志不判定
 - 脚本找浏览器统一按 `process.env.CHROME_BIN` → 常见安装位置逐个探 → PATH 里的 `chrome`。
   以前 112 个脚本写死 `C:/Program Files/Google/Chrome/Application/chrome.exe`，换台机器就全是 UNKNOWN

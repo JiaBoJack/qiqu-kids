@@ -153,9 +153,30 @@ function renderHanzi(){
   hzStage(2);
   speak(h.char+'，'+h.mean+'。');
 }
+// 幼儿分不清的近形字：外框一样、只差一两笔的，其中一个当答案时另一个不能进选项。
+// 按 id 记（id 比字形稳，换字体也不会漂）；判定时两个方向都查，表写漏一边也不失效。
+const HANZI_NEAR = {
+  ri:'mu2 kou tian', mu2:'ri yue', kou:'ri tian', tian:'ri kou', yue:'mu2',
+  mu:'mi he', mi:'mu he', he:'mu mi',
+  da:'ren quan', ren:'da quan', quan:'da ren',
+  niu:'yang', yang:'niu'
+};
+function hanziNear(a,b){
+  return (HANZI_NEAR[a]||'').split(' ').indexOf(b) >= 0 || (HANZI_NEAR[b]||'').split(' ').indexOf(a) >= 0;
+}
 function hanziQuiz(h){
   const n = adapt('hanzi').opts;
-  const others = shuffle(ageList(HANZI,'hanzi').filter(x=>x.id!==h.id)).slice(0,n-1);
+  const pool = ageList(HANZI,'hanzi');
+  // 只差一两笔的字不许同框：颜色题有 COLOR_NEAR、剪影题有 SHADOW_SAME，字题此前没有——
+  // 「日」旁边站一个「田」，孩子蒙对也不算认得，蒙错反而是冤枉他。
+  // 注意是**选项两两**都不行，不是只跟答案比：光把「田」从「日」的旁边赶跑，
+  // 剩下两个干扰项「木」和「米」照样能站一块儿（_games-check 的 C1 就是这么被抓到的）。
+  const cand = shuffle(pool.filter(x=>x.id!==h.id && !hanziNear(h.id,x.id)));
+  const others = [];
+  cand.forEach(x=>{ if(others.length<n-1 && !others.some(o=>hanziNear(o.id,x.id))) others.push(x); });
+  if(others.length < n-1) cand.forEach(x=>{ if(others.length<n-1 && others.indexOf(x)<0) others.push(x); });   // 池子太小也不能出成只剩一两个选项
+  if(others.length < n-1){ const back = shuffle(pool.filter(x=>x.id!==h.id && others.indexOf(x)<0));
+    back.forEach(x=>{ if(others.length<n-1) others.push(x); }); }                          // 兜底：宁可近形同框，也不能选项数不够
   const cols = ['#FFC53D','#4CC9F0','#FF70A6','#6BCB3D'];
   const opts = shuffle([h,...others]).map((x,i)=>({key:x.id, correct:x.id===h.id, label:x.py, svg:ART.char(x.char, cols[i%cols.length])}));
   showQuiz($('#wrap-hanzi'), {
