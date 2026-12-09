@@ -1187,6 +1187,13 @@ button.hchip{font-family:inherit;cursor:pointer}
   #wrap-listen .listen-opt svg{width:min(36px,10vh);height:min(36px,10vh)}
   .num-btn{min-height:44px;border-radius:12px}
 }
+/* 341–364 高的横屏刚好越过上面“极矮横屏”的 340 阈值，影子题面从 58 跳回 84、
+   选项回到 74，3 行仍会多 3–11px；加一档中转，365 以上原尺寸已够放 */
+@media (orientation:landscape) and (min-height:341px) and (max-height:364px){
+  .shadow-target{width:min(72px,20vh);height:min(72px,20vh)}
+  .shadow-opt{min-height:64px;padding:3px 5px}
+  .shadow-opt svg{width:min(44px,11vh);height:min(44px,11vh)}
+}
 /* 平板/桌面窗口里 .app 被框成 430 宽、700 多高，影子 6 个选项排 3 行会顶出底边，
    分类也会多滚 4px；框内把间距和影子题面各收一点。高度 ≤600 的手机横屏走上面那套，不受影响 */
 @media (min-width:520px) and (min-height:601px) and (max-height:840px){
