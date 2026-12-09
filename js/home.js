@@ -91,7 +91,7 @@ function renderHome(){
     '<span class="lc-art">'+ART.gift()+'</span><span class="lc-txt"><b>'+esc(nick())+'的收集册</b><i>贴纸 '+S.stickers.length+'/'+STICKERS.length+' 张 · 成就 '+achCount()+'/'+ACH.length+' 枚</i></span>'+
     '<span class="lc-go">'+icon('star',20)+'</span></button>'+
     '<button class="learn-card" type="button" data-game="shop" style="--c:var(--teal);--cd:var(--teal-d)">'+
-    '<span class="lc-art">'+ART.rainbow()+'</span><span class="lc-txt"><b>星星小铺</b><i>'+esc(nick())+'有 '+S.stars+' 颗星星，换个新乐园配色</i></span>'+
+    '<span class="lc-art">'+ART.rainbow()+'</span><span class="lc-txt"><b>星星小铺</b><i>'+esc(nick())+'有 '+S.stars+' 颗星星，换主题、装扮和花纹</i></span>'+
     '<span class="lc-go">'+icon('gear',20)+'</span></button>';
   renderAgePill();
   renderHomeDecor();

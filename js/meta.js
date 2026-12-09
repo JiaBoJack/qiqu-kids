@@ -45,7 +45,12 @@ const ACH = [
   {id:'stickers',name:'贴纸全收集', desc:'集齐 '+STICKERS.length+' 张贴纸', icon:'heart', c:'var(--orange)', test:()=>S.stickers.length>=STICKERS.length},
   {id:'master3', name:'三项小高手', desc:'3 项达到已掌握',       icon:'shield', c:'var(--info)',  test:()=>GAME_IDS.filter(id=>levelOf(id)===2).length>=3},
   {id:'master8', name:'全能小高手', desc:'8 项达到已掌握',       icon:'shield', c:'var(--teal)',  test:()=>GAME_IDS.filter(id=>levelOf(id)===2).length>=8},
-  {id:'theme2',  name:'小小设计师', desc:'拥有 2 个主题',        icon:'refresh',c:'var(--grape)', test:()=>S.themes.length>=2}
+  {id:'theme2',  name:'小小设计师', desc:'拥有 2 个主题',        icon:'refresh',c:'var(--grape)', test:()=>S.themes.length>=2},
+  // 小铺的四类收藏各给一枚：星星涨价后单靠内容收集不够有动力，孩子要有一个「攒下去」的长目标
+  {id:'themeAll',name:'乐园收藏家', desc:'集齐全部 '+THEMES.length+' 个主题', icon:'shield', c:'var(--sunny)', test:()=>S.themes.length>=THEMES.length},
+  {id:'frame2',  name:'相框小画家', desc:'拥有 2 个相框',        icon:'frame',   c:'var(--pink)',  test:()=>S.frames.length-1>=2},
+  {id:'dress3',  name:'装扮小能手', desc:'拥有 3 件装扮',        icon:'sparkle', c:'var(--sky)',   test:()=>S.decors.length-1>=3},
+  {id:'pat2',    name:'花纹小裁缝', desc:'拥有 2 种花纹',        icon:'gear',    c:'var(--teal)',  test:()=>S.patterns.length-1>=2}
 ];
 function checkAch(){
   const got = [];
@@ -195,11 +200,12 @@ function buyFrame(id){
   S.stars -= f.cost; S.frames.push(id); S.frame = id;
   saveNow(); updateStars(true);
   AudioFX.fanfare();
-  FX.burst(app.clientWidth/2, app.clientHeight*.35, 40, 1.3);
+  FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
+  const got = checkAch();
   renderShop();
   if(current==='stickers') renderStickers();
   toast('解锁「'+f.name+'」！');
-  speak(nm('{n}换上')+f.name+'啦！');
+  speak(nm('{n}换上')+f.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
 }
 function setDecor(id){
   if(!S.decors.includes(id)) return;
@@ -223,10 +229,11 @@ function buyDecor(id){
   S.stars -= d.cost; S.decors.push(id); S.decor = id;
   saveNow(); updateStars(true);
   AudioFX.fanfare();
-  FX.burst(app.clientWidth/2, app.clientHeight*.35, 40, 1.3);
+  FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
+  const got = checkAch();
   renderShop(); renderHomeDecor();
   toast('解锁「'+d.name+'」！');
-  speak(nm('{n}换上')+d.name+'啦！');
+  speak(nm('{n}换上')+d.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
 }
 function setPattern(id){
   if(!S.patterns.includes(id)) return;
@@ -249,10 +256,11 @@ function buyPattern(id){
   S.stars -= p.cost; S.patterns.push(id); S.pattern = id;
   saveNow(); updateStars(true); applyPattern();
   AudioFX.fanfare();
-  FX.burst(app.clientWidth/2, app.clientHeight*.35, 40, 1.3);
+  FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
+  const got = checkAch();
   renderShop();
   toast('解锁「'+p.name+'」！');
-  speak(nm('{n}换上')+p.name+'啦！');
+  speak(nm('{n}换上')+p.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
 }
 
 /* ================= 完成庆祝 ================= */
@@ -604,7 +612,7 @@ function applySaveData(data){
   try{ normalize(); reconcileLearned(); }
   catch(e){ S = prev; throw new Error('存档内容读不懂，已保持原样'); }
   saveNow();
-  applyTheme(); applyOrient(); renderSoundBtn(); updateStars();
+  applyTheme(); applyPattern(); applyOrient(); renderSoundBtn(); updateStars();
   // 导进来的存档可能把年龄档换了：安卓壳的系统语音倍速是原生侧的一次性设置，
   // 不在这里重推，恢复完还按旧档的语速念（2-3 岁会偏快）
   syncTtsRate();

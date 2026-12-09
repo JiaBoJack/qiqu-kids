@@ -56,7 +56,7 @@ const FRAMES = [
   {id:'heart',  name:'爱心相框', desc:'粉粉的爱心花边',   cost:130}
 ];
 const DECORS = [
-  {id:'none',   name:'不挂挂饰', desc:'清清爽爽的小熊',   cost:0},
+  {id:'none',   name:'素面小熊', desc:'清清爽爽的小熊',   cost:0},
   {id:'balloon',name:'气球挂饰', desc:'头顶飘一只气球',   cost:40},
   {id:'flower', name:'小花挂饰', desc:'耳边别一朵小花',   cost:70},
   {id:'rainbow',name:'彩虹挂饰', desc:'身后一道小彩虹',   cost:110},

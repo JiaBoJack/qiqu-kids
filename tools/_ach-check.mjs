@@ -47,6 +47,10 @@ try{
     S.earned = 99999; S.stars = 99999;
     S.stickers = STICKERS.map(s=>s.key);
     S.themes = THEMES.map(t=>t.id); S.theme = THEMES[0].id;
+    // 小铺四类收藏也要灌满，否则新加的收集章会在满档时点不亮
+    S.frames = FRAMES.map(f=>f.id); S.frame = FRAMES[0].id;
+    S.decors = DECORS.map(d=>d.id); S.decor = DECORS[0].id;
+    S.patterns = PATTERNS.map(p=>p.id); S.pattern = PATTERNS[0].id;
     const d = new Date();
     S.history = [];
     for(let i=1;i<=30;i++){ const x = new Date(d.getTime()-i*86400000); S.history.push({date:x.toISOString().slice(0,10), sec:120, correct:6, done:4, skill:{}}); }
