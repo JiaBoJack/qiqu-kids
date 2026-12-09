@@ -19,7 +19,18 @@ const js = `<script>
                 .filter(function(v,i,a){ return a.indexOf(v) === i; });
   for(var i=0;i<ids.length;i++){
     var id = ids[i];
-    try{ go(id); }catch(e){ lines.push(id + ' 打开就抛错 ' + e.message); continue; }
+    try{
+      // 游戏屏的题目是 enterGame 才渲染的，只 go() 量到的是空壳，按钮挤爆也看不见。
+      // 数小鱼顺手按最挤的 10 条量，5 列数字和泡泡的极限都在这一档
+      if(typeof GAME_CFG !== 'undefined' && GAME_CFG[id]){
+        if(id === 'counting'){
+          var orig = GAME_CFG.counting.make;
+          GAME_CFG.counting.make = function(){ var r=orig(); r.answer=10; r.slots=bubbleLayout(10); return r; };
+          enterGame(id);
+          GAME_CFG.counting.make = orig;
+        } else enterGame(id);
+      } else go(id);
+    }catch(e){ lines.push(id + ' 打开就抛错 ' + e.message); continue; }
     var scr = document.querySelector('.screen.active');
     if(scr) scr.style.animation = 'none';
     await new Promise(function(r){ setTimeout(r, 90); });

@@ -244,7 +244,7 @@ button.hchip{font-family:inherit;cursor:pointer}
 /* ---------- 数字泡泡 ---------- */
 .pond{position:relative;height:min(250px,34vh);min-height:190px;border-radius:28px;border:4px solid var(--ink);
   background:linear-gradient(180deg,#D6F2FF,#A8E4FF);overflow:hidden;flex:none}
-.pond .wave{position:absolute;left:0;right:0;bottom:0;height:26px;opacity:.5}
+.pond .wave{position:absolute;left:0;right:0;bottom:0;width:100%;height:26px;opacity:.5}
 .bubble-slot{position:absolute;width:min(66px,calc((100% - 40px)/var(--cols,3)));aspect-ratio:1;height:auto;transform:translate(-50%,-50%)}
 .bubble-float{width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.88);
   border:3px solid var(--sky-d);display:grid;place-items:center;animation:bob 3.2s ease-in-out infinite}
