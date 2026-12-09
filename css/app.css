@@ -553,6 +553,10 @@ button.hchip{font-family:inherit;cursor:pointer}
 .usage-track{height:22px;background:var(--sand);border:3px solid var(--ink);border-radius:999px;overflow:hidden;margin:6px 0 8px}
 .usage-bar{height:100%;background:linear-gradient(90deg,var(--grass),var(--sunny),var(--coral));border-radius:999px}
 .usage-note{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.6}
+/* 存不住 / 读坏了的告警：只在真出事时才出现，文字用 --danger-d（#C1121F，白底 6.22:1）而不是 --danger */
+.save-warn{font-size:13px;font-weight:800;color:var(--danger-d);line-height:1.6;margin:0 0 9px;
+  padding:10px 12px;border-left:5px solid var(--danger);border-radius:0 12px 12px 0;background:#FDECEC}
+.save-warn b{font-weight:900}
 /* 家长中心改名字 */
 .name-row{display:flex;gap:9px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .name-input{flex:1 1 150px;min-width:120px;max-width:220px;padding:9px 14px;border:3px solid var(--ink);border-radius:16px;

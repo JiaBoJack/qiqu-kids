@@ -1,6 +1,9 @@
 // 用法：node tools/_save-roundtrip.mjs（要 Chromium，路径靠 CHROME_BIN）
-// 任务 B 的验收探针：真实页面里灌满存档 → 点「导出存档码」→ 清空 → 粘回「从存档码恢复」
+// 存档码的验收探针：真实页面里灌满存档 → 点「导出存档码」→ 清空 → 粘回「从存档码恢复」
 // → 星星 / 贴纸 / 成就 / 连玩天数逐项比对；再验一份旧格式（纯 JSON、字段名不变）的码；
+// 脏 history（同一天两条 + 乱序 + 未来日期）导入后必须合成一格、升序、趋势图不画未来；
+// 老引擎（没有 Compression/DecompressionStream 的 iOS 14.1–16.3）必须打得开新机器导的 QK1，
+// 码长度有上限（死重字段不许回来），膨胀过 4MB 的坏码必须被拒；
 // 最后把码改一位，导入必须明确报错且现有存档一位不动。
 // 只打印一份 JSON 结论；全过退出 0，有不过退出 1。它不参与 _selfcheck 的盖章。
 import fs from 'fs';
@@ -99,10 +102,19 @@ function exportViaUI(){
 function importViaUI(code){
   var box = document.getElementById('backupIn');
   if(!box) throw new Error('找不到粘贴框');
+  // 先把提示清空再点：上一节的导入尾巴可能比这一节的断言晚到（实测 20 次里碰上 1 次），
+  // 那种时候「等星星到位」会立刻返回，量到的却是上一条提示，判据看着像产品坏了其实是探针在抢跑
+  var m0 = document.getElementById('backupMsg');
+  if(m0) m0.textContent = '';
   box.value = code;
   document.querySelector('#wrap-parent [data-action="backup-import"]').click();
 }
 function msg(){ var el = document.getElementById('backupMsg'); return el ? el.textContent : ''; }
+// 等本次导入写出结论（成功或失败都算结论）。等不到也只返回，让断言报 NO，
+// 别把整条探针带崩——上一版就是拿「星星到位」当条件，偶尔抢在提示写出来之前返回
+function waitSay(ms){
+  return waitFor(function(){ return /已恢复|没有导入/.test(msg()); }, ms || 10000, '导入结论').catch(function(){ return false; });
+}
 
 async function run(){
   var out = {checks: {}, notes: [], errors: window.__err};
@@ -137,7 +149,7 @@ async function run(){
 
   // 5. 粘回导入
   importViaUI(code);
-  await waitFor(function(){ return S.stars === before.stars; }, 10000, '导入后星星恢复');
+  await waitSay();
   var after = snapshot();
   var same = JSON.stringify(before) === JSON.stringify(after);
   ck('星星/贴纸/成就/连玩天数逐项相等', same, same ? '全字段一致' : '差异：' + JSON.stringify({before: before, after: after}).slice(0, 600));
@@ -158,7 +170,7 @@ async function run(){
   ck('无压缩环境导出 QK0', /^QK0:[A-Za-z0-9_-]+\\.[0-9a-f]{8}$/.test(code0), '长度 ' + code0.length);
   clearAll();
   importViaUI(code0);
-  await waitFor(function(){ return S.stars === 314; }, 10000, 'QK0 导入');
+  await waitSay();
   ck('QK0 能读回', S.stars === 314 && S.stickers.length === 1 && S.stickers[0] === STICKERS[0].key, '星星 ' + S.stars + ' · 贴纸 ' + S.stickers.join(','));
 
   // 7. 旧格式：纯 JSON、同名字段
@@ -173,7 +185,7 @@ async function run(){
   };
   clearAll();
   importViaUI(JSON.stringify(legacy));
-  await waitFor(function(){ return S.stars === 9; }, 10000, '旧格式导入');
+  await waitSay();
   ck('旧格式纯 JSON 能读', S.stars === 9 && S.name === '旧包' && S.stickers[0] === legacy.stickers[0]
     && S.learned.story[0] === legacy.learned.story[0] && S.today.seconds === 30 && S.theme === 'cream',
     '星星 ' + S.stars + ' · 名字 ' + S.name + ' · 今日秒数 ' + S.today.seconds);
@@ -192,7 +204,7 @@ async function run(){
   ];
   clearAll();
   importViaUI(JSON.stringify(dirty));
-  await waitFor(function(){ return S.stars === 44; }, 10000, '脏档导入');
+  await waitSay();
   var hd = S.history.map(function(h){ return h.date; });
   var dup = S.history.filter(function(h){ return h.date === dayAgo(1); });
   ck('脏 history 同一天合成一格（时长累加不丢）', dup.length === 1 && dup[0].sec === 340 && dup[0].correct === 10 && dup[0].done === 3 && hd.length === 4,
@@ -205,7 +217,82 @@ async function run(){
   ck('趋势图不画比今天还晚的那天', bars.indexOf(fmt(dayAgo(-3))) < 0 && bars.length === 4, '柱子：' + bars.join(' | '));
   ck('趋势图最后一根是今天', bars.length > 0 && bars[bars.length - 1] === fmt(todayStr()), bars[bars.length - 1]);
 
-  // 9. 证伪：改一位，必须报错且现有存档不动
+  // 9. 存档瘦身：归档不再写 skill 快照
+  //    （第六批实测：90 天存档里光这份没人读的快照就占 49606/56708 字符 = 87.5%，老引擎导出的裸 JSON 因此撑到 7.5 万字符）
+  clearAll();
+  // 按改前的真实形状灌：archiveDay 以前每天存一整份 S.skill（实测 20 个键、566 字符/天）
+  var oldSnap = {}; GAME_IDS.forEach(function(id){ oldSnap[id] = 0.5; });
+  for(var dd=90; dd>=1; dd--){ S.history.push({date: dayAgo(dd), sec: 300+dd, correct: 6, done: 2, skill: Object.assign({}, oldSnap)}); }
+  S.stars = 800; S.earned = 900; S.name = '大档'; normalize(); saveNow();
+  var hkeys = Object.keys(S.history[0] || {}).sort().join(',');
+  var jsonLen = JSON.stringify(S).length;
+  ck('90 天大档里不再留 skill 快照', hkeys === 'correct,date,done,sec' && S.history.length === 90,
+    'history ' + S.history.length + ' 条 · 首条键 ' + hkeys + ' · 全量 JSON ' + jsonLen + ' 字符');
+  var qk1 = await encodeSaveCode();
+  ck('新机器导出的 QK1 码短到能发（<8000 字符）', qk1.length < 8000, 'QK1 ' + qk1.length + ' 字符');
+
+  // 10. 老 Safari（iOS 14.1–16.3 连 DecompressionStream 都没有）必须打得开别的机器导的 QK1，
+  //     否则 README 声明支持的那批设备上，唯一换机途径是断的（兜底见 js/meta.js 的 inflateRawJS）
+  var keepC = window.CompressionStream, keepD = window.DecompressionStream;
+  var backOld = null, codeOld = null, errOld = null;
+  try{
+    delete window.CompressionStream; delete window.DecompressionStream;
+    backOld = await decodeSaveCode(qk1);            // 老机器读新码
+    codeOld = await encodeSaveCode();               // 老机器导出的只能退回 QK0
+  }catch(e){ errOld = String(e && e.message || e); }
+  window.CompressionStream = keepC; window.DecompressionStream = keepD;
+  ck('老引擎（两个 stream 都没有）能解开新机器的 QK1', !errOld && !!backOld,
+    errOld ? '报错：' + errOld : '解出字段 ' + Object.keys(backOld || {}).length + ' 个');
+  ck('老引擎解出来的字段逐项相等', !!backOld && backOld.stars === 800 && (backOld.history || []).length === 90
+    && Object.keys((backOld.history || [])[0] || {}).sort().join(',') === 'correct,date,done,sec',
+    backOld ? ('stars=' + backOld.stars + ' · history=' + (backOld.history || []).length + ' 条') : '没解出来');
+  ck('老引擎导出的 QK0 码还在能粘贴的范围（≤12000 字符）', /^QK0:/.test(String(codeOld)) && codeOld.length <= 12000,
+    String(codeOld).slice(0, 4) + ' 共 ' + String(codeOld).length + ' 字符');
+
+  // 10b. 真走一遍家长的操作：粘贴 → 点「导入」，不是只测解码函数
+  clearAll();
+  delete window.DecompressionStream;
+  importViaUI(qk1);
+  var oldImport = null;
+  await waitSay(12000);
+  window.DecompressionStream = keepD;
+  if(S.stars === 800) oldImport = snapshot();
+  ck('老引擎走 UI 导入 QK1 也真的恢复', !!oldImport && oldImport.stars === 800 && oldImport.historyLen === 90 && oldImport.name === '大档',
+    oldImport ? ('星星 ' + oldImport.stars + ' · history ' + oldImport.historyLen + ' 条 · 提示 ' + msg().slice(0, 28)) : '没恢复 · 提示：' + msg().slice(0, 40));
+
+  // 10c. 兜底解压本身：与原生结果必须逐字节一致，且坏码不能把内存撑爆
+  var same = false, jsLen = -1, natLen = -1;
+  try{
+    var body10 = b64urlToBytes(qk1.slice(4, qk1.lastIndexOf('.')));
+    var viaJS = inflateRawJS(body10), viaNative = await inflateRaw(body10);
+    jsLen = viaJS.length; natLen = viaNative.length; same = jsLen === natLen;
+    for(var q=0; same && q<jsLen; q++) if(viaJS[q] !== viaNative[q]) same = false;
+  }catch(e){ out.notes.push('DATA 兜底比对出错：' + String(e && e.message || e)); }
+  ck('纯 JS 兜底与原生解压逐字节一致', same, 'JS ' + jsLen + ' 字节 vs 原生 ' + natLen + ' 字节');
+  var payloads = ['', 'a', '哈哈😀'.repeat(3), JSON.stringify(S.history).slice(0, 900), new Array(70000).join('x'), new Array(40000).fill('奇趣').join('')];
+  var mixOK = true, mixNote = [];
+  for(var pi=0; pi<payloads.length; pi++){
+    var rawP = new TextEncoder().encode(payloads[pi]);
+    var z = await deflateRaw(rawP);
+    if(!z){ mixOK = false; mixNote.push(pi + ':压不出'); continue; }
+    var a = inflateRawJS(z), sameP = a.length === rawP.length;
+    for(var k2=0; sameP && k2<rawP.length; k2++) if(a[k2] !== rawP[k2]) sameP = false;
+    if(!sameP){ mixOK = false; mixNote.push(pi + ':第 ' + k2 + ' 字节起不一致'); }
+  }
+  ck('兜底解压对 6 种负载都还原（存储块/固定码/动态码/代理对/7 万重复）', mixOK, mixNote.join(' | ') || '6/6 一致');
+  var bombMsg = null;
+  try{
+    var big = new TextEncoder().encode(new Array(5*1024*1024 + 1).join('a'));   // 5MB 同一字符，压完只有几 KB
+    var zb = await deflateRaw(big);
+    var bombCode = 'QK1:' + bytesToB64url(zb) + '.' + fnv1a(zb);
+    var keepD2 = window.DecompressionStream;
+    delete window.DecompressionStream;                                          // 逼纯 JS 那条路也得拦住
+    try{ await decodeSaveCode(bombCode); }catch(e){ bombMsg = String(e && e.message || e); }
+    window.DecompressionStream = keepD2;
+  }catch(e){ bombMsg = '构造失败：' + String(e && e.message || e); }
+  ck('膨胀过 4MB 的坏码被拒（不把浏览器撑爆）', !!bombMsg && /过大|4MB/.test(bombMsg), bombMsg || '竟然解开了');
+
+  // 11. 证伪：改一位，必须报错且现有存档不动
   clearAll();
   S.stars = 4321; S.stickers = ['keep-me']; saveNow();
   var beforeBad = snapshot();
@@ -214,13 +301,39 @@ async function run(){
   var badChar = code.charAt(cut) === 'A' ? 'B' : 'A';
   var bad = code.slice(0, cut) + badChar + code.slice(cut + 1);
   importViaUI(bad);
-  await waitFor(function(){ return /没有导入/.test(msg()); }, 10000, '坏码报错');
+  await waitSay();
   var afterBad = snapshot();
   var lsBad = null;
   try{ lsBad = JSON.parse(localStorage.getItem('qiqu-v1')); }catch(e){}
   ck('改一位后明确报错', /没有导入/.test(msg()) && /校验/.test(msg()), msg());
   ck('坏码不吞现有存档', JSON.stringify(beforeBad) === JSON.stringify(afterBad) && lsBad && lsBad.stars === 4321,
     '内存星星 ' + S.stars + ' · 盘上星星 ' + (lsBad && lsBad.stars));
+
+  // 12. 写不进本地存储必须说出来（Safari 无痕模式、禁用本地存储、存储被清满）
+  //     以前 writeSave 的 catch 是空的：孩子玩了几周，某次打开星星全空，家长只会以为应用吞了数据
+  clearAll();
+  S.stars = 55; saveNow();
+  go('parent');
+  ck('正常能存时不显示告警', !document.querySelector('#wrap-parent .save-warn'), document.querySelector('#wrap-parent .save-warn') ? '不该出现却出现了' : '没有告警块');
+  var realSet = Storage.prototype.setItem;
+  Storage.prototype.setItem = function(){ throw new DOMException('exceeded the quota', 'QuotaExceededError'); };
+  saveNow(); saveNow();
+  ck('写失败会数得下来', saveFail >= 2, 'saveFail=' + saveFail);
+  go('parent');
+  var warnEl = document.querySelector('#wrap-parent .save-warn');
+  ck('家长中心明说「这台设备现在存不住存档」', !!warnEl && /存不住/.test(warnEl.textContent) && /导出存档码/.test(warnEl.textContent),
+    warnEl ? warnEl.textContent.slice(0, 44) : '没有这块告警');
+  ck('写失败不影响内存里的进度', S.stars === 55, '星星 ' + S.stars);
+  brokenSave = true; renderParent();
+  var warnEl2 = document.querySelector('#wrap-parent .save-warn');
+  ck('存档读坏那条也说得清（并点明旧数据没删）', !!warnEl2 && /坏的/.test(warnEl2.textContent) && /qiqu-v1-broken/.test(warnEl2.textContent),
+    warnEl2 ? warnEl2.textContent.slice(-46) : '没有这块告警');
+  brokenSave = false;
+  Storage.prototype.setItem = realSet;
+  clearAll();
+  var lsOk = null;
+  try{ lsOk = JSON.parse(localStorage.getItem('qiqu-v1')); }catch(e){}
+  ck('恢复写入后存档又能落盘', !!lsOk && lsOk.stars === 0, lsOk ? '盘上星星 ' + lsOk.stars : '读不到 qiqu-v1');
 
   ck('页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
   var all = Object.keys(out.checks).every(function(k){ return out.checks[k]; });

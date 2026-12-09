@@ -560,14 +560,120 @@ function b64urlToBytes(s){
   return u8;
 }
 async function deflateRaw(u8){
-  if(typeof CompressionStream!=='function') return null;
-  const st = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  if(typeof CompressionStream!=='function') return null;   // 基线豁免：这一行本身就是检测，没有原生实现直接退回 QK0
+  const st = new Blob([u8]).stream().pipeThrough(new CompressionStream('deflate-raw'));   // 基线豁免：上一行已确认存在，缺了只是码变长，不会报错
   return new Uint8Array(await new Response(st).arrayBuffer());
 }
+// 纯 JS 的 raw deflate 解压（RFC1951，无 zlib 头），只给老引擎兜底：
+// DecompressionStream 要 Chrome 80 / Safari 16.4，而 iOS 14.1–16.3 压根没有——
+// 那台设备上「导入另一台手机导出的存档码」会整条路断掉，而这正是本应用唯一的换机途径。
+// 手写而不是退回 QK0：QK0 是 base64 裸 JSON，实测一份 90 天存档要 9 千多字符，家长粘不进微信。
+// 只走「一位一位走哈夫曼树」的朴素解法，代码短、不容易错；存档最多几十 KB，慢一点无所谓。
+const INFL_LEN_BASE = [3,4,5,6,7,8,9,10,11,13,15,17,19,23,27,31,35,43,51,59,67,83,99,115,131,163,195,227,258];
+const INFL_LEN_EXTRA = [0,0,0,0,0,0,0,0,1,1,1,1,2,2,2,2,3,3,3,3,4,4,4,4,5,5,5,5,0];
+const INFL_DIST_BASE = [1,2,3,4,5,7,9,13,17,25,33,49,65,97,129,193,257,385,513,769,1025,1537,2049,3073,4097,6145,8193,12289,16385,24577];
+const INFL_DIST_EXTRA = [0,0,0,0,1,1,2,2,3,3,4,4,5,5,6,6,7,7,8,8,9,9,10,10,11,11,12,12,13,13];
+const INFL_CLORDER = [16,17,18,0,8,7,9,6,10,5,11,4,12,3,13,2,14,1,15];
+const INFL_MAX_OUT = 4 << 20;      // 4MB 上限：存档码没有签名，防止一串坏码把内存撑爆
+function inflateRawJS(inp){
+  let ip = 0, buf = 0, cnt = 0, op = 0;
+  let out = new Uint8Array(Math.min(INFL_MAX_OUT, Math.max(1024, inp.length * 8)));
+  function bits(n){
+    while(cnt < n){
+      if(ip >= inp.length) throw new Error('存档码到这儿就断了');
+      buf |= inp[ip++] << cnt; cnt += 8;
+    }
+    const v = n === 0 ? 0 : (buf & ((1 << n) - 1));
+    buf >>>= n; cnt -= n; return v;
+  }
+  function room(k){
+    if(op + k <= out.length) return;
+    if(op + k > INFL_MAX_OUT) throw new Error('存档码解出来的内容过大（超过 4MB），拒绝');
+    const nb = new Uint8Array(Math.min(INFL_MAX_OUT, Math.max(out.length * 2, op + k)));
+    nb.set(out.subarray(0, op)); out = nb;
+  }
+  // 规范哈夫曼（RFC1951 3.2.2）：按码长排好，同一长度的码连续递增
+  function table(lens){
+    const max = lens.reduce((a,b)=>Math.max(a,b), 0);
+    if(!max) return ()=>{ throw new Error('存档码里的哈夫曼表是空的'); };
+    const cnt2 = new Int32Array(max + 1);
+    for(let i=0;i<lens.length;i++) if(lens[i]) cnt2[lens[i]]++;
+    const next = new Int32Array(max + 2);
+    for(let l=1;l<=max;l++) next[l+1] = (next[l] + cnt2[l]) << 1;
+    const map = {};
+    for(let i=0;i<lens.length;i++){
+      const L = lens[i]; if(!L) continue;
+      map[(L << 16) | next[L]] = i; next[L]++;
+    }
+    return function(){
+      let code = 0;
+      for(let l=1;l<=max;l++){
+        code = (code << 1) | bits(1);
+        const v = map[(l << 16) | code];
+        if(v !== undefined) return v;
+      }
+      throw new Error('存档码里的哈夫曼码坏了');
+    };
+  }
+  function copyBack(len, dist){
+    if(dist > op) throw new Error('存档码里的回指距离超出已解出的数据');
+    room(len);
+    for(let k=0;k<len;k++) out[op] = out[op - dist], op++;   // 允许 len > dist（重叠拷贝）
+  }
+  function blocks(lit, dist){
+    for(;;){
+      const sym = lit();
+      if(sym === 256) return;
+      if(sym < 256){ room(1); out[op++] = sym; continue; }
+      const i = sym - 257;
+      if(i < 0 || i >= INFL_LEN_BASE.length) throw new Error('存档码里的长度码越界');
+      const len = INFL_LEN_BASE[i] + bits(INFL_LEN_EXTRA[i]);
+      const di = dist();
+      if(di < 0 || di >= INFL_DIST_BASE.length) throw new Error('存档码里的距离码越界');
+      copyBack(len, INFL_DIST_BASE[di] + bits(INFL_DIST_EXTRA[di]));
+    }
+  }
+  const LIT_FIXED = (()=>{ const a = new Array(288).fill(0);
+    for(let i=0;i<144;i++) a[i]=8; for(let i=144;i<256;i++) a[i]=9;
+    for(let i=256;i<280;i++) a[i]=7; for(let i=280;i<288;i++) a[i]=8; return a; })();
+  const DIST_FIXED = (()=>{ const a = new Array(30).fill(5); return a; })();
+  let last = 0;
+  do{
+    last = bits(1);
+    const type = bits(2);
+    if(type === 0){
+      bits(cnt & 7);                                  // 字节对齐：丢掉本字节剩下的位
+      const len = bits(16), nlen = bits(16);
+      if(((len ^ 0xFFFF) & 0xFFFF) !== nlen) throw new Error('存档码里的存储块长度校验不对');
+      room(len);
+      for(let k=0;k<len;k++) out[op++] = bits(8);
+    } else if(type === 1) blocks(table(LIT_FIXED), table(DIST_FIXED));
+    else if(type === 2){
+      const hlit = bits(5) + 257, hdist = bits(5) + 1, hclen = bits(4) + 4;
+      if(hlit > 288 || hdist > 30) throw new Error('存档码里的码表过大');
+      const cl = new Array(19).fill(0);
+      for(let i=0;i<hclen;i++) cl[INFL_CLORDER[i]] = bits(3);
+      const read = table(cl), lens = [];
+      while(lens.length < hlit + hdist){
+        const s = read();
+        if(s < 16) lens.push(s);
+        else if(s === 16){ if(!lens.length) throw new Error('存档码里的码表开头就是重复码');
+          const prev = lens[lens.length-1]; for(let k=0,r=3+bits(2);k<r;k++) lens.push(prev); }
+        else if(s === 17){ for(let k=0,r=3+bits(3);k<r;k++) lens.push(0); }
+        else if(s === 18){ for(let k=0,r=11+bits(7);k<r;k++) lens.push(0); }
+        else throw new Error('存档码里的码表符号越界');
+      }
+      blocks(table(lens.slice(0, hlit)), table(lens.slice(hlit, hlit + hdist)));
+    } else throw new Error('存档码里的压缩块类型不认识');
+  } while(!last);
+  return out.subarray(0, op);
+}
 async function inflateRaw(u8){
-  if(typeof DecompressionStream!=='function') throw new Error('这个版本的应用不会解压存档码');
-  const st = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Uint8Array(await new Response(st).arrayBuffer());
+  if(typeof DecompressionStream === 'function'){   // 基线豁免：DecompressionStream（Safari 16.4+）——下面有纯 JS 兜底
+    const st = new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw'));   // 基线豁免：同上，新引擎走原生更快
+    return new Uint8Array(await new Response(st).arrayBuffer());
+  }
+  return inflateRawJS(u8);
 }
 function pickSaveKeys(o){
   if(!o || typeof o!=='object' || Array.isArray(o)) throw new Error('存档码不是对象');
@@ -601,7 +707,10 @@ async function decodeSaveCode(text){
   if(fnv1a(body) !== m[3].toLowerCase()) throw new Error('存档码校验不过，可能少粘或改动了字符');
   let raw = body;
   if(m[1] === '1'){
-    try{ raw = await inflateRaw(body); }catch(e){ throw new Error('存档码解压失败，可能没粘完整'); }
+    // 报错要说清是「码坏了」还是「这台设备解不了」：原来的文案把两者混成「可能没粘完整」，
+    // 家长会在两串完全正确的码之间反复重粘 4000 个字符
+    try{ raw = await inflateRaw(body); }
+    catch(e){ throw new Error('存档码解不开：' + (String((e && e.message) || e).slice(0, 40))); }
   }
   let o;
   try{ o = JSON.parse(new TextDecoder().decode(raw)); }catch(e){ throw new Error('存档码内容不是合法 JSON'); }
@@ -694,6 +803,15 @@ function renderParent(){
   const recent = S.history.filter(h=>h.date <= S.today.date).slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
   const maxR = Math.max(1, ...recent.map(d=>d.sec));
   const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+esc(String(d.date||'').slice(5).replace('-','/'))+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
+  // 存不上 / 读坏了必须说出来（审查第六批）。以前 writeSave 的 catch 是空的，家长只会觉得
+  // 「应用把数据弄丢了」，而真实原因常常是 Safari 无痕模式或浏览器禁用了本地存储
+  const saveWarnHTML = (saveFail>0 || brokenSave)
+    ? '<div class="save-warn">'+
+        (saveFail>0 ? '<b>这台设备现在存不住存档</b>（写本地存储已经失败 '+saveFail+' 次）。Safari 无痕模式、浏览器禁用本地存储、存储被清满都会这样。'
+          + '现在屏幕上的星星和成就只在内存里，一退出就没了 —— 要留住就立刻点下面的「导出存档码」。<br>' : '')+
+        (brokenSave ? '<b>上次读到的存档是坏的</b>，这次是从头开始玩的。坏的那份没有删，原样留在本机（键名 qiqu-v1-broken）。' : '')+
+      '</div>'
+    : '';
   $('#wrap-parent').innerHTML =
     '<div class="parent-sec"><h3>'+icon('heart',22)+'宝宝的名字</h3>'+
       '<div class="name-row">'+
@@ -783,6 +901,7 @@ function renderParent(){
       '</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('shield',22)+'存档备份（换手机 / 重装前）</h3>'+
+      saveWarnHTML+
       '<div class="usage-note">进度只存本机，卸载、换签名安装或换手机就会清空。导出这串码，用微信发给自己；在新手机上粘回来恢复。码只在本机生成，不经过网络，也没有设备号之类的隐私字段。</div>'+
       '<div class="parent-actions">'+
         '<button class="p-btn" type="button" data-action="backup-export" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('next',18)+'导出存档码</button>'+

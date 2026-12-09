@@ -10,6 +10,10 @@
 //   2) css/app.css 里用了 dvh/dvw 却没在同一条规则里先写一条非 dvh 的兜底 → FAIL
 //   3) CSS 现代特性只做 INFO 统计（数量 + 需要的最低引擎），不判定：这些老引擎是「忽略该行」，不会塌
 //   4) 每条判据都带一段「必须命中」的样本自我证伪，正则写坏了这门会立刻变红，不会假装绿
+//   5) 确实是「带检测 / 带兜底」的合法越界写法，可以在那一行写「基线豁免：理由」放行；
+//      但它必须出现在输出的「豁免项」里、理由少于 6 个字就算问题——放行是让它变可见，不是把它藏起来
+//   6) 豁免开关自己也要证伪：不带标记必须报、带标记必须不报，两边各验一次；
+//      否则开关哪天悄悄失效，后面真越界的写法也会被静默放过
 import fs from 'fs';
 import path from 'path';
 
@@ -45,7 +49,12 @@ const RULES = [
   { name:'ResizeObserver',    re:/\bResizeObserver\b/,         chrome:64,  safari:13.1, demo:'new ResizeObserver(f)' },
   { name:'IntersectionObserver', re:/\bIntersectionObserver\b/, chrome:51, safari:12.2, demo:'new IntersectionObserver(f)' },
   { name:'navigator.clipboard', re:/\bnavigator\.clipboard\b/, chrome:66,  safari:13.4, demo:'navigator.clipboard.writeText(c)' },
-  { name:'元素对象展开 {...}',  re:/\{\s*\.\.\./,               chrome:60,  safari:11.1, demo:'const o = {...a, b:1};' }
+  { name:'元素对象展开 {...}',  re:/\{\s*\.\.\./,               chrome:60,  safari:11.1, demo:'const o = {...a, b:1};' },
+  // 这两个是「存档码能不能跨设备」的门槛，不是语法糖：Safari 16.4 以下完全没有，
+  // 而 iOS 14.1–16.3 正落在 README 声明的支持范围里。用到就必须带检测或纯 JS 兜底，
+  // 否则那一头的家长导得出、进不去（第六批审查发现的，兜底见 js/meta.js 的 inflateRawJS）
+  { name:'CompressionStream',   re:/\bCompressionStream\b/,     chrome:80,  safari:16.4, demo:"new CompressionStream('deflate-raw')" },
+  { name:'DecompressionStream', re:/\bDecompressionStream\b/,   chrome:80,  safari:16.4, demo:"new DecompressionStream('deflate-raw')" }
 ];
 
 /* ---------- 把注释/字符串挖空，位置不变（这样报出来的行号是真的） ---------- */
@@ -101,15 +110,25 @@ const lineOf = (src, idx)=> src.slice(0, idx).split('\n').length;
 /* ---------- JS 侧 ---------- */
 const files = fs.readdirSync(path.join(ROOT,'js')).filter(f=>/\.js$/.test(f)).map(f=>'js/'+f).concat(['sw.js']);
 const hits = [];
-for(const rel of files){
-  const src = fs.readFileSync(path.join(ROOT, rel), 'utf8');
+const waivers = [];
+// 一行代码里写了「基线豁免」就当这条已有人核对过（要么带检测、要么带兜底），
+// 但必须**当场列出来**给人看：豁免不是把门关掉，是把责任写明白
+// 注意不能用 \b：JS 的 \w 只有 ASCII，汉字两边都算「非单词字符」，\b基线豁免\b 永远匹配不上
+const WAIVE = /基线豁免/;
+function scanSource(rel, src, into, waiv){
   const code = mask(src);
+  const rawLines = src.split('\n');
   for(const r of RULES){
     if(r.chrome <= FLOOR.chrome && r.safari <= FLOOR.safari) continue;   // 基线以内，不算问题
     let m; const re = new RegExp(r.re.source, 'g');
-    while((m = re.exec(code))){ hits.push({ 文件:rel, 行:lineOf(src, m.index), 特性:r.name, 需要:'Chrome '+r.chrome+' / Safari '+r.safari }); }
+    while((m = re.exec(code))){
+      const line = lineOf(src, m.index);
+      if(WAIVE.test(rawLines[line-1] || '')){ if(waiv) waiv.push({ 文件:rel, 行:line, 特性:r.name, 需要:'Chrome '+r.chrome+' / Safari '+r.safari }); continue; }
+      if(into) into.push({ 文件:rel, 行:line, 特性:r.name, 需要:'Chrome '+r.chrome+' / Safari '+r.safari });
+    }
   }
 }
+files.forEach(rel => scanSource(rel, fs.readFileSync(path.join(ROOT, rel), 'utf8'), hits, waivers));
 
 /* ---------- CSS 侧：dvh/dvw 必须有非 dvh 兜底；现代特性只统计 ---------- */
 const css = fs.readFileSync(path.join(ROOT,'css/app.css'), 'utf8');
@@ -162,16 +181,34 @@ for(const r of RULES){
 const cleanProbe = "const a = cond ? .15 : .2; const s = 'x ?? y ?.z .at(0)'; /* {...  } */ const arr = [ ...b ]; f(a, ...b);";
 const cleanHit = RULES.filter(r => (r.chrome > FLOOR.chrome || r.safari > FLOOR.safari) && new RegExp(r.re.source,'g').test(mask(cleanProbe)));
 
+/* ---------- 豁免机制也要自我证伪 ---------- */
+// 写了「基线豁免」就不报，没写必须报——两边各验一次，否则这个开关可能早就失效，
+// 下一次谁加个真越界的写法也会被静默放过
+const waiverProbeHit = [], waiverProbeMiss = [], waiverSelfBad = [];
+scanSource('probe', "new DecompressionStream('deflate-raw');", waiverProbeHit, null);
+scanSource('probe', "new DecompressionStream('deflate-raw');   // 基线豁免：有纯 JS 兜底", waiverProbeMiss, []);
+if(waiverProbeHit.length === 0) waiverSelfBad.push('不带标记时本该报出来，却没报（规则或扫描坏了）');
+if(waiverProbeMiss.length !== 0) waiverSelfBad.push('带「基线豁免」标记仍被报出来（标记没生效）');
+// 标记必须写清理由，光写两个字就放行等于没有门槛
+const noReason = waivers.filter(w => {
+  const src = fs.readFileSync(path.join(ROOT, w.文件), 'utf8').split('\n');
+  const line = src[w.行-1] || '';
+  const after = line.split('基线豁免')[1] || '';
+  return after.replace(/^[：:\s]*|\/\*|\*\//g,'').trim().length < 6;
+});
+
 /* ---------- 输出 ---------- */
 const bad = hits.concat(noFallback.map(x=>({ 文件:'css/app.css', 行:x.行, 特性:'dvh 没有 vh 兜底（'+x.属性+' '+x.值+'）', 需要:'Chrome 108 / Safari 15.4' })));
-const verdict = bad.length === 0 && selfBad.length === 0 && cleanHit.length === 0;
+const verdict = bad.length === 0 && selfBad.length === 0 && cleanHit.length === 0 && waiverSelfBad.length === 0 && noReason.length === 0;
 console.log(JSON.stringify({
   基线: FLOOR,
   扫描文件: files.length + 1,
   越界项: bad,
+  豁免项: waivers,
+  豁免没写理由: noReason,
   dvh无兜底: noFallback.length,
   现代CSS统计: cssInfo,
-  自检: { 判据样本失效: selfBad, 干净样本被误报: cleanHit.map(x=>x.name) },
+  自检: { 判据样本失效: selfBad, 干净样本被误报: cleanHit.map(x=>x.name), 豁免开关失效: waiverSelfBad },
   ok: verdict,
   verdict: verdict ? 'PASS 基线内（Chrome '+FLOOR.chrome+' / Safari '+FLOOR.safari+'）' : 'FAIL 有越界项'
 }, null, 1));

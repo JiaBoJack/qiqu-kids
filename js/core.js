@@ -116,13 +116,16 @@ function defaults(){ return {
 let S = defaults();
 // 同一天的归档只留一格。改过系统时间、出国换时区、手改存档码都能让同一天被切成两段，
 // 家长中心的趋势图取 history 末尾 6 条，重复日期就会画出两根柱子、日期还倒着走；
-// 90 天上限也会被重复日子挤掉真实天数。合并时 sec/correct/done 累加（都是那天的真实使用）
+// 90 天上限也会被重复日子挤掉真实天数。合并时 sec/correct/done 累加（都是那天的真实使用）。
+// 归档里**不再存 skill 快照**（2026-12-09 审查第六批）：全站没有任何一处读 h.skill，
+// 实测 90 天存档里光这部分就占 49606/56708 字符（87.5%），而老 Safari 导出的码是 base64
+// 裸 JSON，直接撑到 7.5 万字符，家长根本没法用微信传。旧码里的 skill 字段导入时忽略即可
 function mergeHistory(list){
   const by = {};
   list.forEach(h=>{
     const o = by[h.date];
-    if(o){ o.sec += h.sec; o.correct += h.correct; o.done += h.done; if(h.skill) o.skill = h.skill; }
-    else by[h.date] = {date:h.date, sec:h.sec, correct:h.correct, done:h.done, skill:h.skill||{}};
+    if(o){ o.sec += h.sec; o.correct += h.correct; o.done += h.done; }
+    else by[h.date] = {date:h.date, sec:h.sec, correct:h.correct, done:h.done};
   });
   return Object.keys(by).sort().map(k=>by[k]);
 }
@@ -130,7 +133,7 @@ function archiveDay(){
   const t = S.today;
   if(t && typeof t.date==='string' && DATE_RE.test(t.date)){
     S.history = mergeHistory(S.history.concat([{date:t.date, sec:t.seconds, correct:t.correct,
-      done:t.completions, skill:Object.assign({}, S.skill)}])).slice(-90);
+      done:t.completions}])).slice(-90);
   }
   S.today = freshToday(); S.extraMin = 0; save();
 }
@@ -148,7 +151,7 @@ function normalize(){
   if(!S.history || !Array.isArray(S.history)) S.history = [];
   S.history = mergeHistory(S.history
     .filter(h=>h && typeof h==='object' && typeof h.date==='string' && DATE_RE.test(h.date))
-    .map(h=>({date:h.date, sec:num(h.sec), correct:num(h.correct), done:num(h.done), skill:h.skill&&typeof h.skill==='object'?h.skill:{}})))
+    .map(h=>({date:h.date, sec:num(h.sec), correct:num(h.correct), done:num(h.done)})))
     .slice(-90);
   S.stars = num(S.stars);
   S.earned = Math.max(num(S.earned), S.stars);
@@ -231,6 +234,11 @@ function normalize(){
 }
 function num(v){ return typeof v==='number' && isFinite(v) && v>=0 ? v : 0; }
 let rawSave = '';
+// 存档读不到、写不进去，以前全是静默的（2026-12-09 审查第六批）：家长只会看见「某次打开之后
+// 星星全空了」，分不清是设备存不住、应用弄丢了，还是自己手滑清了数据。留两个可数的标记，
+// 家长中心那页说明白 —— 无痕模式（iOS Safari 写 localStorage 直接抛）、存储被清满、
+// 浏览器禁用本地存储，这三条路都会走到这里
+let brokenSave = false, saveFail = 0;
 try{
   rawSave = localStorage.getItem('qiqu-v1') || '';
   if(rawSave){
@@ -240,12 +248,14 @@ try{
     normalize();
   }
 }catch(e){
+  brokenSave = !!rawSave;   // 读都读不出（localStorage 被禁用）时不算「存档坏了」，那是写不进去那一类
   try{ localStorage.setItem('qiqu-v1-broken', rawSave); }catch(x){}
   S = defaults();
 }
 function writeSave(){
   if(saveBlocked) return;
-  try{ localStorage.setItem('qiqu-v1', JSON.stringify(S)); }catch(e){}
+  try{ localStorage.setItem('qiqu-v1', JSON.stringify(S)); }
+  catch(e){ saveFail++; }
 }
 function save(){
   if(saveTimer) return;
