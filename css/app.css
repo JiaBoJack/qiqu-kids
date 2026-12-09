@@ -1285,6 +1285,26 @@ button.hchip{font-family:inherit;cursor:pointer}
   .math-opt .dot-g{grid-template-columns:repeat(3,4px);grid-template-rows:repeat(3,4px);gap:1px}
   .math-opt .dot-g i{width:4px;height:4px}
 }
+/* 高度 ≤669 的窗口里，庆祝弹窗的内容比框高，两个主按钮会被挤到弹窗滚动区下面；
+   按横屏矮机那套紧凑尺寸收一档，保证「再玩一次 / 回乐园」不用滚就能按。
+   670 高以上实测两个按钮都在卡内，不再压 */
+@media (max-height:669px){
+  #celebrate{padding:10px}
+  #celebrate .modal{max-height:calc(100% - 8px);padding:8px 14px;border-width:4px;border-radius:22px}
+  #celebrate .celebrate-mascot{width:52px}
+  #celebrate h2{font-size:19px;margin:1px 0 0}
+  #celebrate .sub{font-size:12px;line-height:1.35}
+  #celebrate .earn-row{font-size:14px;margin:2px auto 1px;padding:2px 10px;gap:4px}
+  #celebrate .earn-row svg{width:16px;height:16px}
+  #celebrate .sticker-reveal{margin:2px auto 1px;padding:3px 9px;gap:7px}
+  #celebrate .sticker-reveal svg{width:34px;height:34px}
+  #celebrate .sticker-reveal .rt b{font-size:12.5px}
+  #celebrate .sticker-reveal .rt span{font-size:10px}
+  #celebrate .ach-reveal{margin-top:2px;padding:1px 8px;font-size:11px}
+  #celebrate .ach-reveal svg{width:13px;height:13px}
+  #celebrate .modal-btns{margin-top:4px;gap:6px}
+  #celebrate .m-btn{padding:8px 12px;font-size:14px;border-bottom-width:6px}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}
 }
