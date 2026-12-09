@@ -22,7 +22,7 @@ setTimeout(()=>{
     out.push('C1 题面不画气球  color-splat='+wrap.querySelectorAll('.color-splat').length+
       ' color-name='+wrap.querySelectorAll('.color-name').length+
       ' color-target='+wrap.querySelectorAll('.color-target').length);
-    out.push('C2 题面不带目标色  head含目标色='+head.includes(target.hex)+' 题目='+wrap.querySelector('.prompt, .quiz-prompt, h2')?.textContent);
+    out.push('C2 题面不带目标色  head含目标色='+head.includes(target.hex)+' 题目='+wrap.querySelector('.prompt-bubble, .prompt, .quiz-prompt, h2')?.textContent);
     out.push('C3 选项仍在  '+opts.length+' 个 正确项='+opts.filter(b=>b.dataset.correct==='1').length+
       ' 目标='+target.name+'('+target.hex+')  说话='+Round.data.speak);
   }catch(e){ out.push('探针异常 '+e.message); }
