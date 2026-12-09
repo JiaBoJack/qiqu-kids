@@ -55,6 +55,11 @@ const CLOCK = `(function(){
 const DRIVE = `(async function(){
   var DAY = 86400000;
   function sl(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  // 等一个「只有跑到下一拍 tick 才成立」的状态，最多等 maxMs，返回实际等了多久。
+  // 云端实测（run 48342097247）固定等 1.5 秒会假红：C18 那次 seconds 还是 0 —— 主 tick 是
+  // 1 秒一次的 setInterval，相位不由探针掌握，撞上 CI 上别的浏览器实例抢 CPU 时那一拍能迟到 1 秒以上。
+  // 轮询不降低判据：等不到照样红，note 里带上实际等了多久。
+  async function until(fn, maxMs){ var step = 200, t = 0; while(t < maxMs){ if(fn()) return t; await sl(step); t += step; } return t; }
   var out = {checks: {}, notes: []};
   function ck(name, ok, note){ out.checks[name] = !!ok; if(note !== undefined) out.notes.push((ok ? 'OK ' : 'NO ') + name + ' · ' + note); }
   function dayAgo(n){ var d = new Date(); d.setDate(d.getDate() - n); return ymd(d); }
@@ -118,8 +123,8 @@ const DRIVE = `(async function(){
   var h0 = S.history.length, st0 = streakDays();
   go('home');
   __off(DAY);                        // 页面开着，孩子把日期调后一天
-  await sl(1600);
-  ck('C4 跳天后日历跟上新的一天', S.today.date === todayStr(), 'today.date=' + S.today.date + ' · todayStr()=' + todayStr());
+  var w4 = await until(function(){ return S.today.date === todayStr(); }, 6000);
+  ck('C4 跳天后日历跟上新的一天', S.today.date === todayStr(), 'today.date=' + S.today.date + ' · todayStr()=' + todayStr() + ' · 等了 ' + w4 + 'ms');
   ck('C5 当日已用时长没被清零', S.today.seconds >= 600, 'seconds=' + S.today.seconds);
   ck('C6 今日已攒星与延长分钟没重置', S.today.earnedStars === 30 && S.extraMin === 2,
     'earnedStars=' + S.today.earnedStars + ' · extraMin=' + S.extraMin);
@@ -144,9 +149,9 @@ const DRIVE = `(async function(){
     '到账 ' + g + ' · 星星 ' + S.stars);
   // 把已用时长推回限额线上，再让 tick 走一步：休息屏必须立刻按住，不能因为跳了天就放人
   S.limitMin = 10; S.extraMin = 0; S.today.seconds = 600; hideRest(); go('home');
-  await sl(1500);
+  var w14 = await until(function(){ return document.getElementById('rest').classList.contains('show'); }, 6000);
   ck('C14 跳天洗不掉「已经到点」', document.getElementById('rest').classList.contains('show') && S.today.seconds >= 600,
-    '休息屏=' + document.getElementById('rest').classList.contains('show') + ' · seconds=' + S.today.seconds);
+    '休息屏=' + document.getElementById('rest').classList.contains('show') + ' · seconds=' + S.today.seconds + ' · 等了 ' + w14 + 'ms');
   // 探针自己收尾：先把已用时长从限额线上拿开再收休息屏。只 hideRest 的话，排在后面的那个 tick
   // 会因为「还在限额线上」重新把 restActive 置上，后面的计数全被挡住（是探针状态，不是产品行为）
   S.today.seconds = 0; hideRest();
@@ -160,9 +165,10 @@ const DRIVE = `(async function(){
     'seconds=' + S.today.seconds + ' · history=' + S.history.length + ' · date=' + S.today.date);
   ck('C16 正常跨天不算改表', S.clockJump === 0, 'clockJump=' + S.clockJump);
   ck('C17 连击还接着（昨天打过卡）', streakDays() === 11, '连击=' + streakDays());
-  go('home'); await sl(1500);
+  go('home');
+  var w18 = await until(function(){ return S.today.seconds >= 1; }, 6000);
   ck('C18 新的一天玩了就打卡', S.today.seconds >= 1 && streakDays() === 12,
-    'seconds=' + S.today.seconds + ' · 连击=' + streakDays());
+    'seconds=' + S.today.seconds + ' · 连击=' + streakDays() + ' · 等了 ' + w18 + 'ms');
 
   // ⑤ 冷启动往回退一天（拦不住的那条见下面的 note，不算断言）
   __off(0);
@@ -183,9 +189,11 @@ const DRIVE = `(async function(){
   __off(0); clockAnchor(); hideRest();
   build({secs: 120, streak: {day: todayStr(), n: 3}});
   var j0 = S.clockJump;
-  go('home'); await sl(1500);
-  ck('C22 正常游玩零误报', S.clockJump === j0 && dayRollSuspect() === '' && Math.abs(clockSkew()) < CLOCK_SLACK,
-    'clockJump=' + S.clockJump + ' · skew=' + Math.round(clockSkew()) + 'ms');
+  go('home');
+  var c22 = S.today.seconds;   // build 已经给了 120 秒，所以「玩过一拍」只能看它有没有往前走
+  var w22 = await until(function(){ return S.today.seconds > c22; }, 6000);   // 真的要玩过一拍才算「零误报」，否则这条是空跑
+  ck('C22 正常游玩零误报', S.today.seconds > c22 && S.clockJump === j0 && dayRollSuspect() === '' && Math.abs(clockSkew()) < CLOCK_SLACK,
+    'seconds ' + c22 + '→' + S.today.seconds + ' · 等了 ' + w22 + 'ms · clockJump=' + S.clockJump + ' · skew=' + Math.round(clockSkew()) + 'ms');
 
   // ⑦ 格式与老存档：clockJump 是设备本地状态，不进存档码（换机恢复不该带过去）
   __off(0); clockAnchor();
