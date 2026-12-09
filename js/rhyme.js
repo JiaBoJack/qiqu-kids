@@ -28,12 +28,12 @@ const RHYMES = [
    scene:sceneSVG('field',[{k:'rabbit',x:36,y:54,w:76},{k:'carrot',x:128,y:58,w:64},{k:'bear',x:198,y:50,w:82}]),
    beat:.6,
    lines:[
-     {text:'拔萝卜', notes:[[N.G,1.5],[N.A,.5],[N.C,1],[N.E,1.5],[N.D,.5],[N.C,1]]},
-     {text:'拔萝卜', notes:[[N.G,1.5],[N.A,.5],[N.C,1],[N.E,1.5],[N.D,.5],[N.C,1]]},
+     {text:'拔萝卜', notes:[[N.G3,1.5],[N.A3,.5],[N.C,1],[N.E,1.5],[N.D,.5],[N.C,1]]},
+     {text:'拔萝卜', notes:[[N.G3,1.5],[N.A3,.5],[N.C,1],[N.E,1.5],[N.D,.5],[N.C,1]]},
      {text:'嘿呦嘿呦拔萝卜', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.D,1],[N.E,1],[N.D,2]]},
-     {text:'嘿呦嘿呦拔不动', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.D,1],[N.E,1],[N.C,2]]},
-     {text:'老婆婆', notes:[[N.G,.5],[N.G,.5],[N.C,1]]},
-     {text:'快快来', notes:[[N.G,.5],[N.G,.5],[N.C,1]]},
+     {text:'嘿呦嘿呦拔不动', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.D,1],[N.E,1],[N.D,2]]},
+     {text:'老婆婆', notes:[[N.G3,1.5],[N.A3,.5],[N.C,1]]},
+     {text:'快快来', notes:[[N.E,1.5],[N.D,.5],[N.C,1]]},
      {text:'快来帮我们拔萝卜', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.D,1],[N.E,1],[N.C,2]]}
    ]},
   {id:'friends', title:'找朋友', cover:'bear',
