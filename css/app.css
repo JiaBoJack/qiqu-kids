@@ -401,6 +401,11 @@ button.hchip{font-family:inherit;cursor:pointer}
 .music-banner{display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);
   border-radius:20px;padding:9px 12px;flex:none}
 .music-banner .txt{flex:1;font-size:14.5px;font-weight:900;line-height:1.4}
+/* 320 这类窄竖屏，文案栏只剩两个字宽，横排被挤成 4 行像断了气；
+   改竖排后同样 8 个字折成两列，占的宽高不变，读起来是一列竖着的字 */
+@media (orientation:portrait) and (max-width:359px){
+  .music-banner .txt{writing-mode:vertical-lr;text-orientation:upright;max-height:64px;line-height:1.25;letter-spacing:1px}
+}
 .song-btn{border-radius:16px;background:var(--grape);color:#fff;border:3px solid var(--ink);
   border-bottom-width:6px;border-bottom-color:var(--grape-d);padding:8px 13px;font-size:14px;font-weight:900;
   transition:transform .08s,border-bottom-width .08s;flex:none}
@@ -689,10 +694,14 @@ button.hchip{font-family:inherit;cursor:pointer}
   padding:5px 15px;font-size:14px;font-weight:900;color:var(--ink);font-family:inherit;cursor:pointer;box-shadow:var(--shadow)}
 .kind-btn.on{background:var(--sky);box-shadow:0 0 0 var(--sky-d)}
 .kind-btn:active{transform:translateY(3px);border-bottom-width:3px}
-.poem-talk{background:#FFF6E2;border:3px solid var(--ink);border-bottom-width:6px;border-radius:18px;padding:10px 12px}
-.poem-talk h4{margin:0 0 2px;font-size:12px;font-weight:900;color:var(--ink-soft);letter-spacing:1px}
-.poem-talk p{margin:0 0 7px;font-size:15px;font-weight:700;line-height:1.6}
-.poem-talk p:last-child{margin-bottom:0}
+/* 赏析：不再塞在诗词右栏最下面把整页顶长，改成覆盖式卡片，横竖屏都不挤动诗句 */
+.talk-modal{max-width:460px;text-align:left;background:#FFF6E2}
+.talk-modal h2{text-align:center;margin:0 0 6px;font-size:22px}
+.talk-body h4{margin:0 0 2px;font-size:12px;font-weight:900;color:var(--ink-soft);letter-spacing:1px}
+.talk-body p{margin:0 0 9px;font-size:15px;font-weight:700;line-height:1.65}
+.talk-body p:last-child{margin-bottom:0}
+#poemTalk .modal-btns{justify-content:center}
+#poemTalk .m-btn{min-width:140px;justify-content:center}
 .poem-tag{display:inline-block;margin-left:6px;padding:1px 8px;border:2px solid var(--ink);border-radius:999px;
   font-size:11px;font-weight:900;background:var(--sky);vertical-align:2px}
 .rhyme-lines{display:flex;flex-direction:column;gap:7px}
@@ -990,11 +999,21 @@ button.hchip{font-family:inherit;cursor:pointer}
   /* 阅读器：左图右文 */
   #wrap-story,#wrap-poem,#wrap-rhyme,#wrap-hanzi{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);
     column-gap:16px;row-gap:8px;grid-auto-rows:min-content;align-content:start}
-  /* 横屏两栏里内容比屏幕高时整页要能滚：.game-wrap 的 flex:1 把它钉在一屏高，超出的按钮和讲解面板看不见也滚不到 */
+  /* 横屏两栏：整块钉在一屏高（flex:1 1 auto），正文/歌词区在框内自己滚，按钮始终留在屏幕底。
+     原来这里写 flex:1 0 auto 让整页长出去，按钮被顶到屏幕外还得整屏滚才能按到 */
   #wrap-story:not(.is-list):not(.is-quiz),#wrap-poem:not(.is-list):not(.is-quiz),
-  #wrap-rhyme:not(.is-list):not(.is-quiz),#wrap-hanzi:not(.is-list):not(.is-quiz){flex:1 0 auto}
-  #wrap-story .read-scene,#wrap-poem .read-scene,#wrap-rhyme .read-scene{grid-column:1;grid-row:1 / span 5;align-self:start}
-  #wrap-hanzi .hz-stages{grid-column:1;grid-row:1 / span 3;align-self:start}
+  #wrap-rhyme:not(.is-list):not(.is-quiz),#wrap-hanzi:not(.is-list):not(.is-quiz){flex:1 1 auto;min-height:0}
+  #wrap-story .read-scene,#wrap-poem .read-scene,#wrap-rhyme .read-scene{grid-column:1;grid-row:1 / -1;align-self:start}
+  /* 右栏把多出来的高度给正文/歌词，按钮压到底：原来所有行都挤在顶部，右栏下面空一截，
+     歌词区还限死在 112px，长儿歌要滚动才能看全。1fr 的那一行负责吃满剩余高度 */
+  #wrap-story:not(.is-list):not(.is-quiz){grid-template-rows:auto minmax(0,1fr) auto}
+  #wrap-poem:not(.is-list):not(.is-quiz){grid-template-rows:auto auto minmax(0,1fr) auto}
+  #wrap-rhyme:not(.is-list):not(.is-quiz){grid-template-rows:auto minmax(0,1fr) auto}
+  /* 汉字岛：右栏三块也按「说明—词—按钮」摊开，别全挤在上半屏 */
+  #wrap-hanzi:not(.is-list):not(.is-quiz){grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch}
+  #wrap-hanzi .hz-word-row{align-self:center;justify-self:center}
+  #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{align-content:center}
+  #wrap-hanzi .hz-stages{grid-column:1;grid-row:1 / -1;align-self:center}
   #wrap-hanzi.is-list{display:block}
   #wrap-story.is-quiz,#wrap-poem.is-quiz,#wrap-rhyme.is-quiz,#wrap-hanzi.is-quiz{display:flex;flex-direction:column}
   #wrap-story.is-quiz .opt-grid,#wrap-poem.is-quiz .opt-grid,#wrap-rhyme.is-quiz .opt-grid,#wrap-hanzi.is-quiz .opt-grid{
@@ -1009,14 +1028,10 @@ button.hchip{font-family:inherit;cursor:pointer}
   .poem-line{min-height:36px;padding:4px 10px;font-size:15px;border-radius:12px}
   /* 高亮格原来放大 1.04，横屏右栏那格会顶出容器、冒出一条横向滚动条；这里不放大，底色+阴影已经够显眼 */
   #wrap-poem .poem-line.on,#wrap-rhyme .rhyme-line.on{transform:none}
-  #wrap-poem .poem-talk{padding:7px 9px}
-  #wrap-poem .poem-talk p{font-size:12.5px;line-height:1.5;margin-bottom:5px}
-  #wrap-poem .poem-talk h4{font-size:10.5px}
   #wrap-poem .poem-line{letter-spacing:1px}
-  /* 横屏右栏很挤：歌词这块限高自己滚，换出 45px 让下面那排按钮留在屏幕里 */
-  #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{max-height:min(112px,30vh);overscroll-behavior:contain}
-  /* 故事整篇摊开，右栏给它多留点地方（能看见 3 段左右），再高就把下面按钮挤出屏幕了 */
-  #wrap-story .story-lines{max-height:min(126px,38vh);overscroll-behavior:contain}
+  /* 横屏右栏现在由 1fr 行吃满剩余高度：正文/歌词不再限死在 112/126px，
+     长内容在框内自己滚，短内容把按钮自然压到屏幕底 */
+  #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines,#wrap-story .story-lines{max-height:none}
   .story-lines{gap:4px}
   .story-line{padding:5px 10px;font-size:12.5px;line-height:1.45;border-radius:12px;border-width:2.5px}
   .rhyme-lines{gap:4px}
@@ -1194,6 +1209,21 @@ button.hchip{font-family:inherit;cursor:pointer}
   .shadow-opt{min-height:64px;padding:3px 5px}
   .shadow-opt svg{width:min(44px,11vh);height:min(44px,11vh)}
 }
+/* 379 及以下横屏：右栏三个带图标的副按钮会折成两行（568x320 实测占了 92px），
+   把诗句区挤到只剩半行。收小副按钮让三个回到一行，诗句整行完整可见 */
+@media (orientation:landscape) and (max-height:379px){
+  .read-title{font-size:16px;letter-spacing:2px}
+  .read-author{font-size:11px;margin-top:-5px}
+  .pri-btn{min-height:48px;padding:8px 16px;font-size:17px;border-bottom-width:7px}
+  .pri-btn svg{width:20px;height:20px}
+  .pri-sub{gap:5px}
+  .pri-sub .m-btn{padding:6px 5px;font-size:13px;gap:4px;letter-spacing:.5px;border-bottom-width:5px}
+  .pri-sub .m-btn svg{width:14px;height:14px}
+  #wrap-poem .poem-lines{gap:2px}
+  .poem-line{min-height:30px;padding:3px 9px;font-size:13.5px;border-radius:10px}
+  #wrap-rhyme .rhyme-lines{gap:2px}
+  .rhyme-line{padding:2px 9px;font-size:12.5px;border-radius:10px}
+}
 /* 平板/桌面窗口里 .app 被框成 430 宽、700 多高，影子 6 个选项排 3 行会顶出底边，
    分类也会多滚 4px；框内把间距和影子题面各收一点。高度 ≤600 的手机横屏走上面那套，不受影响 */
 @media (min-width:520px) and (min-height:601px) and (max-height:840px){
@@ -1320,7 +1350,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   #celebrate .m-btn{padding:9px 12px;font-size:16px}
 }
 /* 极矮横屏（高 ≤309）再收一档：庆祝弹窗的贴纸+成就+奖励最满时，669 档仍差 20 多像素，
-   两个主按钮会掉到弹窗滚动区下面。只压缩庆祝弹窗，不动游戏屏 */
+   两个主按钮会掉到弹窗滚动区下面。只压缩庆祝弹窗和赏析卡，不动游戏屏 */
 @media (max-height:309px){
   #celebrate .modal{padding:6px 10px}
   #celebrate .celebrate-mascot{width:36px}
@@ -1336,6 +1366,13 @@ button.hchip{font-family:inherit;cursor:pointer}
   #celebrate .ach-reveal svg{width:12px;height:12px}
   #celebrate .modal-btns{margin-top:2px;gap:5px}
   #celebrate .m-btn{padding:6px 10px;font-size:13px;border-bottom-width:5px}
+  /* 赏析卡：280 高时正文多出 24px，「知道啦」掉到卡内滚动区下面；这一档压字号和行距 */
+  .talk-modal{padding:8px 14px;border-width:4px;border-radius:20px}
+  .talk-modal h2{font-size:17px;margin:0 0 2px}
+  .talk-body h4{font-size:10px}
+  .talk-body p{font-size:11.5px;line-height:1.45;margin-bottom:5px}
+  #poemTalk .modal-btns{margin-top:4px;padding:0;gap:5px}
+  #poemTalk .m-btn{min-width:100px;min-height:32px;padding:5px 12px;font-size:13px;border-bottom-width:4px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}

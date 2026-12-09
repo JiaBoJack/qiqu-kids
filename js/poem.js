@@ -975,8 +975,7 @@ function renderPoem(){
       '<button class="m-btn" type="button" data-action="p-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
       '</div>'+
     '<div class="repeat-bar" id="repeatBar" hidden aria-live="polite"></div>'+
-    '</div>'+
-    (tk?'<div class="poem-talk" id="poemTalk" hidden><h4>写作背景</h4><p>'+esc(tk[0])+'</p><h4>诗句意思</h4><p>'+esc(tk[1])+'</p></div>':'');
+    '</div>';
   wrap.onclick = e=>{
     // 插图先给反应：孩子戳画不是为了操作，就是想看看「它会不会动」
     const sc = e.target.closest('.read-scene');
@@ -1018,12 +1017,12 @@ function renderPoem(){
     }
     if(a.dataset.action==='p-quiz'){ stopPoem(); showQuiz(wrap, p.quiz, ()=>{ markLearned('poem',Poem.id); completeGame('poem', Poem.id); }); }
     if(a.dataset.action==='p-talk'){
-      const panel = $('#poemTalk');
-      if(!panel) return;
-      const open = panel.hidden;
-      panel.hidden = !open;
-      if(open){ stopPoem(); highlightPoem(-1); speak(tk[0]+' '+tk[1], 'x_'+p.id); later(()=>panel.scrollIntoView({block:'nearest', behavior:'smooth'}), 80); }
-      else hush();   // 一条讲解十五到十八秒，不收声就是字藏起来了、声音还在念十几秒
+      const panel = $('#poemTalk'), body = $('#poemTalkBody');
+      if(!panel || !body || !tk) return;
+      body.innerHTML = '<h4>写作背景</h4><p>'+esc(tk[0])+'</p><h4>诗句意思</h4><p>'+esc(tk[1])+'</p>';
+      panel.classList.add('show');
+      stopPoem(); highlightPoem(-1);
+      speak(tk[0]+' '+tk[1], 'x_'+p.id);
       return;
     }
     if(a.dataset.action==='p-read'){ poemRead(p, Poem.done ? 0 : Poem.at); }
@@ -1068,3 +1067,18 @@ function poemRead(p, from){
   };
   step(i0);
 }
+/* 赏析覆盖层：卡片里「知道啦」、点卡片外的灰底、按 Esc 都能收。
+   打开时已经把 poemRead 停了，收的时候顺手把还没念完的赏析声一起收掉 */
+(function(){
+  const panel = $('#poemTalk');
+  if(!panel) return;
+  const close = ()=>{
+    if(!panel.classList.contains('show')) return;
+    panel.classList.remove('show');
+    hush();
+  };
+  const btn = $('#poemTalkClose');
+  if(btn) btn.addEventListener('click', ()=>{ AudioFX.click(); close(); });
+  panel.addEventListener('click', e=>{ if(e.target===panel) close(); });
+  document.addEventListener('keydown', e=>{ if(e.key==='Escape') close(); });
+})();

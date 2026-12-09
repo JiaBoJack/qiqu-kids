@@ -1,4 +1,4 @@
-// 弹窗可达性体检：休息屏 / 家长门 / 庆祝弹窗（两按钮 + 儿歌三按钮）
+// 弹窗可达性体检：休息屏 / 家长门 / 庆祝弹窗（两按钮 + 儿歌三按钮）/ 诗词赏析
 // 重点回答一件事：短窗口里弹窗的主按钮会不会被挤出卡片、要不要先滚动才按得到。
 // 注意两个坑：
 //   1) 不能拿覆盖层矩形判断按钮是否可见——弹窗自己 overflow-y:auto，会裁剪覆盖层矩形；
@@ -49,6 +49,15 @@ setTimeout(async function(){
   await wait(120); out.celeb3=one('#celebrate','.modal');
   var nb2=document.getElementById('modalNext'); if(nb2) nb2.hidden=true;
   await wait(60); out.celeb2=one('#celebrate','.modal');
+  // 诗词赏析：覆盖式卡片，正文最长的那首也要能一眼看到「知道啦」，不能掉进卡内滚动区
+  try{
+    document.getElementById('celebrate').classList.remove('show');
+    go('poem'); openPoem(POEMS[0].id);
+  }catch(e){ out.err.push('诗词打开 '+e.message); }
+  await wait(150);
+  var pt=document.querySelector('[data-action="p-talk"]');
+  if(pt) pt.click(); else out.err.push('赏析按钮缺失');
+  await wait(150); out.talk=one('#poemTalk','.modal');
   var ar=document.getElementById('app').getBoundingClientRect();
   out.overlayX=[].slice.call(document.querySelectorAll('.overlay.show *')).filter(function(el){
     var b=el.getBoundingClientRect(); return b.width&&b.height&&(b.right>ar.right+2||b.left<ar.left-2);}).length;
@@ -74,7 +83,7 @@ for (const size of SIZES){
   let r;
   try{ r = JSON.parse(raw); }catch(e){ console.log(size+' UNKNOWN：输出不是 JSON：'+raw.slice(0,120)); bad++; continue; }
   const fails = [];
-  for (const [name, want] of [['rest',2],['celeb3',3],['celeb2',2]]){
+  for (const [name, want] of [['rest',2],['celeb3',3],['celeb2',2],['talk',1]]){
     const c = r[name];
     if(!c){ fails.push(name+' 缺失'); continue; }
     if(c.inCard !== c.buttons) fails.push(name+' 按钮 '+c.inCard+'/'+c.buttons);
@@ -88,7 +97,7 @@ for (const size of SIZES){
   if(r.overlayX > 0) fails.push('覆盖层横向越界 '+r.overlayX);
   if(r.err && r.err.length) fails.push('抛错：'+r.err.join('；'));
   if(fails.length){ bad++; console.log(size+' FAIL '+fails.join(' · ')+'  gate='+JSON.stringify(r.gate)); }
-  else console.log(size+' PASS  庆祝 3/3 + 2/2、休息 2/2、家长门可滚且不出框');
+  else console.log(size+' PASS  庆祝 3/3 + 2/2、休息 2/2、家长门可滚、赏析 1/1 且不出框');
 }
 console.log(bad ? '\n结果：'+bad+' 个尺寸不合格' : '\n结果：全部尺寸合格');
 process.exitCode = bad ? 1 : 0;
