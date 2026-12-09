@@ -564,6 +564,10 @@ button.hchip{font-family:inherit;cursor:pointer}
   background:var(--sky);color:var(--ink);font-family:inherit;font-size:15px;font-weight:900;
   box-shadow:0 3px 0 var(--sky-d);cursor:pointer}
 .undo-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-d)}
+/* 检测到系统时间被改过的说明（审查第八批）：不是报错，用琥珀底 + 墨字（墨色压浅琥珀 8.4:1） */
+.clock-note{font-size:13px;font-weight:800;color:var(--ink);line-height:1.6;margin:0 0 9px;
+  padding:10px 12px;border-left:5px solid var(--orange);border-radius:0 12px 12px 0;background:#FBEED2}
+.clock-note b{font-weight:900}
 /* 家长中心改名字 */
 .name-row{display:flex;gap:9px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .name-input{flex:1 1 150px;min-width:120px;max-width:220px;padding:9px 14px;border:3px solid var(--ink);border-radius:16px;

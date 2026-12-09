@@ -1,0 +1,255 @@
+// 用法：node tools/_clock-check.mjs（要 Chromium，路径靠 CHROME_BIN）
+// 时钟门（审查第八批）：家长限额与每日 60 颗星上限全靠「今天」这个概念，而「今天」来自一个
+// 孩子就能拧动的系统时钟。这道门验三件事：
+// ① 时长按真实流逝累计（主线程被语音引擎、音频解码或 GC 抢住时 setInterval 的迟到次会被合并掉，
+//    实测改前「真实 20 秒里一次卡死 5 秒」只记进 16 秒，少算 4.0s = 20%，家长设的 15 分钟其实是 18 分钟）；
+// ② 会话内 / 冷启动把日期往前跳、往后退，都不许白拿一整份当日额度（已用时长、今日已攒星、
+//    延长分钟、归档、打卡五样都得站住），并且家长中心要写明；
+// ③ 正常跨天（真过了一天）照旧归档 + 打卡，不误伤；clockJump 不进存档码。
+// 探针在文档创建前用 Proxy 换掉全局 Date（new Date() / Date.now() 带偏移，其余语义不变），
+// performance.now() 仍是真实流逝的时间 —— 这正是「去设置里改日期再回来」的效果。
+// 全过退出 0，有不过退出 1；它参与 check.yml 的强制门。
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import http from 'http';
+import { spawn } from 'child_process';
+
+const ROOT = path.join(import.meta.dirname, '..');
+const CHROME_BIN = process.env.CHROME_BIN || '/usr/bin/chromium';
+const DAY = 86400000;
+const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png',
+  '.webmanifest': 'application/manifest+json', '.mp3': 'audio/mpeg', '.json': 'application/json', '.svg': 'image/svg+xml' };
+
+const server = http.createServer((req, res) => {
+  const url = decodeURIComponent(req.url.split('?')[0]);
+  if (url === '/sw.js') { res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('no sw here'); }
+  const f = path.join(ROOT, url.replace(/^\/+/, '') || 'index.html');
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) {
+    res.writeHead(404, { 'Content-Type': 'text/plain' }); return res.end('404 ' + url);
+  }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+const CLOCK = `(function(){
+  var ND = Date, off = 0, rawNow = ND.now.bind(ND);   // 先把原生 now 抓住：改 F.now 会改到 ND 自己身上，别自己递归
+  function mk(args){ return args.length ? Reflect.construct(ND, args) : new ND(rawNow() + off); }
+  window.Date = new Proxy(ND, {
+    construct: function(t, args){ return mk(args); },
+    apply: function(t, th, args){ return mk(args).toString(); },
+    get: function(t, k){
+      if(k === 'now') return function(){ return rawNow() + off; };
+      var v = t[k];
+      return typeof v === 'function' ? v.bind(t) : v;
+    }
+  });
+  window.__off = function(v){ off = v; };
+  window.__rawNow = rawNow;
+  window.__err = [];
+  window.addEventListener('error', function(e){ __err.push(String(e.message || e.error)); });
+})();`;
+
+const DRIVE = `(async function(){
+  var DAY = 86400000;
+  function sl(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
+  var out = {checks: {}, notes: []};
+  function ck(name, ok, note){ out.checks[name] = !!ok; if(note !== undefined) out.notes.push((ok ? 'OK ' : 'NO ') + name + ' · ' + note); }
+  function dayAgo(n){ var d = new Date(); d.setDate(d.getDate() - n); return ymd(d); }
+  // 造一份「今天已经玩了一段」的档并落盘（等价于关掉应用之前的状态）
+  function build(o){
+    S = defaults(); normalize();
+    S.limitMin = 10; S.extraMin = (o.extra || 0); S.stars = 100;
+    S.today = freshToday(); S.today.seconds = (o.secs || 0); S.today.earnedStars = (o.earned || 0);
+    if(o.streak) S.streak = o.streak;
+    S.history = (o.hist || []).map(function(h){ return {date: h[0], sec: h[1], correct: 1, done: 1}; });
+    saveNow();
+    return JSON.parse(localStorage.getItem('qiqu-v1'));
+  }
+  // 冷启动：先把系统日期挪 offDays 天、重新对齐锚点（新会话没有跨会话的单调参考可用），再把盘上那份读回来
+  function reopen(offDays){
+    __off(offDays * DAY);
+    clockAnchor();
+    S = JSON.parse(localStorage.getItem('qiqu-v1')); normalize();
+    return S;
+  }
+
+  await sl(300);
+  try { S.sound = false; } catch(e) {}
+  window.speak = function(){}; window.speakCn = function(){};
+
+  ck('C0 门自身的函数在', typeof rollDay === 'function' && typeof dayRollSuspect === 'function'
+    && typeof clockSkew === 'function' && typeof perfMs === 'function' && CLOCK_SLACK === 90000,
+    'CLOCK_SLACK=' + CLOCK_SLACK);
+
+  // ① 真实流逝才计时
+  __off(0); clockAnchor();
+  function freeze(ms){ var t = performance.now(); while(performance.now() - t < ms) {} }
+  // 一个 8 秒窗口里按 plan 把主线程同步卡死若干次。「一次 tick 加一秒」的旧写法只能数到真正跑到的
+  // tick，卡掉的每一秒都永久丢失；按真实毫秒累计的写法最多只差窗口尾巴上那不满 1 秒。
+  async function timing(name, plan){
+    build({secs: 0}); S.limitMin = 0; saveNow(); clockAnchor();   // 不设限额，免得到点弹休息屏
+    go('home');
+    await sl(1200);
+    var t0 = performance.now(), s0 = S.today.seconds, i = 0;
+    while(performance.now() - t0 < 8000){
+      if(i < plan.length && performance.now() - t0 >= plan[i].at){ freeze(plan[i].ms); i++; continue; }
+      await sl(100);
+    }
+    var real = (performance.now() - t0) / 1000, counted = S.today.seconds - s0;
+    ck(name, Math.abs(real - counted) <= 1.5, '真实 ' + real.toFixed(1) + 's → 计入 ' + counted + 's（差 ' + (real - counted).toFixed(1) + 's）');
+    return {real: real, counted: counted, per: S.today.per, home: (S.today.per.home || {}).sec || 0};
+  }
+  await timing('C1 一次卡死 3 秒不再少算时长', [{at: 2500, ms: 3000}]);
+  var t2 = await timing('C2 反复卡顿（4×1 秒）不再少算时长', [{at: 1200, ms: 1000}, {at: 3200, ms: 1000}, {at: 5200, ms: 1000}, {at: 7200, ms: 1000}]);
+  // 计时窗口在首页跑（游戏屏的 5 秒定时器会中途 go('home')，把窗口切成两个屏，分母对不上）。
+  // 分项时长只有 GAME_IDS 那 20 个屏才记，首页记不进 per —— 这是原有口径，这里顺手钉住它。
+  ck('C3 分项时长键位齐全且不往首页乱记', Object.keys(t2.per).length === 20 && t2.home === 0,
+    'per 键数 ' + Object.keys(t2.per).length + ' · per.home.sec=' + t2.home + ' · 合计 ' + t2.counted + 's');
+
+  // ③ 会话内跳天：白拿额度必须挡住
+  build({secs: 600, earned: 30, extra: 2, streak: {day: todayStr(), n: 12}, hist: [[dayAgo(1), 100]]});
+  clockAnchor();
+  var h0 = S.history.length, st0 = streakDays();
+  go('home');
+  __off(DAY);                        // 页面开着，孩子把日期调后一天
+  await sl(1600);
+  ck('C4 跳天后日历跟上新的一天', S.today.date === todayStr(), 'today.date=' + S.today.date + ' · todayStr()=' + todayStr());
+  ck('C5 当日已用时长没被清零', S.today.seconds >= 600, 'seconds=' + S.today.seconds);
+  ck('C6 今日已攒星与延长分钟没重置', S.today.earnedStars === 30 && S.extraMin === 2,
+    'earnedStars=' + S.today.earnedStars + ' · extraMin=' + S.extraMin);
+  ck('C7 凭空多出来的一天不写归档', S.history.length === h0, 'history ' + h0 + '→' + S.history.length);
+  ck('C8 跳天不打卡（连击不涨）', streakDays() === st0 && S.streak.day === dayAgo(1),
+    '连击 ' + st0 + '→' + streakDays() + ' · streak=' + JSON.stringify(S.streak));
+  ck('C9 记下可疑跳变次数', S.clockJump === 1, 'clockJump=' + S.clockJump);
+  go('parent'); renderParent();
+  var ptxt = document.getElementById('wrap-parent').textContent;
+  ck('C10 家长中心把这件事写给孩子家长看', /时间被改过 1 次/.test(ptxt), (ptxt.match(/时间被改过[^。]*。/) || ['没这段'])[0].slice(0, 40));
+  var note = document.querySelector('#wrap-parent .clock-note');
+  // 顺带钉住「这块是闭合的」：漏写 </div> 时浏览器会把后面的按钮行吞进来，看着像渲染正常，
+  // 实际淡黄底和左橙条会框住整排按钮（第一轮写的时候就漏过这一个字符）
+  ck('C11 提示块渲染出来、用墨字且自己是闭合的', !!note && getComputedStyle(note).color === 'rgb(74, 59, 50)'
+    && !note.querySelector('.parent-actions, .p-btn') && !!note.nextElementSibling,
+    note ? (getComputedStyle(note).color + ' 压 ' + getComputedStyle(note).backgroundColor
+      + ' · 吞进按钮=' + !!note.querySelector('.parent-actions, .p-btn')) : '没渲染');
+  ck('C12 跳天后每日上限只剩原来的名额', starRoom() === 30, '还剩 ' + starRoom());
+  var g = 0; for (var i = 0; i < 50; i++) g += award(1, null);
+  clearTimers();
+  ck('C13 连点 50 次只到账 30 颗', g === 30 && S.stars === 130 && S.today.earnedStars === 60,
+    '到账 ' + g + ' · 星星 ' + S.stars);
+  // 把已用时长推回限额线上，再让 tick 走一步：休息屏必须立刻按住，不能因为跳了天就放人
+  S.limitMin = 10; S.extraMin = 0; S.today.seconds = 600; hideRest(); go('home');
+  await sl(1500);
+  ck('C14 跳天洗不掉「已经到点」', document.getElementById('rest').classList.contains('show') && S.today.seconds >= 600,
+    '休息屏=' + document.getElementById('rest').classList.contains('show') + ' · seconds=' + S.today.seconds);
+  // 探针自己收尾：先把已用时长从限额线上拿开再收休息屏。只 hideRest 的话，排在后面的那个 tick
+  // 会因为「还在限额线上」重新把 restActive 置上，后面的计数全被挡住（是探针状态，不是产品行为）
+  S.today.seconds = 0; hideRest();
+  await sl(1200); hideRest();
+
+  // ④ 正常跨天不许误伤：昨天玩过、今天重开（和「页面开着走到午夜」走的是同一条 rollDay）
+  __off(0); hideRest();
+  build({secs: 300, earned: 10, streak: {day: todayStr(), n: 11}, hist: [[dayAgo(1), 100]]});
+  reopen(1);
+  ck('C15 正常跨天照旧归档重来', S.today.seconds === 0 && S.history.length === 2,
+    'seconds=' + S.today.seconds + ' · history=' + S.history.length + ' · date=' + S.today.date);
+  ck('C16 正常跨天不算改表', S.clockJump === 0, 'clockJump=' + S.clockJump);
+  ck('C17 连击还接着（昨天打过卡）', streakDays() === 11, '连击=' + streakDays());
+  go('home'); await sl(1500);
+  ck('C18 新的一天玩了就打卡', S.today.seconds >= 1 && streakDays() === 12,
+    'seconds=' + S.today.seconds + ' · 连击=' + streakDays());
+
+  // ⑤ 冷启动往回退一天（拦不住的那条见下面的 note，不算断言）
+  __off(0);
+  build({secs: 600, earned: 50, streak: {day: todayStr(), n: 12}, hist: [[dayAgo(1), 100]]});
+  var lim = reopen(3);
+  out.notes.push('已知拦不住 · 杀掉应用再把日期往前调 3 天：today.seconds=' + lim.today.seconds
+    + ' · 归档 ' + lim.history.length + ' 条 · clockJump=' + lim.clockJump
+    + '（离线应用没有可信时钟，见 dayRollSuspect 注释与 §5）');
+  __off(0);
+  build({secs: 600, earned: 50, streak: {day: todayStr(), n: 12}, hist: [[dayAgo(1), 100]]});
+  reopen(-1);
+  ck('C19 日期倒退也判为改表', S.today.seconds === 600 && S.clockJump === 1, 'seconds=' + S.today.seconds + ' · clockJump=' + S.clockJump);
+  ck('C20 倒退不抹掉既有连击', streakDays() === 12, '连击=' + streakDays() + ' · streak=' + JSON.stringify(S.streak));
+  ck('C21 倒退不会写出未来日期的归档', S.history.every(function(h){ return h.date <= todayStr(); }),
+    S.history.map(function(h){ return h.date; }).join(','));
+
+  // ⑥ 没改表的时候不许产生误报
+  __off(0); clockAnchor(); hideRest();
+  build({secs: 120, streak: {day: todayStr(), n: 3}});
+  var j0 = S.clockJump;
+  go('home'); await sl(1500);
+  ck('C22 正常游玩零误报', S.clockJump === j0 && dayRollSuspect() === '' && Math.abs(clockSkew()) < CLOCK_SLACK,
+    'clockJump=' + S.clockJump + ' · skew=' + Math.round(clockSkew()) + 'ms');
+
+  // ⑦ 格式与老存档：clockJump 是设备本地状态，不进存档码（换机恢复不该带过去）
+  __off(0); clockAnchor();
+  build({secs: 60, earned: 5, streak: {day: todayStr(), n: 2}});
+  S.clockJump = 4; saveNow();
+  var peek = await decodeSaveCode(await encodeSaveCode());
+  ck('C23 clockJump 不进存档码', peek.clockJump === undefined && S.clockJump === 4,
+    '码里 clockJump=' + peek.clockJump + ' · 本机 ' + S.clockJump);
+  var old = {stars: 5, today: {date: dayAgo(1), seconds: 40, correct: 0, completions: 0, per: {}, picks: {}, items: []}, history: []};
+  S = Object.assign(defaults(), old); delete S.clockJump; normalize();
+  ck('C24 老存档缺这个字段不炸', S.clockJump === 0 && S.today.seconds === 0 && S.history.length === 1,
+    'clockJump=' + S.clockJump + ' · history=' + S.history.length);
+  ck('C25 缺字段那次跨天按正常归档（不判改表、不吞时长）',
+    S.clockJump === 0 && S.today.seconds === 0 && S.history.length === 1 && S.history[0].sec === 40,
+    'clockJump=' + S.clockJump + ' · seconds=' + S.today.seconds + ' · 归档 ' + JSON.stringify(S.history));
+
+  out.errors = window.__err;
+  ck('C26 页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
+  var keys = Object.keys(out.checks);
+  out.total = keys.length;
+  out.ok = keys.every(function(k){ return out.checks[k]; });
+  out.verdict = out.ok ? 'PASS 全部通过（' + keys.length + ' 项）' : 'FAIL 有项没过';
+  return JSON.stringify(out, null, 1);
+})()`;
+
+server.listen(0, '127.0.0.1', async () => {
+  const port = server.address().port;
+  const base = 'http://127.0.0.1:' + port;
+  const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'qiqu-clock-'));
+  const chrome = spawn(CHROME_BIN, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run',
+    '--user-data-dir=' + prof, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  let log = '', code = 1;
+  try {
+    chrome.stderr.on('data', d => { log += d.toString('utf8'); });
+    for (let i = 0; i < 200 && !/DevTools listening on ws:/.test(log); i++) await sleep(100);
+    const m = /DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/\S+)/.exec(log);
+    if (!m) throw new Error('没拿到 CDP 端口：' + log.slice(-300));
+    const ws = new WebSocket(m[1]);
+    await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP ws 连不上')); });
+    let seq = 0; const pend = new Map();
+    ws.onmessage = ev => { const d = JSON.parse(ev.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); } };
+    const send = (method, params, sessionId) => new Promise((res, rej) => {
+      const id = ++seq;
+      pend.set(id, d => d.error ? rej(new Error(method + ': ' + JSON.stringify(d.error))) : res(d.result));
+      ws.send(JSON.stringify({ id, method, params: params || {}, sessionId }));
+      setTimeout(() => { if (pend.has(id)) { pend.delete(id); rej(new Error('CDP 超时 ' + method)); } }, 180000);
+    });
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+    await send('Page.enable', {}, sessionId);
+    await send('Runtime.enable', {}, sessionId);
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: CLOCK }, sessionId);
+    await send('Page.navigate', { url: base + '/index.html' }, sessionId);
+    await sleep(1200);
+    const r = await send('Runtime.evaluate', { expression: DRIVE, awaitPromise: true, returnByValue: true }, sessionId);
+    if (r.exceptionDetails) throw new Error('页面异常：' + JSON.stringify(r.exceptionDetails.exception || r.exceptionDetails).slice(0, 400));
+    const out = JSON.parse(r.result.value || '{}');
+    (out.notes || []).forEach(n => console.log(n));
+    Object.entries(out.checks || {}).forEach(([k, v]) => { if (!v) console.log('NO ' + k); });
+    console.log('时钟门：' + (out.verdict || '没结论'));
+    if ((out.errors || []).length) console.log('脚本错误：' + out.errors.slice(0, 5).join(' | '));
+    code = out.ok ? 0 : 1;
+  } catch (e) {
+    console.error('探针失败：' + e.message);
+    code = 1;
+  } finally {
+    chrome.kill(); server.close();
+    try { fs.rmSync(prof, { recursive: true, force: true }); } catch (e) {}
+  }
+  process.exit(code);
+});

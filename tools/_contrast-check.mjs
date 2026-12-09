@@ -112,6 +112,8 @@ try{ saveFail=2; brokenSave=true; go('parent'); renderParent(); scan('parent:存
 // 同理，「被覆盖的那份还能换回」那条（第七批新增）只在真覆盖过之后才渲染，这里手工摆出来量一次
 try{ undoRaw=JSON.stringify(S); undoPrev={stars:800,stickers:14,history:90}; go('parent'); renderParent();
   scan('parent:换回条'); undoRaw=''; undoPrev=null; renderParent(); }catch(e){}
+// 「设备时间被改过」那条（第八批新增）只在真检测到跳变时才渲染，同样手工摆出来量一次
+try{ S.clockJump=2; go('parent'); renderParent(); scan('parent:改表提示'); S.clockJump=0; renderParent(); }catch(e){}
 ${GAMES.map(id=>'try{ enterGame("'+id+'"); scan("game:'+id+'"); }catch(e){}').join('\n')}
 ${['music','memory','feed','puzzle'].map(id=>{
   const setup=id==='music'?'go("music"); renderMusic();':(id==='memory'?'enterMemory();':(id==='feed'?'enterFeed();':'enterPuzzle();'));

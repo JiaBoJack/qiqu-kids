@@ -35,6 +35,57 @@ const todayStr = () => ymd(new Date());
 // 放任意字符串过去就是一条注入口子（见 renderParent 的趋势条）
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
+/* ============ 时钟守卫（审查第八批） ============
+   系统时钟是家长看不见的旋钮：孩子去「设置 → 日期与时间」把日期调后一天，回来就是新的一天。
+   改前实测（真实 12 秒里跳 5 次日期）：今日已用 601 秒 → 0、每日 60 颗星重新给满（到账 120 颗）、
+   连击从 1 天涨到 6 天；往回调一天则连击直接归 0。也就是说「家长限额」和「每日上限」这两条
+   承诺全靠一个应用自己改得动的钟。两条谁也骗不了的参考：
+   ① 页面活着的时候 performance.now() 只跟真实时间走，不受系统时钟影响 —— 它和 Date.now() 的
+      差值突然变大变小，就是有人拧了时钟。
+   ② 存档里的 today.date 不可能跑到将来那天去 —— 日期一旦往回走，一定是表被动过。
+   拦不住的只有「杀掉应用、改完日期再重开」那一条：离线应用手里只剩这个被改过的钟，怎么推算
+   都会被跳过去的量自己补圆（详见 dayRollSuspect 的注释与 §5）。
+   判成不可信的换天只跟上新日期，当日已用时长 / 已攒星数 / 延长分钟一律保留、不写归档、不打卡，
+   家长中心写明检测到几次。往西跨时区（今天的存档看起来在明天）会被算进来，代价见 §5。 */
+const CLOCK_SLACK = 90e3;   // 墙钟与真实时间允许差 90 秒：NTP 自动校时、半时区都在这以内
+let monoBase = 0, wallBase = 0, suspectRoll = '';
+const perfMs = () => (window.performance && performance.now ? performance.now() : Date.now());
+function clockAnchor(){ monoBase = perfMs(); wallBase = Date.now(); }
+// 墙钟相对真实时间多走了多少毫秒（负数 = 被往回拧过）
+function clockSkew(){ return (Date.now() - wallBase) - (perfMs() - monoBase); }
+// 两个日期差几个整天。基准取中午 12 点，避开某些时区里根本不存在的 00:00 那一档
+function dayDelta(fromDate, toDate){
+  return Math.round((new Date(toDate+'T12:00:00') - new Date(fromDate+'T12:00:00')) / 86400000);
+}
+// 这次「换天」能不能信：返回空串 = 可信（正常归档），否则给出原因。
+// 只有两条判得住的：日期倒退（存档里写着将来那天，正常玩永远不可能）、以及页面活着的时候
+// 墙钟与真实时间对不上。杀进程后改日期再重开拦不住 —— 离线应用手里只有那个被改过的钟，
+// 任何「隔了几天」的推算都会被跳过去的量自己补上（实测往前跳 3 天：Date.now() 减上次落盘
+// 正好也是 3 天，判不出来），这条限制写进 docs/当前状态.md 的权衡表，不假装拦得住
+function dayRollSuspect(){
+  const now = todayStr(), from = S.today && S.today.date;
+  if(typeof from!=='string' || !DATE_RE.test(from)) return '';
+  const d = dayDelta(from, now);
+  if(d === 0) return '';
+  if(d < 0) return 'back';                              // 日期倒退
+  if(Math.abs(clockSkew()) > CLOCK_SLACK) return 'skew';// 页面开着的时候被拧过
+  return '';
+}
+// 换到新的一天：可信就正常归档重来，不可信就当日历翻了一页、当天继续
+function rollDay(){
+  const kind = dayRollSuspect();
+  if(!kind){ archiveDay(); clockAnchor(); suspectRoll = ''; return ''; }
+  suspectRoll = kind;
+  S.today.date = todayStr();
+  S.clockJump = Math.floor(num(S.clockJump)) + 1;
+  clockAnchor();          // 重新对齐，否则这一次拧表会让后面每一次跨天都被判成可疑
+  save();
+  return kind;
+}
+// 必须在 normalize() 之前对齐：锚点没打的话 clockSkew() 会算出一个巨大值，
+// 每次冷启动跨天都会被误判成「改过时钟」
+clockAnchor();
+
 // 图标压在强调色方块上时该用什么颜色：墨色压 --grape 只有 2.59:1、压 --info 2.13:1，
 // 够不到非文字图形的 3:1 底线，这几个深色底换成白色图标（4.13 / 5.02）。亮色底（黄、
 // 天蓝、草绿、橘、青、粉、珊瑚）墨色本来就够，返回空串走默认的墨色。
@@ -110,6 +161,8 @@ function defaults(){ return {
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], streak:{day:'',n:0}, themes:['cream'], theme:'cream', ach:{},
   frames:['none'], frame:'none', decors:['none'], decor:'none', patterns:['none'], pattern:'none',
+  // clockJump = 今天检测到几次可疑的时钟跳变（改系统时间），正常归档新的一天时清零
+  clockJump:0,
   resume:null,
   today:freshToday()
 }; }
@@ -135,14 +188,16 @@ function archiveDay(){
     S.history = mergeHistory(S.history.concat([{date:t.date, sec:t.seconds, correct:t.correct,
       done:t.completions}])).slice(-90);
   }
-  S.today = freshToday(); S.extraMin = 0; save();
+  S.today = freshToday(); S.extraMin = 0; S.clockJump = 0; save();
 }
 function streakDays(){
   const st = S.streak;
   if(!st || typeof st!=='object' || typeof st.day!=='string' || !st.day) return 0;
   const today = todayStr();
-  // 今天玩过 → 计数已含今天；只到昨天 → 连击还没断；更早 → 断了
-  if(st.day===today || st.day===prevDay(today)) return Math.max(1, Math.floor(num(st.n)));
+  // 今天玩过 → 计数已含今天；只到昨天 → 连击还没断；更早 → 断了。
+  // st.day 跑到明天之后也算「还没断」：那说明系统时钟被往回调过（或出国向西飞），
+  // 这段时间孩子并没有真的断打卡，不能因为表走回去就把连击抹掉（第八批）
+  if(st.day===today || st.day===prevDay(today) || st.day>today) return Math.max(1, Math.floor(num(st.n)));
   return 0;
 }
 // 昨天的日期。用中午 12 点做基准再退一天：某些时区/夏令时下 00:00 那一档根本不存在，
@@ -181,6 +236,8 @@ function normalize(){
   S.stars = num(S.stars);
   S.earned = Math.max(num(S.earned), S.stars);
   S.extraMin = num(S.extraMin);
+  // 时钟跳变次数：手改的码里可能是任何形状，收成非负整数
+  S.clockJump = Math.floor(num(S.clockJump));
   // 只挡垃圾值；老版本可能存过 5/25/60 这种不在快捷按钮里的分钟数，别偷偷给人改掉
   if(typeof S.limitMin!=='number' || !isFinite(S.limitMin) || S.limitMin<0) S.limitMin = 15;
   if(!Array.isArray(S.stickers)) S.stickers = [];
@@ -216,8 +273,9 @@ function normalize(){
       t.per[id] = (!p || typeof p!=='object') ? {sec:0,correct:0,done:0}
         : {sec:num(p.sec), correct:num(p.correct), done:num(p.done)};
     });
-    // 跨天了：先把昨天归档，再拿新的一天继续
-    if(t.date !== todayStr()) archiveDay();
+    // 跨天了：正常就走「归档昨天 + 重来一天」；判成改过时钟就只翻日历（见 rollDay）
+    // 这个标记要带到下面的补打卡：判成改表时不能顺手给凭空多出来（或退回去）的那天打卡
+    suspectRoll = (t.date !== todayStr()) ? rollDay() : '';
   }
   // 连续打卡计数器：老存档（第七批之前）没这个字段、手改的码里可能是任何形状，
   // 一律先收成 {day:'YYYY-MM-DD'|'', n:非负整数}，收不出就退回从 history 往回数补一份基数。
@@ -225,7 +283,7 @@ function normalize(){
   const stk = (S.streak && typeof S.streak==='object' && !Array.isArray(S.streak)) ? S.streak : {};
   const stkN = Math.floor(num(stk.n)), stkD = DATE_RE.test(String(stk.day)) ? String(stk.day) : '';
   S.streak = (stkN > 0 && stkD) ? {day: stkD, n: stkN} : legacyStreak();
-  if(S.today.seconds > 0) streakMark(todayStr());   // 今天已经玩过了，把卡补上（上一局留下的档）
+  if(S.today.seconds > 0 && !suspectRoll) streakMark(todayStr());   // 今天已经玩过了，把卡补上（上一局留下的档）
   // learned/skill/ach 都按对象读写；写成 [] 时属性挂在数组上，JSON.stringify 只序列化数字下标，
   // 下一次启动这些进度会整块消失。同一类坑在 today.per / today.picks 上已经各修过一次
   if(!S.learned || typeof S.learned!=='object' || Array.isArray(S.learned)) S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};

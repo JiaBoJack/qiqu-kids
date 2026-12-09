@@ -1,9 +1,9 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外五道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外六道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
-# _star-cap 每日给星上限、_contrast-check 文字对比度）。
+# _star-cap 每日给星上限、_clock-check 时钟与计时、_contrast-check 文字对比度）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -116,6 +116,13 @@ jobs:
         # 于是加了 DAILY_STAR_CAP=60，并让 award() 返回实际到账数。这条门保证以后
         # 谁改收益/改文案，面板和语音都不会报一个没入账的虚数。判据在脚本文件头。
         run: node tools/_star-cap-check.mjs
+
+      - name: 时钟体检（改系统时间不能白拿当日额度，卡顿不能少算时长）
+        # 审查第八批实测：页面开着把日期往后调一天（真实 12 秒里跳 5 次）→ 今日已用 601 秒清零、
+        # 每日 60 颗星重新给满（到账 120 颗）、连击从 1 涨到 6；日期往回退一天则连击直接归 0。
+        # 另外「一次 tick 加一秒」在主线程卡住时会少算：真实 20 秒里一次卡死 5 秒只记 16 秒（20%）。
+        # 这道门验 rollDay/clockSkew 两条参考都站得住、正常跨天不误伤，判据在脚本文件头。
+        run: node tools/_clock-check.mjs
 
       - name: 文字对比度体检（WCAG AA 4.5:1）
         # 这一轮审查量出一批文字够不到 AA（按 屏+选择器 去重后 12 类）：全站说明色

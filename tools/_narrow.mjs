@@ -11,6 +11,7 @@ const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const js = `<script>
 (async function(){
   save = function(){}; saveNow = function(){}; S.sound = false; S.age = 'big';
+  S.clockJump = 3;   // 家长中心那条「设备时间被改过」提示只在改过表时出现，不打开就量不到它挤不挤
   var st = document.createElement('style');
   st.textContent = '.app{max-width:${W}px!important}';
   document.head.appendChild(st);

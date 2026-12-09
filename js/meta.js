@@ -859,6 +859,12 @@ function renderParent(){
         (brokenSave ? '<b>上次读到的存档是坏的</b>，这次是从头开始玩的。坏的那份没有删，原样留在本机（键名 qiqu-v1-broken）。' : '')+
       '</div>'
     : '';
+  // 时钟被拧过时告诉家长一声（审查第八批）。不写「已拦截」这种大话，只说清今天怎么处理
+  const clockHTML = S.clockJump>0
+    ? '<div class="clock-note">'+icon('clock',16)+'今天检测到设备时间被改过 <b>'+S.clockJump+' 次</b>（日期跳到了没走到的那天，'
+      +'或往回退过）。为防「改日期就能多玩一会儿、多攒 60 颗星」，<b>今日已用时长、星星上限和延长分钟都按原来那份继续算</b>，'
+      +'没有重新开始，也没有为那些凭空多出来的一天打卡。如果只是出国换了时区或系统自动校时，这条忽略即可。</div>'
+    : '';
   // 被覆盖的那份进度还能取回（审查第七批）。只在内存里，落第二条 localStorage 会把存档体积翻倍
   const undoHTML = undoRaw
     ? '<div class="undo-row">'+icon('back',16)+'屏幕上这份是刚恢复进来的。本机原来的进度（星星 '+undoPrev.stars
@@ -887,6 +893,7 @@ function renderParent(){
       '<div class="limit-chips">'+LIMITS.map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+
       '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
       '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
+      clockHTML+
       '<div class="parent-actions">'+
         '<button class="p-btn deep" type="button" data-action="rest-now" style="--cta:var(--grape-d)">'+icon('moonI',18)+'立即休息</button>'+
         '<button class="p-btn" type="button" data-action="back-home" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('home',18)+'返回乐园</button>'+

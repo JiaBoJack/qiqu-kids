@@ -144,17 +144,33 @@ window.__qBack = function(){
 /* ================= 时间统计 ================= */
 const KID_SCREENS = ['home','animals','colors','counting','shapes','pattern','compare','sort','math','shadow','mix','order','listen','feed','puzzle','music','stickers','memory','story','poem','rhyme','hanzi','shop'];
 const gateEl = $('#gate');
+// 时长按 performance.now() 的真实流逝累计，不再「一次 tick 加一秒」（审查第八批）：
+// 主线程被语音引擎、音频解码或 GC 抢住时 setInterval 的迟到次会被合并掉，实测真实 20 秒里
+// 一次卡死 5 秒只记进 16 秒（少算 4.0s = 20%），家长设的 15 分钟其实一路放到 18 分钟。补数上限 5 秒，
+// 免得渲染进程被冻过一大段后回来一口气把几小时记进「今日已用」
+let lastReal = perfMs(), realAcc = 0, saveAcc = 0;
 setInterval(()=>{
-  if(document.hidden) return;
-  if(S.today.date!==todayStr()){ archiveDay(); if(current==='home') renderHome(); }
-  if(current==='parent'){ updateParentLive(); return; }
-  if(restActive || gateEl.classList.contains('show')) return;
-  if(!KID_SCREENS.includes(current)) return;
-  S.today.seconds++;
-  if(S.today.seconds===1) streakMark(todayStr());   // 当天第一次有使用就打卡，连击天数不再靠数归档
-  if(GAME_IDS.includes(current)) S.today.per[current].sec++;
+  const now = perfMs();
+  let dms = now - lastReal;
+  lastReal = now;
+  if(document.hidden){ realAcc = 0; return; }
+  if(!(dms > 0)) dms = 0;
+  if(dms > 5000) dms = 5000;
+  if(S.today.date!==todayStr()){ rollDay(); if(current==='home') renderHome(); }
+  if(current==='parent'){ updateParentLive(); realAcc = 0; return; }
+  if(restActive || gateEl.classList.contains('show')){ realAcc = 0; return; }
+  if(!KID_SCREENS.includes(current)){ realAcc = 0; return; }
+  realAcc += dms;
+  const add = Math.floor(realAcc / 1000);
+  if(add <= 0) return;
+  realAcc -= add * 1000;
+  const firstSec = S.today.seconds === 0;
+  S.today.seconds += add;
+  if(firstSec) streakMark(todayStr());   // 当天第一次有使用就打卡，连击天数不再靠数归档
+  if(GAME_IDS.includes(current)) S.today.per[current].sec += add;
   if(current==='home') renderHomeTime();
-  if(S.today.seconds%10===0) save();
+  saveAcc += add;
+  if(saveAcc >= 10){ saveAcc = 0; save(); }
   const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
   if(limit>0 && S.today.seconds>=limit) showRest();
 }, 1000);
