@@ -1265,17 +1265,25 @@ button.hchip{font-family:inherit;cursor:pointer}
   #wrap-sort .sort-opt svg{width:min(40px,10vh);height:min(40px,10vh)}
   #wrap-sort .sort-opt .opt-label{font-size:11.5px}
 }
-/* 500–539 高的方形窗口最挤：算一算/喂一喂还差 5–12px；再收这几屏（所有宽度），
-   540 高以上上一档已全部合格 */
-@media (orientation:portrait) and (min-height:500px) and (max-height:539px){
+/* 500–559 高的窗口最挤：算一算/喂一喂还差 5–12px；再收这几屏（所有宽度），
+   560 高以上原尺寸已够放 */
+@media (orientation:portrait) and (min-height:500px) and (max-height:559px){
   #wrap-sort .sort-opt svg{width:min(40px,10vh);height:min(40px,10vh)}
-  .math-row{margin-bottom:6px}
-  .math-opt{min-height:76px;padding:5px 4px;gap:2px}
+  .math-row{margin-bottom:2px}
+  .math-opt{min-height:76px;padding:3px;gap:1px}
   .math-opt b{font-size:clamp(24px,7vw,34px)}
   .math-opt .dot-g{grid-template-columns:repeat(3,5px);grid-template-rows:repeat(3,5px);gap:2px}
   .math-opt .dot-g i{width:5px;height:5px}
   .feed-board{gap:6px}
   .feed-animal{width:min(120px,38vw);height:min(120px,38vw)}
+}
+/* 500–509 高已到最短一档：320 宽的算一算还差 7px，数字和圆点再收一号 */
+@media (orientation:portrait) and (max-height:509px){
+  .math-row{margin-bottom:0}
+  .math-opt{min-height:68px}
+  .math-opt b{font-size:clamp(22px,6vw,30px)}
+  .math-opt .dot-g{grid-template-columns:repeat(3,4px);grid-template-rows:repeat(3,4px);gap:1px}
+  .math-opt .dot-g i{width:4px;height:4px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}
