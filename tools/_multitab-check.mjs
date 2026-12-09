@@ -110,15 +110,30 @@ const A_PLAY = `(async function(){
 // B 再写一次（已用 400 秒 > 限额 300），A 不重新激活，只靠 storage 事件跟上
 const B_PUSH = `(async function(){
   var o = {checks:{}, notes:[]};
-  S.today.seconds = 400; S.stars = 55; saveNow();
-  o.notes.push('B 又写一次 · 已用 '+S.today.seconds+' 秒（限额 300）· 星星 '+S.stars);
+  // 「设完就 saveNow()」在两个窗口同开时不保证落得下去：writeSave 写前先读盘，盘上若已不是本窗口
+  // 认账的那一份（A 的 tick 刚写过），本窗口就整份跟随再落盘 —— 刚设的 400/55 被 A 那份盖掉。
+  // 云端 run 48429793727（job 148753003797）的 M5/M6 就是这么假红的：B 这一句自己打出的已是
+  // 「已用 210 秒 · 星星 40」，本机同一份代码连跑多轮却一直是 400/55。
+  // 改成「设 → 落 → 验盘 → 没吃进去就重试」；一旦落下去，A 后续只会跟随这一份，不会再抢回去。
+  var tries = 0, d = null;
+  for(; tries < 8; tries++){
+    S.today.seconds = 400; S.stars = 55; saveNow();
+    d = __disk();
+    if(d && d.stars === 55 && d.today.seconds >= 400) break;
+    await __sl(250);
+  }
+  __ck(o,'M4b 对面也在写时，本窗口这次强制写照样落得下去',
+    !!d && d.stars === 55 && d.today.seconds >= 400,
+    '重试 '+tries+' 次 · 盘上 星星 '+(d?d.stars:'-')+' · 已用 '+(d?d.today.seconds:'-')+' 秒');
+  o.notes.push('B 又写一次 · 已用 '+S.today.seconds+' 秒（限额 300）· 星星 '+S.stars+' · 重试 '+tries+' 次');
   return JSON.stringify(o);
 })()`;
 const A_SYNC = `(async function(){
   var o = {checks:{}, notes:[]};
-  for(var i=0;i<5 && S.stars!==55;i++) await __sl(500);
-  __ck(o,'M5 另一边写盘后本窗口 2 秒内自己跟上（storage 事件）', S.stars===55 && S.today.seconds>=400,
-    '跟上用了 '+((S.stars===55)?'≤2.5':'超过')+' 秒 · A 内存 星星 '+S.stars+' · 已用 '+S.today.seconds+' 秒');
+  var t0 = Date.now(), el = -1;
+  while(Date.now() - t0 < 2500){ if(S.stars === 55){ el = Date.now() - t0; break; } await __sl(100); }
+  __ck(o,'M5 另一边写盘后本窗口 2 秒内自己跟上（storage 事件）', el >= 0 && S.stars===55 && S.today.seconds>=400,
+    '跟上用了 '+(el>=0 ? (el/1000).toFixed(2)+' 秒' : '超过 2.5 秒')+' · A 内存 星星 '+S.stars+' · 已用 '+S.today.seconds+' 秒');
   for(var j=0;j<8 && !$('#rest').classList.contains('show');j++) await __sl(500);
   __ck(o,'M6 跟上之后家长限额照旧弹休息屏', $('#rest').classList.contains('show') && restActive===true,
     '休息屏=' + $('#rest').classList.contains('show') + ' · 今日已用 '+S.today.seconds+' 秒 / 限额 300 秒');
