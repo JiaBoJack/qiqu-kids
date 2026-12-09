@@ -470,7 +470,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   margin:4px 2px 2px;letter-spacing:.5px}
 .list-sep::before,.list-sep::after{content:'';flex:1;height:2px;border-radius:2px;background:rgba(70,60,50,.13)}
 .limit-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}.limit-chips button{border-radius:999px;border:3px solid var(--ink);background:var(--sand);
-  padding:8px 14px;font-size:14px;font-weight:900;transition:all .15s}
+  padding:8px 14px;min-height:44px;font-size:14px;font-weight:900;transition:all .15s}
 .limit-chips button.on{background:var(--sunny);box-shadow:0 3px 0 var(--sunny-d)}
 .usage-track{height:22px;background:var(--sand);border:3px solid var(--ink);border-radius:999px;overflow:hidden;margin:6px 0 8px}
 .usage-bar{height:100%;background:linear-gradient(90deg,var(--grass),var(--sunny),var(--coral));border-radius:999px}
@@ -1172,8 +1172,8 @@ button.hchip{font-family:inherit;cursor:pointer}
   .prompt-row{gap:6px}
   .prompt-mascot{width:34px}
   .prompt-bubble{font-size:13px;padding:5px 9px;border-width:2.5px;border-bottom-width:4px;border-radius:13px}
-  .replay-btn{width:36px;height:36px;border-radius:12px;border-bottom-width:5px}
-  .replay-btn svg{width:18px;height:18px}
+  .replay-btn{width:40px;height:40px;border-radius:12px;border-bottom-width:5px}
+  .replay-btn svg{width:20px;height:20px}
   .game-body{gap:5px;padding:0}
   .opt{min-height:70px;padding:5px 4px 4px}
   .opt svg{width:min(40px,11vh);height:min(40px,11vh)}
