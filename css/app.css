@@ -1116,10 +1116,11 @@ button.hchip{font-family:inherit;cursor:pointer}
   .rest-moon{width:58px;top:4%}
   #toast{bottom:calc(10px + env(safe-area-inset-bottom))}
 }
-/* 矮竖屏（iPhone SE/8、360x640 一类的安卓机）：题面 + 选项 + 数字盘按原尺寸会顶出屏幕，
+/* 矮竖屏（iPhone SE/8、360x640、360x740 一类的安卓机）：题面 + 选项 + 数字盘按原尺寸会顶出屏幕，
    孩子要滚动才看得到最后一排，而 .game-body 居中溢出的部分还会盖住题面。
+   721–759 高的竖屏（如 360x740/375x740）影子 3 行也还差 3–22px，所以一起收进来；
    这里只收竖屏矮机，390x844 以上不动，横屏仍走上面那套横向版式 */
-@media (orientation:portrait) and (max-height:720px){
+@media (orientation:portrait) and (max-height:759px){
   .topbar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px}
   .icon-btn{width:44px;height:44px;border-radius:15px}
   .icon-btn svg{width:23px;height:23px}
