@@ -71,7 +71,7 @@ function renderHome(){
   const squares = GAMES.filter(g=>g.type==='game');
   const learns = GAMES.filter(g=>g.type==='learn');
   const rec = dailyPick();
-  $('#heroBubble').textContent = nm('{n}，今天推荐：')+rec.name+'！';
+  $('#heroBubble').innerHTML = esc(nm('{n}，今天推荐：')+rec.name+'！')+'<span class="hero-go">去玩</span>';
   renderHomeChips();
   $('#gameGrid').innerHTML =
     '<div class="sec-label">'+icon('gear',19)+'认知 · 益智小游戏</div>'+

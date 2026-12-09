@@ -6,6 +6,8 @@ $('#starIcon').innerHTML = icon('star',22);
 $('#lockIcon').innerHTML = icon('lock',16);
 $('#clockIcon').innerHTML = icon('clock',15);
 $('#replayIcon').innerHTML = icon('refresh',20);
+const modalNextIcon = $('#modalNextIcon');
+if(modalNextIcon) modalNextIcon.innerHTML = icon('next',20);
 $('#homeIcon2').innerHTML = icon('home',20);
 $('#restLockIcon').innerHTML = icon('lock',20);
 $('#restParentIcon').innerHTML = icon('lock',16);
@@ -57,11 +59,7 @@ $('#soundBtn').addEventListener('click', ()=>{
 });
 $('#backBtn').addEventListener('click', ()=>{ AudioFX.click(); backStep(); });
 $('#parentEntry').addEventListener('click', ()=>{ AudioFX.click(); openGate(()=>{ go('parent'); }); });
-$('#gameGrid').addEventListener('click', e=>{
-  const card = e.target.closest('[data-game]');
-  if(!card) return;
-  AudioFX.click();
-  const id = card.dataset.game;
+function launchGame(id){
   if(id==='stickers'){ go('stickers'); speak(nm('{n}的收藏册。')); }
   else if(id==='shop'){ go('shop'); speak(nm('{n}的星星小铺。')); }
   else if(id==='music'){ go('music'); renderMusic(); }
@@ -73,6 +71,20 @@ $('#gameGrid').addEventListener('click', e=>{
   else if(id==='rhyme'){ renderRhymeList(); }
   else if(id==='hanzi'){ renderHanziList(); }
   else enterGame(id);
+}
+$('#gameGrid').addEventListener('click', e=>{
+  const card = e.target.closest('[data-game]');
+  if(!card) return;
+  AudioFX.click();
+  launchGame(card.dataset.game);
+});
+// 小熊说的「今天推荐」得能直接点进去：推荐角标常常在屏幕外，
+// 孩子只会戳脸旁边那句话，戳了没反应就以为坏了
+$('#heroBubble').addEventListener('click', ()=>{
+  const rec = S.today.rec;
+  if(!rec) return;
+  AudioFX.click();
+  launchGame(rec);
 });
 $('#agePill').addEventListener('click', e=>{
   const b = e.target.closest('[data-age]');

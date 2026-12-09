@@ -17,6 +17,33 @@ function done(out){ var p=document.createElement('pre'); p.id='geo'; p.textConte
 </script>`;
 
 const scen = {
+  // 进儿歌详情就自己唱、逐字亮、下一首能接着唱；静音时安静地不开腔
+  'rhyme-auto': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    var r=RHYMES.filter(function(x){return x.id==='hama';})[0];
+    go('rhyme'); openRhyme(r.id);
+    var play=function(){ return document.querySelector('#wrap-rhyme [data-action="r-play"]'); };
+    var sc=function(){ return document.querySelector('#wrap-rhyme .read-scene'); };
+    out.push('进详情 自动唱='+Rhyme.playing+' 模式='+Rhyme.mode+' 按钮='+play().textContent.trim()+' 场景动='+(!!sc()&&/is-singing/.test(sc().className)));
+    setTimeout(function(){
+      var lit=document.querySelectorAll('#wrap-rhyme .rc.lit').length;
+      var on=document.querySelector('#wrap-rhyme .rhyme-line.on');
+      out.push('1.4秒后 亮字='+lit+' 当前句='+(on?on.textContent.slice(0,6):'无')+' 有下一首='+!!document.querySelector('#wrap-rhyme [data-action="r-next"]'));
+      document.querySelector('#wrap-rhyme [data-action="r-next"]').click();
+      out.push('按下一首 换歌='+(Rhyme.id!==r.id)+' 还在唱='+Rhyme.playing+' 标题='+document.querySelector('#wrap-rhyme .read-title').textContent);
+      stopRhyme(); S.sound=false; renderSoundBtn(); openRhyme(r.id);
+      out.push('静音进详情 在唱='+Rhyme.playing+' 按钮='+play().textContent.trim()+' 场景动='+(!!sc()&&/is-singing/.test(sc().className)));
+      S.sound=true; renderSoundBtn();
+      completeGame('rhyme', r.id);
+      out.push('弹窗有下一首='+!$('#modalNext').hidden);
+      $('#modalNext').click();
+      out.push('点弹窗下一首 弹窗关='+!$('#celebrate').classList.contains('show')+' 在唱='+Rhyme.playing);
+      stopRhyme(); done(out);
+    },1400);
+  },300);
+  </script>`,
+
   // 静音时整首诗是不是按真实朗读时长走（现在进去就自动念，不用按）
   'mute-poem': () => `<script>
   setTimeout(function(){

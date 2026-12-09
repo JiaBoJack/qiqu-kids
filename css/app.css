@@ -143,6 +143,11 @@ svg{display:block}
 }
 .hero-bubble::before{content:'';position:absolute;left:-11px;top:34px;width:16px;height:16px;
   background:var(--paper);border-left:3px solid var(--ink);border-bottom:3px solid var(--ink);transform:rotate(45deg)}
+/* 这句话现在是个入口：加个小尾巴「去玩」，按下去有一格回弹，像一个按钮 */
+.hero-bubble{cursor:pointer;transition:transform .12s ease}
+.hero-bubble:active{transform:translateY(2px) scale(.985)}
+.hero-bubble .hero-go{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;
+  background:var(--sunny);border:2px solid var(--ink);font-size:12px;font-style:normal;vertical-align:2px}
 .age-row{display:flex;align-items:center;gap:8px;margin:0 0 12px}
 .age-label{font-size:13px;font-weight:900;color:var(--ink-soft);letter-spacing:1px}
 .age-pill{display:flex;background:var(--sand);border:3px solid var(--ink);border-radius:999px;padding:3px;gap:3px}
@@ -664,8 +669,29 @@ button.hchip{font-family:inherit;cursor:pointer}
 .rhyme-lines{display:flex;flex-direction:column;gap:7px}
 .rhyme-line{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 12px;
   font-size:clamp(15px,4.4vw,18px);font-weight:900;text-align:center;letter-spacing:1px;transition:all .2s}
-.rhyme-line.on{background:var(--pink);color:#fff;transform:scale(1.04);box-shadow:0 4px 0 var(--pink-d)}
+.rhyme-line.on{background:#FFD3E3;color:var(--ink);transform:scale(1.04);box-shadow:0 4px 0 var(--pink-d)}
 .rhyme-line.done{background:#FFE3EE}
+/* 卡拉OK逐字：没唱到的字淡一点，唱到的往上跳一下。整句一起变色孩子看不出唱到哪 */
+.rhyme-line .rc{display:inline-block;transition:transform .12s ease,opacity .12s ease}
+.rhyme-line.done .rc{opacity:.45}
+.rhyme-line.on .rc{opacity:.45}
+.rhyme-line.on .rc.lit{opacity:1;color:var(--pink-d);transform:translateY(-2px) scale(1.18)}
+/* 跟唱时场景动起来：小人/星星轻轻起伏，音符从画面里飘出去 */
+.rhyme-scene{position:relative}
+.rhyme-scene svg{transform-origin:50% 85%}
+.rhyme-scene.is-singing svg{animation:sceneBob 1.15s ease-in-out infinite}
+.rhyme-scene.tapped{animation:sceneTap .44s ease}
+@keyframes sceneTap{0%,100%{transform:translateY(0) scale(1)}35%{transform:translateY(3px) scale(.97)}70%{transform:translateY(-3px) scale(1.02)}}
+@keyframes sceneBob{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.015)}}
+.rhyme-scene .rn{position:absolute;bottom:8%;font-size:25px;font-weight:900;color:#fff;opacity:0;
+  text-shadow:0 2px 0 rgba(0,0,0,.28);pointer-events:none}
+.rhyme-scene .n1{left:16%}.rhyme-scene .n2{left:38%}.rhyme-scene .n3{left:62%}.rhyme-scene .n4{left:82%}
+.rhyme-scene.is-singing .rn{animation:noteFloat 2.2s ease-out infinite}
+.rhyme-scene.is-singing .n2{animation-delay:.55s}
+.rhyme-scene.is-singing .n3{animation-delay:1.1s}
+.rhyme-scene.is-singing .n4{animation-delay:1.65s}
+@keyframes noteFloat{0%{opacity:0;transform:translateY(6px) rotate(-8deg) scale(.7)}
+  18%{opacity:.95}70%{opacity:.85}100%{opacity:0;transform:translateY(-56px) rotate(10deg) scale(1.15)}}
 /* 故事屋整篇摊开：句子比诗句长，只换底色不缩放，不然一段两三行会一跳一跳 */
 .story-lines{display:flex;flex-direction:column;gap:8px}
 .story-line{background:var(--paper);border:3px solid var(--ink);border-radius:16px;padding:9px 13px;

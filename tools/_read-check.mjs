@@ -68,8 +68,8 @@ try{
   Story.seq++; Story.playing=false;
 
   // R6 跟唱旋律响着点「听演唱」：先把旋律停掉，不能只停不换；没有演唱文件时回到播放态
+  S.sound = true; renderSoundBtn();   // 进详情会自动唱，这里临时开声走真实路径
   go('rhyme'); openRhyme(r.id);
-  btn('#wrap-rhyme [data-action="r-play"]').click();
   const playingText = btn('#wrap-rhyme [data-action="r-play"]').textContent.trim();
   const mode1 = Rhyme.mode;
   btn('#wrap-rhyme [data-action="r-song"]').click();
@@ -82,6 +82,7 @@ try{
   const before = Rhyme.playing;
   renderRhymeList();
   say('R7 回列表停歌  回前=' + before + ' 回后=' + Rhyme.playing + ' 模式=' + JSON.stringify(Rhyme.mode));
+  S.sound = false; renderSoundBtn();
 
   // R8 换内容就从开头算新的一次：旧书签（哪怕指向另一篇）不能继续挂首页
   S.resume = {kind:'poem', id:p.id, at:3};

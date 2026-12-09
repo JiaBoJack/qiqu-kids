@@ -144,6 +144,9 @@ function completeGame(id, item){
     ? '<div class="ach-reveal">'+icon('shield',20)+'新成就：'+newAch.map(a=>a.name).join('、')+'</div>'
     : '';
   $('#celebrate').classList.add('show');
+  // 儿歌听完不用先回乐园再重进：弹窗里直接给「下一首」，孩子可以一首接一首听下去
+  const nb = $('#modalNext');
+  if(nb) nb.hidden = id!=='rhyme';
   FX.burst(app.clientWidth/2, app.clientHeight*.3, 60, 1.6);
   later(()=>FX.burst(app.clientWidth*.25, app.clientHeight*.45, 30, 1.2), 350);
   later(()=>FX.burst(app.clientWidth*.75, app.clientHeight*.45, 30, 1.2), 600);
@@ -162,9 +165,16 @@ $('#replayBtn').addEventListener('click', ()=>{
   else if(celebrateGame==='puzzle'){ enterPuzzle(); }
   else if(celebrateGame==='story'){ openStory(Story.id); }
   else if(celebrateGame==='poem'){ openPoem(Poem.id); }
-  else if(celebrateGame==='rhyme'){ openRhyme(Rhyme.id); }
+  else if(celebrateGame==='rhyme'){ go('rhyme'); openRhyme(Rhyme.id); }
   else if(celebrateGame==='hanzi'){ openHanzi(Hanzi.id); }
   else enterGame(celebrateGame);
+});
+const modalNextBtn = $('#modalNext');
+if(modalNextBtn) modalNextBtn.addEventListener('click', ()=>{
+  AudioFX.click(); $('#celebrate').classList.remove('show');
+  // 从弹窗直接续下一首：openRhyme 会自动唱，中间不回列表
+  if(current==='rhyme' && Rhyme.id) openRhyme(nextRhymeId());
+  else go('home');
 });
 $('#celebrateHome').addEventListener('click', ()=>{
   AudioFX.click(); $('#celebrate').classList.remove('show'); go('home');

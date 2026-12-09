@@ -659,7 +659,7 @@ const RHYMES = [
      {text:'向我点点头', notes:[[N.G,.5],[N.G,.5],[N.D,.5],[N.E,.5],[N.C,1.5]]}
    ]}
 ];
-const Rhyme = {id:null, playing:false, mode:''};
+const Rhyme = {id:null, playing:false, mode:'', done:false, seq:0};
 function renderRhymeList(){
   go('rhyme');
   stopRhyme();   // 同屏换列表时 go() 不会停声，这里自己兜住：歌不能跟着孩子回列表
@@ -683,7 +683,13 @@ function renderRhymeList(){
   speak(nm('{n}，点一首歌。'));
   restoreListScroll('rhyme');
 }
-function openRhyme(id){ Rhyme.id=id; Rhyme.playing=false; Rhyme.mode=''; $('#wrap-rhyme').classList.remove('is-list','is-quiz'); renderRhyme(); }
+function openRhyme(id){
+  Rhyme.id=id; Rhyme.playing=false; Rhyme.mode=''; Rhyme.done=false; Rhyme.seq++;
+  $('#wrap-rhyme').classList.remove('is-list','is-quiz'); renderRhyme();
+  // 诗词、故事进去就自己念，「儿歌」却要孩子先找到「播放跟唱」再按一下——
+  // 两岁多的孩子站在屏幕前等，家长以为坏了。打开就唱，和另外两个听读模块一致
+  startRhymePlay(true);
+}
 function highlightRhyme(i){
   const els = document.querySelectorAll('#wrap-rhyme .rhyme-line');
   els.forEach((el,j)=>{
@@ -693,6 +699,58 @@ function highlightRhyme(i){
   // 亮词必须跟着滚进视野：儿歌八句在竖屏一屏装不下，不滚的话唱到后半首
   // 高亮已经在容器外面，孩子跟着唱却不知道在唱哪一句
   revealNextLine(els[i], $('#wrap-rhyme .rhyme-lines'));
+}
+// 逐字点亮（卡拉OK）：整句变色孩子分不清唱到哪个字，一个个跳出来才跟得上
+function lightChar(line, idx){
+  const el = document.querySelectorAll('#wrap-rhyme .rhyme-line')[line];
+  if(!el) return;
+  const c = el.querySelectorAll('.rc')[idx];
+  if(c) c.classList.add('lit');
+}
+function clearLit(){
+  document.querySelectorAll('#wrap-rhyme .rc.lit').forEach(el=>el.classList.remove('lit'));
+}
+function nextRhymeId(){
+  const list = ageList(RHYMES,'rhyme');
+  const i = list.findIndex(x=>x.id===Rhyme.id);
+  return list[(i+1)%list.length].id;
+}
+// 跟唱一条链：亮词、逐字、结算。auto=true 是「进详情自动唱」，静音时安静地不唱，
+// 不弹提示（孩子没按任何按钮，突然冒一句提示反而怪）
+function startRhymePlay(auto){
+  const r = RHYMES.find(x=>x.id===Rhyme.id);
+  if(!r || Rhyme.playing) return;
+  if(!S.sound){ if(!auto) toast('已静音，先点右上角打开声音'); return; }
+  Rhyme.playing=true; Rhyme.mode='play'; Rhyme.done=false;
+  const seq = ++Rhyme.seq;
+  clearLit();
+  hush();   // 进来时那句「点播放」还没念完时按下去，不能让它压在歌上
+  paintRhymeBtns(); paintSinging();
+  const beat = r.beat || .48;
+  const plan = AudioFX.arrange(r.lines, r.beat ? {beat:r.beat} : null);
+  r.lines.forEach((ln,i)=>{
+    const t0 = plan.starts[i];
+    later(()=>{ if(seq===Rhyme.seq && Rhyme.playing && Rhyme.mode==='play') highlightRhyme(i); }, Math.round(t0*1000)+140);
+    // 字按音符起点排：多字对一音（一字多音）时按比例落到最近的音上，
+    // 不要求字数和音符数相等——真实简谱里拖腔很常见
+    const chars = [...ln.text];
+    const onsets = [];
+    let t = 0;
+    for(const nt of ln.notes){ onsets.push(t); t += (nt[1]||1)*beat; }
+    if(!onsets.length) return;
+    chars.forEach((ch,ci)=>{
+      if(!ch.trim()) return;
+      const ni = Math.min(onsets.length-1, Math.floor(ci*onsets.length/chars.length));
+      later(()=>{ if(seq===Rhyme.seq) lightChar(i,ci); }, Math.round((t0+onsets[ni])*1000)+140);
+    });
+  });
+  later(()=>{
+    if(seq!==Rhyme.seq || !Rhyme.playing || Rhyme.mode!=='play') return;
+    stopRhyme();
+    Rhyme.done=true;
+    markLearned('rhyme',Rhyme.id);
+    completeGame('rhyme', Rhyme.id);
+  }, Math.round(plan.total*1000)+440);
 }
 function probeSong(id){
   const btn = ()=>document.querySelector('#wrap-rhyme [data-action="r-song"]');
@@ -708,15 +766,24 @@ function probeSong(id){
 // 不能像原来那样看到 playing 就一律当「停止」，否则旋律响着点「听演唱」只是停掉旋律
 function paintRhymeBtns(){
   const p = $('#wrap-rhyme [data-action="r-play"]');
-  if(p) p.innerHTML = (Rhyme.playing && Rhyme.mode==='play') ? icon('soundOff',20)+'停止' : icon('soundOn',20)+'播放跟唱';
+  if(p) p.innerHTML = (Rhyme.playing && Rhyme.mode==='play') ? icon('soundOff',20)+'停止'
+    : icon(Rhyme.done?'replay':'soundOn',20)+(Rhyme.done?'再唱一遍':'播放跟唱');
   const s = $('#wrap-rhyme [data-action="r-song"]');
   if(s) s.innerHTML = (Rhyme.playing && Rhyme.mode==='song') ? icon('soundOff',20)+'停止' : icon('music',20)+'听演唱';
 }
+// 唱起来的时候场景要有反应：画面轻轻起伏、音符往上飘，孩子才知道「这是活的」，
+// 不然就是一屏静止的图配声音
+function paintSinging(){
+  const sc = $('#wrap-rhyme .read-scene');
+  if(sc) sc.classList.toggle('is-singing', Rhyme.playing && Rhyme.mode==='play');
+}
 function stopRhyme(){
-  clearTimers(); Rhyme.playing=false; Rhyme.mode='';
+  clearTimers(); Rhyme.seq++; Rhyme.playing=false; Rhyme.mode='';
   AudioFX.endSong();
   if(songEl){ try{ songEl.pause(); }catch(e){} }
+  clearLit();
   document.querySelectorAll('#wrap-rhyme .rhyme-line').forEach(el=>el.classList.remove('on','done'));
+  paintSinging();
   paintRhymeBtns();
 }
 function renderRhyme(){
@@ -724,23 +791,36 @@ function renderRhyme(){
   const wrap = $('#wrap-rhyme');
   paintBackBtn();
   wrap.innerHTML =
-    '<div class="read-scene">'+r.scene+'</div>'+
+    '<div class="read-scene rhyme-scene">'+r.scene+
+      '<span class="rn n1">♪</span><span class="rn n2">♫</span><span class="rn n3">♪</span><span class="rn n4">♫</span></div>'+
     '<div class="read-title">'+esc(r.title)+'</div>'+
-    '<div class="rhyme-lines">'+r.lines.map((ln,i)=>'<div class="rhyme-line">'+ln.text+'</div>').join('')+'</div>'+
+    '<div class="rhyme-lines">'+r.lines.map(ln=>'<div class="rhyme-line">'+
+      [...ln.text].map(ch=>'<span class="rc">'+esc(ch)+'</span>').join('')+'</div>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
       '<button class="m-btn pri-btn" type="button" data-action="r-play" style="--c:var(--pink);--cd:var(--pink-d)">'+icon('soundOn',20)+'播放跟唱</button>'+
       '<div class="pri-sub">'+
       '<button class="m-btn" type="button" data-action="r-song" hidden style="--c:var(--grape);--cd:#6B3FA8">'+icon('music',20)+'听演唱</button>'+
+      '<button class="m-btn" type="button" data-action="r-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('next',20)+'下一首</button>'+
       '<button class="m-btn" type="button" data-action="r-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
       '</div>'+
     '</div>';
   paintRhymeBtns();
   probeSong(r.id);
   wrap.onclick = e=>{
+    // 孩子最先戳的总是那张画。以前戳了毫无反应，看着就像「坏了」；
+    // 给个当场回弹 + 一点火花，画面是活的
+    const sc = e.target.closest('.rhyme-scene');
+    if(sc){
+      AudioFX.pop();
+      sc.classList.remove('tapped'); void sc.offsetWidth; sc.classList.add('tapped');
+      later(()=>sc.classList.remove('tapped'), 460);
+      return;
+    }
     const a = e.target.closest('[data-action]');
     if(!a) return;
     AudioFX.click();
     if(a.dataset.action==='r-list'){ stopRhyme(); renderRhymeList(); return; }
+    if(a.dataset.action==='r-next'){ stopRhyme(); openRhyme(nextRhymeId()); return; }
     if(a.dataset.action==='r-song'){
       if(Rhyme.playing && Rhyme.mode==='song'){ stopRhyme(); return; }
       if(Rhyme.playing) stopRhyme();   // 旋律在响：先停下，再换成成品演唱，不能只停不换
@@ -755,7 +835,7 @@ function renderRhyme(){
       // 结算原来只挂在 ended 事件上：某些 WebView 不派 ended，唱完就永远不记「已学」、
       // 不结星星。跟唱那条走的是定时器，这条也补一根保险丝（离开这一屏时定时器会被掐掉，
       // 没听完不该结算，正好）
-      const settle = ()=>{ if(!Rhyme.playing || Rhyme.mode!=='song') return; stopRhyme(); markLearned('rhyme',Rhyme.id); completeGame('rhyme', Rhyme.id); };
+      const settle = ()=>{ if(!Rhyme.playing || Rhyme.mode!=='song') return; stopRhyme(); Rhyme.done=true; paintRhymeBtns(); markLearned('rhyme',Rhyme.id); completeGame('rhyme', Rhyme.id); };
       songEl.onended = settle;
       // 已经切到「跟唱」时，上一首演唱的加载/解码错误不该再把新的旋律停掉
       songEl.onerror = ()=>{ if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); };
@@ -776,19 +856,8 @@ function renderRhyme(){
     if(a.dataset.action==='r-play'){
       if(Rhyme.playing && Rhyme.mode==='play'){ stopRhyme(); return; }
       if(Rhyme.playing) stopRhyme();   // 成品演唱在响：先停，再换成跟唱旋律
-      Rhyme.playing=true; Rhyme.mode='play';
-      hush();   // 同 r-song：别让「点播放」的旁白跟旋律叠在一起
-      paintRhymeBtns();
-      const plan = AudioFX.arrange(r.lines, r.beat ? {beat:r.beat} : null);
-      plan.starts.forEach((s,i)=>later(()=>{ if(Rhyme.playing && Rhyme.mode==='play') highlightRhyme(i); }, Math.round(s*1000)+140));
-      later(()=>{
-        if(!Rhyme.playing || Rhyme.mode!=='play') return;
-        stopRhyme();
-        markLearned('rhyme',Rhyme.id);
-        completeGame('rhyme', Rhyme.id);
-      }, Math.round(plan.total*1000)+440);
+      startRhymePlay(false);
       return;
     }
   };
-  speak(r.title+'。点播放。');
 }
