@@ -690,7 +690,8 @@ function renderParent(){
   const doneHTML = '<div class="usage-note">'+(doneToday.length
     ? '今天完成：'+doneToday.map(x=>x.label+'《'+esc(x.title)+'》').join('、')
     : '今天还没有完成新的听读内容；听完一篇并答对题，就会记在这里。')+'</div>';
-  const recent = S.history.slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
+  // 比今天还晚的日子不画（设备改过时间时会留下这种归档），否则末尾 6 格里会出现「未来那天」
+  const recent = S.history.filter(h=>h.date <= S.today.date).slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
   const maxR = Math.max(1, ...recent.map(d=>d.sec));
   const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+esc(String(d.date||'').slice(5).replace('-','/'))+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
   $('#wrap-parent').innerHTML =

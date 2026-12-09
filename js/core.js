@@ -114,11 +114,23 @@ function defaults(){ return {
   today:freshToday()
 }; }
 let S = defaults();
+// 同一天的归档只留一格。改过系统时间、出国换时区、手改存档码都能让同一天被切成两段，
+// 家长中心的趋势图取 history 末尾 6 条，重复日期就会画出两根柱子、日期还倒着走；
+// 90 天上限也会被重复日子挤掉真实天数。合并时 sec/correct/done 累加（都是那天的真实使用）
+function mergeHistory(list){
+  const by = {};
+  list.forEach(h=>{
+    const o = by[h.date];
+    if(o){ o.sec += h.sec; o.correct += h.correct; o.done += h.done; if(h.skill) o.skill = h.skill; }
+    else by[h.date] = {date:h.date, sec:h.sec, correct:h.correct, done:h.done, skill:h.skill||{}};
+  });
+  return Object.keys(by).sort().map(k=>by[k]);
+}
 function archiveDay(){
   const t = S.today;
   if(t && typeof t.date==='string' && DATE_RE.test(t.date)){
-    S.history.push({date:t.date, sec:t.seconds, correct:t.correct, done:t.completions, skill:Object.assign({}, S.skill)});
-    if(S.history.length>90) S.history = S.history.slice(-90);
+    S.history = mergeHistory(S.history.concat([{date:t.date, sec:t.seconds, correct:t.correct,
+      done:t.completions, skill:Object.assign({}, S.skill)}])).slice(-90);
   }
   S.today = freshToday(); S.extraMin = 0; save();
 }
@@ -134,9 +146,10 @@ function streakDays(){
 // 存档是逐版长大的，字段缺一个就整个界面白屏，所以逐个兜底；实在读不懂的整套退回全新进度
 function normalize(){
   if(!S.history || !Array.isArray(S.history)) S.history = [];
-  S.history = S.history.filter(h=>h && typeof h==='object' && typeof h.date==='string' && DATE_RE.test(h.date))
-    .map(h=>({date:h.date, sec:num(h.sec), correct:num(h.correct), done:num(h.done), skill:h.skill&&typeof h.skill==='object'?h.skill:{}}));
-  if(S.history.length>90) S.history = S.history.slice(-90);
+  S.history = mergeHistory(S.history
+    .filter(h=>h && typeof h==='object' && typeof h.date==='string' && DATE_RE.test(h.date))
+    .map(h=>({date:h.date, sec:num(h.sec), correct:num(h.correct), done:num(h.done), skill:h.skill&&typeof h.skill==='object'?h.skill:{}})))
+    .slice(-90);
   S.stars = num(S.stars);
   S.earned = Math.max(num(S.earned), S.stars);
   S.extraMin = num(S.extraMin);

@@ -1,9 +1,9 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外四道强制门各在自己的
-# 脚本里（_overlay-check 弹窗可达、_save-roundtrip 存档码往返、_star-cap 每日给星上限、
-# _contrast-check 文字对比度）。
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外五道强制门各在自己的
+# 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
+# _star-cap 每日给星上限、_contrast-check 文字对比度）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -27,6 +27,13 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: '24'
+
+      - name: 兼容基线体检（新语法/新 CSS 不能悄悄越过老手机）
+        # 仓库没有构建步骤，代码原样上机；CI 又用最新 Chrome，所以「新写法」只会在用户手机上坏。
+        # minSdk 26 出厂 WebView 约 58，真正卡死的是 CSS（195 处 flex gap → Chrome 84 / Safari 14.1）。
+        # 这一步纯静态、不起浏览器，放在装 Chrome 之前：越界就当场停，不浪费几分钟 apt。
+        # 基线与判据写在 tools/_baseline-check.mjs 文件头。
+        run: node tools/_baseline-check.mjs
 
       - name: 装中文字体（探针要量文字宽度，没字体结果不可信）
         run: |

@@ -449,7 +449,9 @@ const GAME_CFG = {
       const add = x => { const k = x.c.key+'|'+x.s.key; if(seen.has(k)) return; seen.add(k); picked.push(x); };
       cands.forEach(x=>{ if(picked.length < n-1 && !picked.some(y=>nearColor(x.c.key, y.c.key))) add(x); });
       cands.forEach(x=>{ if(picked.length < n-1) add(x); });   // 颜色实在不够时宁可放宽，也不能出成空题
-      const opts = shuffle([{c:tC, s:tS, correct:true}].concat(picked.map(x=>({...x, correct:false})))).map(x=>({
+      // 不用 {...x}：对象展开是 Chrome 60 才有的语法，而 minSdk 26 的出厂 WebView 是 58——
+      // 一个展开符号会让整个 games.js 解析失败，12 个选择题游戏全部打不开（见 _baseline-check）
+      const opts = shuffle([{c:tC, s:tS, correct:true}].concat(picked.map(x=>Object.assign({}, x, {correct:false})))).map(x=>({
         key:x.c.key+'-'+x.s.key, correct:x.correct, label:x.c.name+'的'+x.s.name,
         svg:ART.shape(x.s.key, x.c.hex)
       }));

@@ -2,6 +2,14 @@
 
 给自家孩子用的离线启蒙小应用：网页内容层 + 安卓 WebView 壳。零外部依赖、零网络请求，内容全在代码里。
 
+## 支持的最低版本
+
+代码不经构建器、原样上机，CI 又用最新 Chrome，所以「新写法」只会在用户手机上坏——门槛得自己守：
+**Chrome / Android WebView 85、Safari / iOS 14.1**（2026-12-09 定）。真正的硬门槛来自 CSS 而不是 JS 语法：
+全站 195 处 flex `gap` 要 Chrome 84 / Safari 14.1 才生效，少它一整个界面的间距就塌了。写新代码前先跑
+`node tools/_baseline-check.mjs`（CI 强制门，纯静态不起浏览器），越界会指名到文件行号并说明该版本谁支持。
+`?.` 和 `??` 落在基线以内，不算越界；`100dvh` 这类要 Chrome 108 / Safari 15.4 的单位必须逐条带 `vh` 兜底，门也会查。
+
 ## 内容
 
 - 认知小游戏 16 个：动物、颜色、数字、形状、找规律、比一比、分一分、算一算、找影子、看仔细、排排队、听指令、喂一喂、拼一拼、记忆翻牌、音乐琴键
@@ -81,8 +89,8 @@
 
 - 云端也跑：`.github/workflows/check.yml` 在每次 push / 开 PR 时，用 GitHub 的 Linux 机把**同一道门**跑一遍
   （Node 24 + 官方 Chrome deb + `fonts-noto-cjk`），完整日志传成 Artifact `selfcheck-log`。
-  判据不写在流水线里，只写在脚本里：盖章门 21 项在 `_selfcheck.mjs` 的 `CHECKS`，另外四道**强制门**各在自己的脚本里
-  ——`_overlay-check`（弹窗主按钮可达）、`_save-roundtrip`（存档码导出→清空→导入逐项相等）、`_star-cap-check`（每日给星上限：撞顶后账、文案、语音、跨天都跟实际到账走）、`_contrast-check`（文字对比度 WCAG AA 4.5:1）。
+  判据不写在流水线里，只写在脚本里：盖章门 21 项在 `_selfcheck.mjs` 的 `CHECKS`，另外五道**强制门**各在自己的脚本里
+  ——`_baseline-check`（兼容基线：越过 Chrome 85 / Safari 14.1 的语法与写法、`dvh` 漏 `vh` 兜底）、`_overlay-check`（弹窗主按钮可达）、`_save-roundtrip`（存档码导出→清空→导入逐项相等）、`_star-cap-check`（每日给星上限：撞顶后账、文案、语音、跨天都跟实际到账走）、`_contrast-check`（文字对比度 WCAG AA 4.5:1）。
   顺带还跑 `_edge` `_walk` `_math-check` `_fit-check` `_art-bounds` `_continue-check` `_repeat-check`，只留日志不判定
 - 脚本找浏览器统一按 `process.env.CHROME_BIN` → 常见安装位置逐个探 → PATH 里的 `chrome`。
   以前 112 个脚本写死 `C:/Program Files/Google/Chrome/Application/chrome.exe`，换台机器就全是 UNKNOWN

@@ -179,7 +179,33 @@ async function run(){
     '星星 ' + S.stars + ' · 名字 ' + S.name + ' · 今日秒数 ' + S.today.seconds);
   ck('旧格式导入提示是成功', /已恢复/.test(msg()), msg());
 
-  // 8. 证伪：改一位，必须报错且现有存档不动
+  // 8. 脏 history：同一天两条 + 乱序 + 比今天还晚 → 合成一格、按日期升序、趋势图不画未来那天
+  //    （改过系统时间、出国换时区、手改存档码都会留下这种数据，家长报告直接被画乱）
+  var dirty = JSON.parse(JSON.stringify(legacy));
+  dirty.stars = 44; dirty.name = '脏档';
+  dirty.history = [
+    {date: dayAgo(2), sec: 300, correct: 9, done: 2, skill: {}},
+    {date: dayAgo(1), sec: 240, correct: 7, done: 2, skill: {}},
+    {date: dayAgo(6), sec: 60, correct: 1, done: 1, skill: {}},
+    {date: dayAgo(1), sec: 100, correct: 3, done: 1, skill: {}},
+    {date: dayAgo(-3), sec: 90, correct: 2, done: 1, skill: {}}
+  ];
+  clearAll();
+  importViaUI(JSON.stringify(dirty));
+  await waitFor(function(){ return S.stars === 44; }, 10000, '脏档导入');
+  var hd = S.history.map(function(h){ return h.date; });
+  var dup = S.history.filter(function(h){ return h.date === dayAgo(1); });
+  ck('脏 history 同一天合成一格（时长累加不丢）', dup.length === 1 && dup[0].sec === 340 && dup[0].correct === 10 && dup[0].done === 3 && hd.length === 4,
+    dayAgo(1) + ' 共 ' + dup.length + ' 条 · history ' + hd.length + ' 条');
+  ck('脏 history 按日期升序', hd.join() === hd.slice().sort().join(), hd.join(','));
+  go('parent');
+  var fmt = function(d){ return String(d).slice(5).replace('-', '/'); };
+  var bars = Array.from(document.querySelectorAll('#wrap-parent .chart-row .cl')).map(function(e){ return e.textContent.trim(); })
+    .filter(function(t){ return /^[0-9]{2}\\/[0-9]{2}$/.test(t); });
+  ck('趋势图不画比今天还晚的那天', bars.indexOf(fmt(dayAgo(-3))) < 0 && bars.length === 4, '柱子：' + bars.join(' | '));
+  ck('趋势图最后一根是今天', bars.length > 0 && bars[bars.length - 1] === fmt(todayStr()), bars[bars.length - 1]);
+
+  // 9. 证伪：改一位，必须报错且现有存档不动
   clearAll();
   S.stars = 4321; S.stickers = ['keep-me']; saveNow();
   var beforeBad = snapshot();

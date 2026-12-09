@@ -8,7 +8,12 @@ const CORE = ['./', './index.html', './css/app.css',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE)).then(() => self.skipWaiting()));
+  // 不用 caches.addAll(CORE)：那是一把梭——CORE 里 18 个文件任意一个 404/超时，整批缓存就一条都不存，
+  // 离线能力静默归零（改名、少传一个图标都会踩到）。逐个存，坏一个还剩 17 个。
+  // 实测（真 http 源 + 真 SW，故意让 icons/icon-192.png 回 404）：addAll 写法存 0/18，
+  // 逐文件写法存 17/18；什么都不挡时逐文件写法存 18/18。
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {}))))
+    .then(() => self.skipWaiting()));
 });
 
 self.addEventListener('activate', e => {
