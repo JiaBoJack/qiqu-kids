@@ -88,7 +88,7 @@ jobs:
           # 默认 _fit-check 只跑 8 个手机尺寸；这里补跑矮竖屏 721–759 与平板/矮桌面 601–840 的代表尺寸，
           # 防止以后改 CSS 又把影子/分类/规律顶出框（只留日志，不新增判定）
           echo "===== tools/_fit-check.mjs（平板/矮桌面/721–759 竖屏） ====="
-          timeout 900 node tools/_fit-check.mjs 360x721 360x740 500x740 800x601 800x740 800x801 1024x768 1280x800 2>&1 | tail -40 || echo "（_fit-check 桌面尺寸跑到一半被截断，看上传的完整日志）"
+          timeout 900 node tools/_fit-check.mjs 360x721 360x740 500x740 520x520 520x600 600x600 800x601 800x740 800x801 1024x768 1280x800 2>&1 | tail -40 || echo "（_fit-check 桌面尺寸跑到一半被截断，看上传的完整日志）"
 
       - name: 上传完整日志
         if: always()
