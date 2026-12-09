@@ -75,6 +75,19 @@ const scen = {
   },300);
   </script>`,
 
+  // 跟唱自然唱完：按钮要从「停止」落回「再唱一遍」，并结算/弹窗
+  'rhyme-settle': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    go('rhyme'); openRhyme('hama');
+    setTimeout(function(){
+      var btn=document.querySelector('#wrap-rhyme [data-action="r-play"]');
+      out.push('唱完 done='+Rhyme.done+' 在唱='+Rhyme.playing+' 按钮='+btn.textContent.trim()+' 弹窗='+$('#celebrate').classList.contains('show'));
+      stopRhyme(); done(out);
+    },30000);
+  },300);
+  </script>`,
+
   // 静音时整首诗是不是按真实朗读时长走（现在进去就自动念，不用按）
   'mute-poem': () => `<script>
   setTimeout(function(){
