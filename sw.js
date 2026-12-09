@@ -47,10 +47,37 @@ async function ranged(hit, req){
   return new Response(buf.slice(start, end + 1), {status: 206, statusText: 'Partial Content', headers});
 }
 
+// 重录过的音频必须能到孩子耳朵里。文件名是内容口径（audio/<key>.mp3），重录 = 同一路径换字节，
+// 只靠「命中缓存就直接回」的话这台设备永远听不到新录的那一遍：实测（真 http 源 + 真 SW + 同一个
+// 用户资料目录跑两个会话）改前第二次进来取到的仍是旧字节，且这一会话服务端一次都没被问到。
+// 所以：命中缓存照样立刻回（不耽误播放、离线也照常），另外在后台带条件头复核一次，
+// 下一条新字节到了就写回缓存 —— 同一次会话内自愈，代价是每条每会话多一个条件请求（304 才几百字节）。
+// 服务端如果不理条件头（回 200 却带着和缓存里一模一样的 etag），说明这条路上没有可用的校验：
+// 这一条照写（字节都拿到手了，不写才是丢掉重录），但随即停手，后面几条不再白下 —— 否则每播一条
+// 就整库重下一遍（全库实测 23.6MB / 1310 条 / 平均 18.5KB，孩子一晚上能点几十条）。
+const REV_DONE = new Set();
+let REV_IGNORED = false;
+
+async function revalidate(cache, url, hit){
+  if(REV_IGNORED || REV_DONE.has(url)) return;
+  REV_DONE.add(url);
+  const et = hit.headers.get('etag'), lm = hit.headers.get('last-modified');
+  const hd = {};
+  if(et) hd['if-none-match'] = et; else if(lm) hd['if-modified-since'] = lm;
+  try{
+    // 必须不带 Range：带 Range 回来的是半条文件，写进缓存就等于把整条录音换成碎片
+    const r = await fetch(new Request(url, { headers: hd, cache: 'no-cache' }));
+    if(r.status === 304) return;                       // 没重录过，缓存里那条还是对的
+    if(!r.ok) return;                                  // 拿不准就不动，别把好音频换成错误页
+    if(et && r.headers.get('etag') === et){ REV_IGNORED = true; await cache.put(url, r); return; }
+    await cache.put(url, r);                           // 重录过：新字节覆盖同一路径
+  }catch(e){ /* 离线或超时：缓存里那条继续用，下次再试 */ }
+}
+
 async function audioResponse(req){
   const cache = await caches.open(AUDIO_CACHE);
   const hit = await cache.match(req.url);
-  if(hit) return ranged(hit, req);
+  if(hit){ revalidate(cache, req.url, hit); return ranged(hit, req); }
   // 第一次播放通常就带 Range；去掉 Range 拿整条，存进缓存再按客户端要的那段回，
   // 否则缓存里永远只有半条文件，离线时还是播不了
   const net = await fetch(new Request(req.url, {method: 'GET', credentials: 'same-origin'}));
