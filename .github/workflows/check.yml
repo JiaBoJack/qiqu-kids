@@ -1,11 +1,11 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十一道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十二道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
 # _contrast-check 文字对比度、_games-check 题库与内容分层、_audio-keys-check 音频键对账与陈旧、
-# _sw-check 离线缓存与重录触达）。
+# _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -191,6 +191,19 @@ jobs:
         # 整道门另外拿 8 组注入抽过一遍（/tmp/_r13_fuzz.py，10/10 命中，含还原后哈希一致）。
         run: node tools/_sw-check.mjs
 
+      - name: 儿歌节奏体检（停顿必须从拍子里出来，不能一刀切没）
+        # 审查第十四批（用户投诉「歌曲中间正常的停顿都给去掉了，能不能完全按照节奏来弹」）实测：
+        # dd4d35c 把句间 gap 从 .28 一刀切成 0，48 首 393 个接缝一个气口都没有；同时 17 首共 95 句
+        # 的起点踩在半拍上（时值不满整拍又不写休止），重音位置一路漂，越唱越赶。另有四首曲谱的时值
+        # 是照录音量的「秒」却没写 beat，落到缺省拍长 .48 上等于整首快放一倍，最短的音只剩 0.13 秒。
+        # 现在的口径：句末不足一整拍的部分补成休止（停顿由节奏决定），占满整拍的句子照旧连唱。
+        # 25 条判据：S 曲谱静态（拍长范围、2476 个音符全在 1/4 拍格、最短音 ≥0.2s、句起点落整拍、
+        # 全曲收在整拍、气口 <1 拍）· B 编曲行为（整照常紧挨、半拍补 0.5 拍、连续半拍不叠加、gap 已摘）
+        # · R 真渲染（OfflineAudioContext 渲出 48 首 PCM，从包络反推 2476 个音头逐个对表 ±40ms）
+        # · E 接线（高亮吃 plan.starts/total、起唱 .14s 与画面 +140ms 是同一个数）
+        # · F 证伪（不补休止 / 退回硬空档 / 拍长 .2 / 秒制时值四种坏法必须被抓，且门全程只读）。
+        run: node tools/_rhythm-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7
@@ -201,4 +214,6 @@ jobs:
             tools/_selfcheck-last.log
             tools/_walk.txt
             tools/_edge.log
+            _swcheck.txt
+            _rhythm.txt
           if-no-files-found: warn

@@ -115,9 +115,11 @@ const AudioFX = (() => {
   }
   function arrange(lines, opt){
     const o = opt || {};
-    // 句与句之间不再插空：歌词的停顿已经由音符时值写进去了，另外塞 .28s 会让孩子
-    // 听成「唱一句、断一下」，跟真歌的连唱完全不一样。需要留气口的调用方可以显式传 gap。
-    const beat = o.beat || .48, gap = o.gap==null ? 0 : o.gap;
+    const beat = o.beat || .48;
+    // 停顿不另外造，只从拍子里出来：每一句末尾补足「这一句没占满的那一拍」，占满整拍的句子
+    // 就一句接一句连唱。写成固定秒数是错的（原来 .28s：两只老虎每句正好占满一小节，硬塞
+    // 空档听成「唱一句、断一下」），一律清零也是错的（第十四批用户反馈：句间正常的停顿没了，
+    // 而且时值不满整拍的歌下一句踩在半拍上进来，越唱越赶 —— 实测 48 首里 17 首共 95 句错位）。
     const tr = beginSong();
     const starts = [];
     let t = 0;
@@ -128,7 +130,9 @@ const AudioFX = (() => {
         if(tr) musicbox(tr,nt[0],t,dur,.4);
         t += dur;
       }
-      t += gap;
+      // 向上取到整拍：差多少拍就是多少休止。1e-6 是留给 0.5 这类小数累加的浮点毛刺的
+      const whole = Math.ceil(t/beat - 1e-6);
+      if(whole*beat > t) t = whole*beat;
     }
     return {starts, total: t};
   }

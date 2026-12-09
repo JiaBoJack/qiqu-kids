@@ -1077,23 +1077,33 @@ const scen = {
   },300);
   </script>`,
 
-  // 儿歌连唱：句与句之间不能另插静音，后一句必须正好接在前一句最后一个音符的时值上
+  // 儿歌的节奏（第十四批）：句间的停顿只能从拍子里出来——句子占满整拍就紧挨连唱，差半拍
+  // 就补半拍休止。既不能退回「每句硬塞 0.28s」，也不能一律清零让下一句踩在半拍上进来。
   'rhyme-gap': () => `<script>
   setTimeout(function(){
     var out=[]; S.sound=false;
     var L=[{text:'一',notes:[[261.63,1]]},{text:'二',notes:[[293.66,2]]}];
     var p=AudioFX.arrange(L,{beat:.5});
-    out.push('两句 starts='+JSON.stringify(p.starts)+' total='+p.total+' 期望=[0,0.5]/1.5');
-    out.push('两句无空档='+(p.starts[1]===0.5 && Math.abs(p.total-1.5)<1e-9));
-    var bad=[];
+    out.push('占满整拍的两句 starts='+JSON.stringify(p.starts)+' total='+p.total+' 期望[0,0.5]/1.5 紧挨='+(p.starts[1]===0.5 && Math.abs(p.total-1.5)<1e-9));
+    var H=[{text:'一',notes:[[261.63,1.5]]},{text:'二',notes:[[293.66,1]]}];
+    var h=AudioFX.arrange(H,{beat:.4});
+    out.push('差半拍的句末气口='+(h.starts[1]-1.5*.4).toFixed(3)+'s 期望 0.2 · 后一句起点='+h.starts[1]+' 期望 0.8 ='+(Math.abs(h.starts[1]/.4-2)<1e-6));
+    var g=AudioFX.arrange(L,{beat:.5,gap:.9});
+    out.push('固定 gap 已摘掉（传 gap:.9 也不会长出空档）='+(g.starts[1]===0.5 && Math.abs(g.total-1.5)<1e-9));
+    var offBeat=[], air=[];
     RHYMES.forEach(function(r){
-      var q=AudioFX.arrange(r.lines,{beat:.5});
-      for(var i=1;i<r.lines.length;i++){
-        var sum=0; r.lines[i-1].notes.forEach(function(n){ sum+=(n[1]||1)*.5; });
-        if(Math.abs(q.starts[i]-(q.starts[i-1]+sum))>1e-6) bad.push(r.id+'#'+i);
-      }
+      var b=r.beat||.48, q=AudioFX.arrange(r.lines, r.beat?{beat:r.beat}:null);
+      r.lines.forEach(function(ln,i){
+        if(Math.abs(q.starts[i]/b-Math.round(q.starts[i]/b))>1e-6) offBeat.push(r.id+'#'+(i+1)+' 起点'+(q.starts[i]/b).toFixed(2)+'拍');
+        if(i+1<r.lines.length){
+          var used=0; ln.notes.forEach(function(n){ used+=(n[1]||1); });
+          var a=q.starts[i+1]-(q.starts[i]+used*b);
+          if(a>1e-9) air.push(+a.toFixed(3));
+        }
+      });
     });
-    out.push(RHYMES.length+' 首句间都紧挨='+(bad.length===0)+' 违例='+bad.join(','));
+    out.push(RHYMES.length+' 首句起点全在整拍上='+(offBeat.length===0)+' 违例='+offBeat.slice(0,6).join(','));
+    out.push('有气口的接缝 '+air.length+' 处 最短 '+Math.min.apply(null,air)+'s 最长 '+Math.max.apply(null,air)+'s');
     done(out);
   },300);
   </script>`,
