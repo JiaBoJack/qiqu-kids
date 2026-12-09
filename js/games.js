@@ -1055,7 +1055,7 @@ function renderStickers(){
     '<div class="sticker-head">'+icon('star',22)+'贴纸 '+got+' / '+STICKERS.length+' 张</div>'+
     '<div class="sticker-grid">'+STICKERS.map(s=>{
       const has = S.stickers.includes(s.key);
-      return '<button class="sticker-cell '+(has?'':'locked')+'" type="button" data-sticker="'+s.key+'" aria-label="'+s.name+(has?'':'（未解锁）')+'">'+
+      return '<button class="sticker-cell '+(has?'':'locked')+(has&&S.frame&&S.frame!=='none'?' frame-'+S.frame:'')+'" type="button" data-sticker="'+s.key+'" aria-label="'+s.name+(has?'':'（未解锁）')+'">'+
         stickerArt(s.key)+'<span class="sname">'+(has?s.name:'???')+'</span></button>';
     }).join('')+'</div>'+
     '<div class="chart-empty" style="margin-top:10px">'+(function(){

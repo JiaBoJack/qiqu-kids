@@ -36,11 +36,30 @@ const todayStr = () => ymd(new Date());
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 /* ================= 主题 ================= */
+// 星星来得快（一局 3 颗、每日目标再 5 颗），价格按「几天才买得起一个」定：
+// 第一遍玩完 20 个活动约 65 颗，只够换最便宜的一两个，剩下的靠日子攒。
 const THEMES = [
   {id:'cream', name:'奶油乐园', desc:'暖暖的阳光底色', cost:0,  sw:['#FFF3D9','#FFC53D','#8FD3FF'], c:'var(--sunny)', cd:'var(--sunny-d)'},
-  {id:'ocean', name:'海洋世界', desc:'清凉的海风和浪花', cost:20, sw:['#DBF0FB','#4CC9F0','#2EC4B6'], c:'var(--sky)',   cd:'var(--sky-d)'},
-  {id:'forest',name:'森林小屋', desc:'绿绿的树叶和草地', cost:30, sw:['#E6F4D6','#6BCB3D','#B07B4F'], c:'var(--grass)', cd:'var(--grass-d)'},
-  {id:'grape', name:'葡萄夜空', desc:'紫紫的星星和月亮', cost:45, sw:['#E9DDF9','#9B5DE5','#FF70A6'], c:'var(--grape)', cd:'var(--grape-d)'}
+  {id:'ocean', name:'海洋世界', desc:'清凉的海风和浪花', cost:60, sw:['#DBF0FB','#4CC9F0','#2EC4B6'], c:'var(--sky)',   cd:'var(--sky-d)'},
+  {id:'sakura',name:'樱花小屋', desc:'粉粉的花瓣和小屋', cost:80, sw:['#FFF0F6','#FF70A6','#FFC53D'], c:'var(--pink)',  cd:'var(--pink-d)'},
+  {id:'forest',name:'森林小屋', desc:'绿绿的树叶和草地', cost:100,sw:['#E6F4D6','#6BCB3D','#B07B4F'], c:'var(--grass)', cd:'var(--grass-d)'},
+  {id:'mint',  name:'薄荷乐园', desc:'凉凉的薄荷汽水',   cost:130,sw:['#E8FAF4','#2EC4B6','#8FD3FF'], c:'var(--teal)',  cd:'var(--teal-d)'},
+  {id:'grape', name:'葡萄夜空', desc:'紫紫的星星和月亮', cost:160,sw:['#E9DDF9','#9B5DE5','#FF70A6'], c:'var(--grape)', cd:'var(--grape-d)'},
+  {id:'sunset',name:'晚霞海岸', desc:'橘红的晚霞和海浪', cost:200,sw:['#FFF0E2','#FF9F1C','#FF6B6B'], c:'var(--orange)',cd:'var(--orange-d)'},
+  {id:'snow',  name:'雪国列车', desc:'白白的雪蓝蓝的天', cost:240,sw:['#F2F8FF','#8FD3FF','#C9D6E8'], c:'var(--sky)',   cd:'var(--sky-d)'}
+];
+// 贴纸相框与首页挂饰：买一次一直用，换着戴不花钱；none 是默认的「不装扮」
+const FRAMES = [
+  {id:'none',   name:'不装相框', desc:'贴纸本来的样子',   cost:0},
+  {id:'rainbow',name:'彩虹相框', desc:'七种颜色围一圈',   cost:50},
+  {id:'sunny',  name:'星星相框', desc:'金灿灿的小星星',   cost:90},
+  {id:'heart',  name:'爱心相框', desc:'粉粉的爱心花边',   cost:130}
+];
+const DECORS = [
+  {id:'none',   name:'不挂挂饰', desc:'清清爽爽的小熊',   cost:0},
+  {id:'balloon',name:'气球挂饰', desc:'头顶飘一只气球',   cost:40},
+  {id:'flower', name:'小花挂饰', desc:'耳边别一朵小花',   cost:70},
+  {id:'rainbow',name:'彩虹挂饰', desc:'身后一道小彩虹',   cost:110}
 ];
 function applyTheme(){
   const t = THEMES.find(x=>x.id===S.theme) || THEMES[0];
@@ -60,6 +79,7 @@ function defaults(){ return {
   name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
+  frames:['none'], frame:'none', decors:['none'], decor:'none',
   resume:null,
   today:freshToday()
 }; }
@@ -149,6 +169,15 @@ function normalize(){
   S.themes = Array.from(new Set(S.themes.filter(id=>THEMES.some(x=>x.id===id))));
   if(!S.themes.includes('cream')) S.themes.unshift('cream');
   if(!S.themes.includes(S.theme)) S.theme = 'cream';
+  // 相框/挂饰和主题同一套规矩：只认表里有的 id、去重、必须先拥有再「在用」。
+  // 老存档没有这两组字段，直接补默认的 none，不给孩子凭空多一件装扮
+  const cleanOwned = (arr, pool) => Array.from(new Set((Array.isArray(arr)?arr:[]).filter(id=>pool.some(x=>x.id===id))));
+  S.frames = cleanOwned(S.frames, FRAMES);
+  if(!S.frames.includes('none')) S.frames.unshift('none');
+  if(!S.frames.includes(S.frame)) S.frame = 'none';
+  S.decors = cleanOwned(S.decors, DECORS);
+  if(!S.decors.includes('none')) S.decors.unshift('none');
+  if(!S.decors.includes(S.decor)) S.decor = 'none';
 }
 function num(v){ return typeof v==='number' && isFinite(v) && v>=0 ? v : 0; }
 let rawSave = '';

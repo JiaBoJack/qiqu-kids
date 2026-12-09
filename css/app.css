@@ -31,6 +31,26 @@ html[data-palette="grape"]{
   --app-bg:linear-gradient(180deg,#FBF6FF 0%,#E9DDF9 100%);
   --body-bg:linear-gradient(180deg,#8F7BD6 0%,#C9B8EE 45%,#F1EAFF 100%);
 }
+html[data-palette="sakura"]{
+  --cream:#FFF1F7; --paper:#FFF9FC; --sand:#FBE1EC;
+  --app-bg:linear-gradient(180deg,#FFFAFC 0%,#FFE7F1 100%);
+  --body-bg:linear-gradient(180deg,#FFA8CF 0%,#FFD6E7 45%,#FFF3F8 100%);
+}
+html[data-palette="mint"]{
+  --cream:#EAFBF4; --paper:#F7FFFC; --sand:#D8F2E8;
+  --app-bg:linear-gradient(180deg,#F7FFFC 0%,#E0F7EF 100%);
+  --body-bg:linear-gradient(180deg,#7FE0CB 0%,#C6F3E8 45%,#F2FFFB 100%);
+}
+html[data-palette="sunset"]{
+  --cream:#FFF1E5; --paper:#FFF9F4; --sand:#F8E0CC;
+  --app-bg:linear-gradient(180deg,#FFF9F3 0%,#FFE8D6 100%);
+  --body-bg:linear-gradient(180deg,#FF9B7A 0%,#FFC9A8 45%,#FFF1E4 100%);
+}
+html[data-palette="snow"]{
+  --cream:#F1F7FF; --paper:#FBFDFF; --sand:#E1EAF6;
+  --app-bg:linear-gradient(180deg,#FAFDFF 0%,#EAF3FC 100%);
+  --body-bg:linear-gradient(180deg,#A9C8E8 0%,#D8E8F7 45%,#F6FAFF 100%);
+}
 *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%}
 body{
@@ -136,6 +156,12 @@ svg{display:block}
 
 /* ---------- 首页 ---------- */
 .home-hero{display:flex;align-items:center;gap:12px;margin:2px 0 10px}
+/* 小熊和小挂饰要一起动：挂饰放在小熊外面这一层，点小熊换表情时 innerHTML 被重写也不会丢 */
+.home-mascot-wrap{position:relative;flex:none;width:fit-content}
+.home-decor{position:absolute;right:-6px;top:-6px;width:50%;max-width:46px;min-width:16px;aspect-ratio:1;
+  pointer-events:none;filter:drop-shadow(0 2px 3px rgba(74,59,50,.22));z-index:1}
+.home-decor:empty{display:none}
+.home-decor svg{width:100%;height:100%;display:block}
 .home-mascot{width:92px;flex:none;animation:bob 3s ease-in-out infinite}
 .hero-bubble{
   flex:1;background:var(--paper);border:3px solid var(--ink);border-radius:22px;border-bottom-width:6px;
@@ -459,6 +485,11 @@ button.hchip{font-family:inherit;cursor:pointer}
 .sticker-cell.locked svg{filter:brightness(0);opacity:.16}
 .sticker-cell.locked .sname{color:var(--ink-soft)}
 .sticker-cell.locked::after{content:'?';position:absolute;font-size:30px;font-weight:900;color:var(--ink-soft)}
+/* 相框只给已解锁的贴纸加；锁着的仍然是灰底问号，不然一眼看不出还没拿到 */
+.sticker-cell:not(.locked).frame-rainbow{background:linear-gradient(135deg,#FFE3E3,#FFF7CC 35%,#E3F8D8 65%,#DDF3FF);
+  border-color:var(--grape);box-shadow:0 0 0 4px #E7D9FF,0 5px 0 rgba(74,59,50,.14)}
+.sticker-cell:not(.locked).frame-sunny{border-color:var(--sunny);box-shadow:0 0 0 4px #FFE9A8,0 5px 0 rgba(74,59,50,.14)}
+.sticker-cell:not(.locked).frame-heart{border-color:var(--pink);box-shadow:0 0 0 4px #FFD1E2,0 5px 0 rgba(74,59,50,.14)}
 .sticker-cell:not(.locked):active{transform:scale(.93)}
 .sticker-cell.boing{animation:happyBounce .6s}
 .ach-cell.boing{animation:happyBounce .6s}
@@ -835,6 +866,13 @@ button.hchip{font-family:inherit;cursor:pointer}
   border:3.5px solid var(--ink);border-radius:999px;padding:9px 18px;font-size:18px;font-weight:900;flex:none;
   box-shadow:0 4px 0 var(--sunny-d)}
 .shop-balance svg{width:24px;height:24px}
+/* 三类东西分页签：一次只看一类，孩子不用在十几张卡里翻；页签上的分数就是「已有/总数」 */
+.shop-tabs{display:flex;gap:7px;flex:none}
+.shop-tabs button{flex:1;min-height:44px;border:3px solid var(--ink);border-radius:999px;background:var(--paper);
+  font-family:inherit;font-size:12.5px;font-weight:900;color:var(--ink-soft);padding:6px 4px;
+  box-shadow:0 3px 0 rgba(74,59,50,.18);transition:transform .08s,box-shadow .08s}
+.shop-tabs button.on{background:var(--sunny);color:var(--ink);box-shadow:0 3px 0 var(--sunny-d)}
+.shop-tabs button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sunny-d)}
 .theme-card{display:flex;align-items:center;gap:12px;background:var(--paper);border:4px solid var(--ink);
   border-bottom-width:8px;border-bottom-color:var(--cd);border-radius:24px;padding:12px 13px;margin-bottom:12px;
   box-shadow:var(--shadow);position:relative}
@@ -842,6 +880,14 @@ button.hchip{font-family:inherit;cursor:pointer}
 .theme-swatch{width:60px;height:60px;flex:none;border-radius:18px;border:3px solid var(--ink);overflow:hidden;
   display:flex;flex-direction:column}
 .theme-swatch i{flex:1;display:block}
+/* 相框/挂饰的预览：60px 的小样品，和贴纸格、小熊头顶看到的是同一套样子 */
+.frame-prev,.decor-prev{width:60px;height:60px;flex:none;border-radius:18px;border:3px solid var(--ink);
+  background:var(--paper);display:grid;place-items:center;overflow:hidden}
+.frame-prev svg{width:58%;height:58%}
+.decor-prev svg{width:78%;height:78%}
+.frame-prev.frame-rainbow{background:linear-gradient(135deg,#FFE3E3,#FFF7CC 35%,#E3F8D8 65%,#DDF3FF);border-color:var(--grape)}
+.frame-prev.frame-sunny{background:#FFF8DC;border-color:var(--sunny);box-shadow:inset 0 0 0 4px #FFE9A8}
+.frame-prev.frame-heart{background:#FFEFF5;border-color:var(--pink);box-shadow:inset 0 0 0 4px #FFD1E2}
 .theme-txt{flex:1;min-width:0}
 .theme-txt b{display:block;font-size:17px;font-weight:900;letter-spacing:1px}
 .theme-txt span{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-top:2px;line-height:1.4}
@@ -1079,9 +1125,14 @@ button.hchip{font-family:inherit;cursor:pointer}
   .ach-cell b{font-size:11.5px}
   .ach-cell span{font-size:9.5px}
   #wrap-shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
-  #wrap-shop > .shop-balance{grid-column:1 / -1}
+  #wrap-shop > .shop-balance,#wrap-shop > .shop-tabs,#wrap-shop > .chart-empty{grid-column:1 / -1}
   #wrap-shop .sticker-head{grid-column:1 / -1}
   #wrap-shop .theme-card{margin-bottom:0}
+  /* 横屏两列后每张卡只有两百多宽，样品和按钮不瘦一圈，四字名字会被挤成两行 */
+  #wrap-shop .theme-card{gap:8px;padding:10px}
+  #wrap-shop .theme-swatch,#wrap-shop .frame-prev,#wrap-shop .decor-prev{width:48px;height:48px;border-radius:14px}
+  #wrap-shop .theme-txt b{font-size:15.5px;letter-spacing:.5px}
+  #wrap-shop .theme-btn{padding:7px 9px;font-size:13px;gap:4px;min-height:44px}
 
   /* 家长中心：内容多，先靠压缩留白少滚几屏 */
   .parent-sec{padding:10px 12px 11px;border-radius:20px}

@@ -94,6 +94,7 @@ function renderHome(){
     '<span class="lc-art">'+ART.rainbow()+'</span><span class="lc-txt"><b>星星小铺</b><i>'+esc(nick())+'有 '+S.stars+' 颗星星，换个新乐园配色</i></span>'+
     '<span class="lc-go">'+icon('gear',20)+'</span></button>';
   renderAgePill();
+  renderHomeDecor();
 }
 // 首页「接着听」：只认当前年龄档里还在的内容，内容和位置对不上就当没有
 function resumeTarget(){
@@ -120,6 +121,13 @@ function renderAgePill(){
   $('#agePill').innerHTML =
     '<button type="button" data-age="small" class="'+(S.age==='small'?'on':'')+'">'+icon('sprout',16)+'2-3岁</button>'+
     '<button type="button" data-age="big" class="'+(S.age==='big'?'on':'')+'">'+icon('rocket',16)+'4-5岁</button>';
+}
+// 小铺买来的挂饰挂在小熊头顶；放在小熊外层，点小熊换表情时不会被 innerHTML 一起清掉
+function renderHomeDecor(){
+  const el = $('#homeDecor');
+  if(!el) return;
+  const d = DECORS.find(x=>x.id===S.decor);
+  el.innerHTML = (!d || d.id==='none') ? '' : ART[d.id]();
 }
 function renderHomeTime(){
   const txt = '今日已玩 '+Math.floor(S.today.seconds/60)+' 分钟';

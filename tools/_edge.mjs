@@ -479,8 +479,25 @@ const scen = {
   out.push('重复再买 → '+snap()+' 应扣='+cost+' 实扣='+(999-S.stars)+' 主题卡数='+document.querySelectorAll('#wrap-shop .theme-card').length);
   S.themes=['cream']; S.stars=0; S.theme='cream'; renderShop();
   out.push('未拥有直接切葡萄 → '+tap('grape')+' '+snap());
-  S.stars=20; S.themes=['cream']; renderShop(); tap('ocean');
-  out.push('刚好20星买海洋(20) → '+snap()+' meta='+document.querySelector('meta[name=theme-color]').content);
+  var oc=THEMES.filter(function(t){return t.id==='ocean';})[0].cost;
+  S.stars=oc; S.themes=['cream']; renderShop(); tap('ocean');
+  out.push('刚好'+oc+'星买海洋 → '+snap()+' meta='+document.querySelector('meta[name=theme-color]').content);
+  // 相框：0 星买不动 → 刚好够 → 贴纸册里只给已解锁的格子上框
+  var fr=FRAMES.filter(function(f){return f.id==='rainbow';})[0].cost;
+  shopTab='frame'; S.stars=0; S.frames=['none']; S.frame='none'; S.stickers=STICKERS.slice(0,3).map(function(s){return s.key;}); renderShop();
+  document.querySelector('[data-buy-frame="rainbow"]').click();
+  out.push('0星买彩虹相框 → 星星'+S.stars+' 拥有['+S.frames.join(',')+']');
+  S.stars=fr; renderShop(); document.querySelector('[data-buy-frame="rainbow"]').click();
+  out.push('刚好'+fr+'星买彩虹相框 → 星星'+S.stars+' 拥有['+S.frames.join(',')+'] 在用='+S.frame+' 卡数='+document.querySelectorAll('.theme-card').length);
+  go('stickers');
+  out.push('贴纸格 已解锁带框='+document.querySelectorAll('.sticker-cell:not(.locked).frame-rainbow').length+' 锁格带框='+document.querySelectorAll('.sticker-cell.locked.frame-rainbow').length);
+  // 挂饰：买完立刻挂到首页小熊头顶
+  var dc=DECORS.filter(function(d){return d.id==='balloon';})[0].cost;
+  shopTab='decor'; S.stars=0; S.decors=['none']; S.decor='none'; go('shop');
+  document.querySelector('[data-buy-decor="balloon"]').click();
+  out.push('0星买气球挂饰 → 星星'+S.stars+' 拥有['+S.decors.join(',')+']');
+  S.stars=dc; renderShop(); document.querySelector('[data-buy-decor="balloon"]').click();
+  out.push('刚好'+dc+'星买气球挂饰 → 星星'+S.stars+' 拥有['+S.decors.join(',')+'] 在用='+S.decor+' 首页挂饰='+(document.querySelector('#homeDecor').innerHTML?'有':'空'));
   done(out);
   </script>`,
 
