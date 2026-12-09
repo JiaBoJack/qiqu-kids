@@ -106,8 +106,18 @@ const DRIVE = `(async function(){
       if(i < plan.length && performance.now() - t0 >= plan[i].at){ freeze(plan[i].ms); i++; continue; }
       await sl(100);
     }
+    var realEnd = (performance.now() - t0) / 1000, cntEnd = S.today.seconds - s0;
+    // 主 tick 是「跑到那一刻才把真实毫秒结清」，窗口收尾多半停在两次 tick 中间 —— 云端
+    // run 48432175130 的 C2 就是这么红的（真实 8.2s → 计入 6s 差 2.2s，本机同一份代码只差 0.2s）：
+    // 卡顿把下一次 tick 顶到窗口之外，那一段还没入账。改成等下一次 tick 落下再取数，
+    // 分母也一起挪到那一刻（两头量的是同一个瞬间）——判据没放松，只是不再拿半截窗口比整截账。
+    // note 里保留「不等的话差 X 秒」这一列：本机实测 1.2~1.4 秒，已经贴着 1.5 秒的线，
+    // 谁再把这段结清等待删掉，云端（比本机慢的 runner）就会重演 C2 假红。
+    // 反向证伪（把 app.js 的 tick 退回「一次 tick 加一秒」）：C1 立刻红 —— 真实 8.4s → 计入 6s 差 2.4s。
+    var w = await until(function(){ return (S.today.seconds - s0) !== cntEnd; }, 3000);
     var real = (performance.now() - t0) / 1000, counted = S.today.seconds - s0;
-    ck(name, Math.abs(real - counted) <= 1.5, '真实 ' + real.toFixed(1) + 's → 计入 ' + counted + 's（差 ' + (real - counted).toFixed(1) + 's）');
+    ck(name, Math.abs(real - counted) <= 1.5, '真实 ' + real.toFixed(1) + 's → 计入 ' + counted + 's（差 '
+      + (real - counted).toFixed(1) + 's）· 窗口末再等 ' + w + 'ms 结清（不等的话差 ' + (realEnd - cntEnd).toFixed(1) + 's）');
     return {real: real, counted: counted, per: S.today.per, home: (S.today.per.home || {}).sec || 0};
   }
   await timing('C1 一次卡死 4 秒不再少算时长', [{at: 2000, ms: 4000}]);
