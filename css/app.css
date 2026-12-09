@@ -231,6 +231,10 @@ button.hchip{font-family:inherit;cursor:pointer}
 @keyframes happyBounce{30%{transform:scale(1.14) rotate(-3deg)}60%{transform:scale(.96) rotate(2deg)}}
 @keyframes wiggle{20%{transform:translateX(-8px) rotate(-2deg)}40%{transform:translateX(8px) rotate(2deg)}60%{transform:translateX(-6px)}80%{transform:translateX(6px)}}
 @keyframes hintPulse{0%,100%{box-shadow:0 0 0 4px var(--warning),0 0 16px 4px rgba(255,170,0,.5)}50%{box-shadow:0 0 0 9px var(--sunny),0 0 30px 12px rgba(255,170,0,.85)}}
+/* 选项卡、数字钮、拼图块、排队、比大小共用的「该点这个」光圈。
+   之前五处 .hint 都写了 hintGlow，但这条 keyframes 从来没定义过——动画名对不上，
+   提示等于没有：答错两次、或者 9 秒没动静，屏幕上一点反应都没有。 */
+@keyframes hintGlow{0%,100%{box-shadow:0 0 0 4px var(--warning),0 0 14px 3px rgba(255,170,0,.45)}50%{box-shadow:0 0 0 9px var(--sunny),0 0 28px 10px rgba(255,170,0,.8)}}
 @keyframes bob{50%{transform:translateY(-8px)}}
 
 /* ---------- 颜色派对 ---------- */

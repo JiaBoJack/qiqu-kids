@@ -131,6 +131,22 @@ function syntaxScan() {
 }
 
 const AUDIT_EXPECT = ["图标", "data-action", "DOM id", "重复 id", "ART 键", "预缓存"];
+// 动画名写错不会报错，只是那条 CSS 静默失效。提示光圈 hintGlow 就这么丢过一整版：
+// 五处 .hint 都指着它，keyframes 却从没定义，答错两次屏幕上一点反应都没有
+function animScan() {
+  let css = "";
+  try { css = fs.readFileSync(path.join(ROOT, "css", "app.css"), "utf8"); } catch { return { text: "动画名:0\n未定义:1\n  读不到 css/app.css", code: 0 }; }
+  const names = new Set([...css.matchAll(/@keyframes\s+([\w-]+)/g)].map((m) => m[1]));
+  const used = new Set();
+  for (const m of css.matchAll(/animation(?:-name)?\s*:\s*([^;}]+)/g)) {
+    for (const seg of m[1].split(",")) {
+      const c = seg.trim().split(/\s+/)[0];
+      if (c && /^[A-Za-z_][\w-]*$/.test(c) && !["none", "inherit", "initial", "unset"].includes(c)) used.add(c);
+    }
+  }
+  const undef = [...used].filter((x) => !names.has(x));
+  return { text: "动画名:" + used.size + "\n已定义:" + names.size + "\n未定义:" + undef.length + "\n" + undef.map((l) => "  " + l).join("\n"), code: 0 };
+}
 const CHECKS = [
   {
     id: "syntax", g: "A", name: "js/ 语法能否解析", local: syntaxScan,
@@ -140,6 +156,15 @@ const CHECKS = [
       if (bad == null) return { unknown: "没打印语法错计数" };
       return bad ? { fail: bad + "/" + n + " 个文件解析不过，那一整块在手机上根本不跑：" + t.split("\n").filter((l) => /^\s{2}\S/.test(l)).slice(0, 2).map((l) => l.trim()).join(" / ") }
         : { ok: n + " 个文件全部解析通过" };
+    },
+  },
+  {
+    id: "css-anim", g: "A", name: "CSS 动画名都有定义", local: animScan,
+    judge: (t) => {
+      const u = num(t, /未定义:(\d+)/);
+      if (u == null) return { unknown: "没打印未定义计数" };
+      return u ? { fail: u + " 个 animation 名字找不到 @keyframes，那几处提示/动效等于没写：" + t.split("\n").filter((l) => /^\s{2}\S/.test(l)).slice(0, 3).map((l) => l.trim()).join(" / ") }
+        : { ok: "animation 名字与 @keyframes 全部对得上" };
     },
   },
   {
