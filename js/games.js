@@ -226,7 +226,9 @@ const GAME_CFG = {
       const nums = r.nums.map(n=>
         '<button class="num-btn" type="button" data-correct="'+(n===r.answer?1:0)+'" data-key="'+n+'" aria-label="数字'+n+'"><b>'+n+'</b><span class="dots">'+dotsHTML(n)+'</span></button>'
       ).join('');
-      return '<div class="pond'+(r.slots.length>=9?' many':'')+'">'+bubbles+'<svg class="wave" viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0 14 Q50 4 100 14 T200 14 T300 14 T400 14 L400 26 L0 26 Z" fill="#fff"/></svg></div>'+
+      // CSS 按池子宽度与列数算泡泡大小：小屏一行 5 个时自动收窄，不会挤成一片
+      const cols = r.slots.filter(s=>s.y===r.slots[0].y).length;
+      return '<div class="pond'+(r.slots.length>=9?' many':'')+'" style="--cols:'+cols+'">'+bubbles+'<svg class="wave" viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0 14 Q50 4 100 14 T200 14 T300 14 T400 14 L400 26 L0 26 Z" fill="#fff"/></svg></div>'+
         '<div class="num-row">'+nums+'</div>';
     },
     onCorrect(el, r, next){

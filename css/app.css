@@ -245,24 +245,26 @@ button.hchip{font-family:inherit;cursor:pointer}
 .pond{position:relative;height:min(250px,34vh);min-height:190px;border-radius:28px;border:4px solid var(--ink);
   background:linear-gradient(180deg,#D6F2FF,#A8E4FF);overflow:hidden;flex:none}
 .pond .wave{position:absolute;left:0;right:0;bottom:0;height:26px;opacity:.5}
-.bubble-slot{position:absolute;width:66px;height:66px;transform:translate(-50%,-50%)}
+.bubble-slot{position:absolute;width:min(66px,calc((100% - 40px)/var(--cols,3)));aspect-ratio:1;height:auto;transform:translate(-50%,-50%)}
 .bubble-float{width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.88);
   border:3px solid var(--sky-d);display:grid;place-items:center;animation:bob 3.2s ease-in-out infinite}
-.bubble-float svg{width:44px;height:44px}
-/* 9-10 条要排成 5 列，66px 的泡泡只剩几像素间隙，缩一号才数得清 */
-.pond.many .bubble-slot{width:56px;height:56px}
-.pond.many .bubble-float svg{width:38px;height:38px}
+.bubble-float svg{width:67%;height:67%}
+/* 9-10 条要排成 5 列，66px 的泡泡只剩几像素间隙，缩一号才数得清；
+   小屏再按池子宽度收窄，保证列与列之间始终留得下缝 */
+.pond.many .bubble-slot{width:min(56px,calc((100% - 40px)/var(--cols,5)))}
+.pond.many .bubble-float svg{width:67%;height:67%}
 .bubble-slot.pop .bubble-float{animation:bubblePop .4s forwards}
 @keyframes bubblePop{40%{transform:scale(1.35);opacity:1}100%{transform:scale(1.7);opacity:0}}
 .num-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
-.num-btn{min-height:88px;border-radius:20px;background:var(--sunny);border:4px solid var(--ink);
+.num-btn{min-width:0;min-height:88px;border-radius:20px;background:var(--sunny);border:4px solid var(--ink);
   border-bottom-width:9px;border-bottom-color:var(--sunny-d);display:flex;flex-direction:column;
   align-items:center;justify-content:center;gap:5px;transition:transform .08s,border-bottom-width .08s}
 .num-btn:active{transform:translateY(5px);border-bottom-width:4px}
 .num-btn b{font-size:28px;font-weight:900;line-height:1}
-.num-btn .dots{display:flex;justify-content:center;align-items:center;gap:11px}
-.num-btn .dot-g{display:grid;grid-template-columns:repeat(3,7px);grid-template-rows:repeat(3,7px);gap:2px}
-.num-btn .dot-g i{width:7px;height:7px;border-radius:50%;background:var(--ink)}
+/* 小屏一行 5 个时按钮只剩 ~50px，圆点按按钮宽度等比缩，才不会把 5 和 10 挤出屏幕 */
+.num-btn .dots{display:flex;justify-content:center;align-items:center;gap:4px;width:100%}
+.num-btn .dot-g{display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);gap:2px;width:min(25px,44%);aspect-ratio:1;flex:none}
+.num-btn .dot-g i{width:100%;height:100%;border-radius:50%;background:var(--ink)}
 .num-btn .dot-g i.o{visibility:hidden}
 .num-btn.correct{background:var(--success);border-bottom-color:#2A8500;animation:happyBounce .65s}
 .num-btn.wrong{animation:wiggle .45s}
@@ -913,9 +915,8 @@ button.hchip{font-family:inherit;cursor:pointer}
   .num-row{grid-template-columns:repeat(10,1fr);gap:6px}
   .num-btn{min-height:52px;border-radius:14px;border-width:3px;border-bottom-width:6px}
   .num-btn b{font-size:19px}
-  .num-btn .dots{gap:10px}
-  .num-btn .dot-g{grid-template-columns:repeat(3,5px);grid-template-rows:repeat(3,5px);gap:1px}
-  .num-btn .dot-g i{width:5px;height:5px}
+  .num-btn .dots{gap:4px}
+  .num-btn .dot-g{gap:1px}
   .shape-board{height:min(132px,36vh);min-height:96px;border-radius:20px}
   .shape-hole{width:88px;height:88px}
   .piece{width:62px;height:62px;border-radius:16px}
