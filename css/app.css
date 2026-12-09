@@ -210,15 +210,18 @@ button.hchip{font-family:inherit;cursor:pointer}
 .replay-btn svg{width:28px;height:28px}
 .game-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:0;padding:4px 0 8px}
 .opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
-/* 3 个或 5 个选项时最后一张会孤零零贴在左边，居中摆正，别让孩子以为少了一个 */
-#wrap-animals .opt-grid>.opt:last-child:nth-child(odd),
-#wrap-colors .opt-grid>.opt:last-child:nth-child(odd),
-#wrap-shapes .opt-grid>.opt:last-child:nth-child(odd),
-#wrap-pattern .opt-grid>.opt:last-child:nth-child(odd),
-#wrap-math .opt-grid>.opt:last-child:nth-child(odd),
-#wrap-shadow .opt-grid>.opt:last-child:nth-child(odd),
-#wrap-mix .opt-grid>.opt:last-child:nth-child(odd){
-  grid-column:1 / -1;justify-self:center;width:calc(50% - 7px)
+/* 竖屏 2 列时，3 个或 5 个选项的最后一张会孤零零贴在左边，居中摆正，别让孩子以为少了一个。
+   横屏是 4 列，3 个选项本来就该并排一行，这条不能跟过去 */
+@media (orientation:portrait){
+  #wrap-animals .opt-grid>.opt:last-child:nth-child(odd),
+  #wrap-colors .opt-grid>.opt:last-child:nth-child(odd),
+  #wrap-shapes .opt-grid>.opt:last-child:nth-child(odd),
+  #wrap-pattern .opt-grid>.opt:last-child:nth-child(odd),
+  #wrap-math .opt-grid>.opt:last-child:nth-child(odd),
+  #wrap-shadow .opt-grid>.opt:last-child:nth-child(odd),
+  #wrap-mix .opt-grid>.opt:last-child:nth-child(odd){
+    grid-column:1 / -1;justify-self:center;width:calc(50% - 7px)
+  }
 }
 .pattern-row{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;
   background:var(--paper);border:3.5px solid var(--ink);border-radius:22px;padding:12px 10px;box-shadow:var(--shadow)}

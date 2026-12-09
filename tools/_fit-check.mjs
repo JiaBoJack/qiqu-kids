@@ -82,6 +82,8 @@ setTimeout(async function(){
   await hands('memory', function(){ enterMemory(); }, '[data-midx]');
   await hands('feed', function(){ enterFeed(); }, '[data-food],[id="feedDrop"]');
   await hands('puzzle', function(){ enterPuzzle(); }, '[data-pos]');
+  var fails=out.filter(function(l){ return l.indexOf('FAIL ')===0; });
+  if(fails.length) out.push('失败明细：'+fails.join(' | '));
   var p=document.createElement('pre'); p.id='geo';
   p.textContent='__SIZE__ 视口='+innerWidth+'x'+innerHeight+' 方向='+(matchMedia('(orientation:portrait)').matches?'竖':'横')+
     ' 不合格='+bad+'/'+(ids.length+4)+'\\n'+out.join('\\n');
