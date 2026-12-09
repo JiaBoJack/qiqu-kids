@@ -89,8 +89,8 @@
 
 - 云端也跑：`.github/workflows/check.yml` 在每次 push / 开 PR 时，用 GitHub 的 Linux 机把**同一道门**跑一遍
   （Node 24 + 官方 Chrome deb + `fonts-noto-cjk`），完整日志传成 Artifact `selfcheck-log`。
-  判据不写在流水线里，只写在脚本里：盖章门 21 项在 `_selfcheck.mjs` 的 `CHECKS`，另外九道**强制门**各在自己的脚本里
-  ——`_baseline-check`（兼容基线：越过 Chrome 85 / Safari 14.1 的语法与写法、`dvh` 漏 `vh` 兜底）、`_overlay-check`（弹窗主按钮可达）、`_save-roundtrip`（存档码导出→清空→导入逐项相等）、`_star-cap-check`（每日给星上限：撞顶后账、文案、语音、跨天都跟实际到账走）、`_clock-check`（时钟与计时：改系统时间不能白拿当日额度、卡顿不能少算时长、家长门冷却与两处语音限速不吃墙钟）、`_multitab-check`（多窗口同开：旧窗口落盘不能吞掉另一边的进度，跟上之后限额照旧拦人）、`_mic-check`（跟读麦克风：拿不到授权或采不到声音时当场退回「先用听的」，不能让孩子干等、也不能把设备的失灵判成她没读；打分按首末过线的跨度量时长）、`_contrast-check`（文字对比度 WCAG AA 4.5:1）、`_games-check`（题库：12 个出题函数 × 2 年龄 × 3 熟练度档共 2880 轮的唯一正确项/不平局/规律自洽/图文个数一致/泡泡不叠不被裁，剪影相似度表当场渲 17×17 复测，汉字近形字不许同框，内容分层表与 README 写给家长的 40/60/37/15 对齐）。
+  判据不写在流水线里，只写在脚本里：盖章门 21 项在 `_selfcheck.mjs` 的 `CHECKS`，另外十道**强制门**各在自己的脚本里
+  ——`_baseline-check`（兼容基线：越过 Chrome 85 / Safari 14.1 的语法与写法、`dvh` 漏 `vh` 兜底）、`_overlay-check`（弹窗主按钮可达）、`_save-roundtrip`（存档码导出→清空→导入逐项相等）、`_star-cap-check`（每日给星上限：撞顶后账、文案、语音、跨天都跟实际到账走）、`_clock-check`（时钟与计时：改系统时间不能白拿当日额度、卡顿不能少算时长、家长门冷却与两处语音限速不吃墙钟）、`_multitab-check`（多窗口同开：旧窗口落盘不能吞掉另一边的进度，跟上之后限额照旧拦人）、`_mic-check`（跟读麦克风：拿不到授权或采不到声音时当场退回「先用听的」，不能让孩子干等、也不能把设备的失灵判成她没读；打分按首末过线的跨度量时长）、`_contrast-check`（文字对比度 WCAG AA 4.5:1）、`_games-check`（题库：12 个出题函数 × 2 年龄 × 3 熟练度档共 2880 轮的唯一正确项/不平局/规律自洽/图文个数一致/泡泡不叠不被裁，剪影相似度表当场渲 17×17 复测，汉字近形字不许同框，内容分层表与 README 写给家长的 40/60/37/15 对齐）、`_audio-keys-check`（音频键对账与陈旧：键口径只许 `tools/audio-keys.mjs` 一份，浏览器侧/node 侧/磁盘三方对账到 0 差异 0 孤儿，1296 条有文案录音逐条比「录音当时 vs 屏幕上现在」，改一个字就得重录那条）。
   顺带还跑 `_edge` `_walk` `_math-check` `_fit-check` `_art-bounds` `_continue-check` `_repeat-check`，只留日志不判定
 - 脚本找浏览器统一按 `process.env.CHROME_BIN` → 常见安装位置逐个探 → PATH 里的 `chrome`。
   以前 112 个脚本写死 `C:/Program Files/Google/Chrome/Application/chrome.exe`，换台机器就全是 UNKNOWN
@@ -142,6 +142,7 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 比手机自带的合成音自然得多，且不涉及版权问题——它是公开服务的输出，不是别人的录音。
 
 - 故事每句、诗词每句：优先播 `audio/<key>.mp3`，文件不存在就自动退回系统 TTS，不会报错、也不会静默
+- **改了文字就得重录那一条**：`node tools/stale-audio.mjs` 会把「屏幕上已经改过、mp3 还是老录音」的键列出来（报题、正文、讲解全族 1296 条都比），带 `--write` 就写成 `_manifest.json` 交给 `tools/gen-audio.py`。键和文案的口径只在 `tools/audio-keys.mjs` 一份里——报题那句是直接跑 `js/story.js` 的 `storyIntro()` / `js/poem.js` 的 `poemIntro()` 算出来的，不另抄一遍；这条对账已经进 CI 强制门 `tools/_audio-keys-check.mjs`
 - 儿歌：**故意不放合成演唱**。TTS 只会"念"歌词，孩子跟着学会把调子念歪，所以 `audio/r_*.mp3` 留空。要有人唱，只能放真人演唱的 `r_<儿歌id>.mp3`——文件一进 `audio/`，「听演唱」按钮就自动出现，代码不用改
 - 内置跟唱是现场编曲不是"叮一声"（`js/sound.js` 的 `AudioFX.arrange`）：木琴（基频 + 2/3/5 倍泛音的正弦叠成）弹旋律，下面按 C/F/G 三和弦垫一层三角波（过 780Hz 低通），第 2、4 拍上叠轻拍手；和弦跟着旋律音的音级自动选。摇篮曲那几首（`CALM_RHYME`）只留旋律 + 和弦不拍手。全程 WebAudio 合成，`audio/` 零增加
 - 想换成家人自己的声音：按 `audio/README.md` 的文件名录同名 mp3 覆盖掉即可，代码不用改；删掉某个文件那一句就退回系统语音

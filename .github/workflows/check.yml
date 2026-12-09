@@ -1,10 +1,10 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外九道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
-# _contrast-check 文字对比度、_games-check 题库与内容分层）。
+# _contrast-check 文字对比度、_games-check 题库与内容分层、_audio-keys-check 音频键对账与陈旧）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -159,6 +159,20 @@ jobs:
         # 顺带把生成器钉住：12 游戏 × 2 年龄 × 3 熟练度档共 2880 轮，唯一正确项/不平局/规律自洽/
         # 图文个数一致/泡泡不叠不被裁……全绿。34 条判据配 13 组注入证伪，判据写坏这门立刻变红。
         run: node tools/_games-check.mjs
+
+      - name: 音频键对账与陈旧体检（孩子听到的音，必须就是屏幕上那行字）
+        # 审查第十二批实测：探针漏登记 s_<id>_0（64 条故事报题，js/story.js:1131 播的就是它），
+        # 于是它一边把 64 条在用的录音报成孤儿、一边对「报题录音丢了」全盲——当场藏掉
+        # audio/s_alibaba_0.mp3，改前门里仍是 0 缺、孤儿只从 64 变 63；那条判据因此被整条摘掉
+        # 不盖章，免责理由写的还是错的原因。更漏的是陈旧检测：把《咏鹅》「曲项向天歌。」改成
+        # 「曲项向天鸣。」，stale-audio / audio-manifest / poem-audio / 键存在性对账 四条路子
+        # 一起报 0 条，而播放优先 mp3（js/sound.js:297）——孩子看着「鸣」听着「歌」。
+        # 现在键口径收成 tools/audio-keys.mjs 一份（报题文案直接跑页面里的 storyIntro/poemIntro），
+        # 浏览器侧、node 侧、磁盘目录三方对账，外加 1296 条有文案录音逐条比「录时 vs 现在」。
+        # 50 条判据每条都带注入证伪（E 组、D6~D10、F1~F4 各自都验过会红），判据写坏了这门立刻变红。判据在脚本文件头。
+        # F 组专门钉「判据接线」：盖章门 B 的正则吃不吃得住 stale-audio 现在的输出、E 判据点的字段名
+        # 还在不在——本轮就踩过一次话术一改判据静默变瞎（报成 UNKNOWN，还算走运）。
+        run: node tools/_audio-keys-check.mjs
 
       - name: 上传完整日志
         if: always()

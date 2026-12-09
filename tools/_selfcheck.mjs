@@ -18,7 +18,9 @@ const GROUPS = ["A", "B", "C", "D", "E"];
 const INFO_JSON = new Set(["主题表", "规模", "缺句例", "缺讲解例", "缺故事例", "孤儿例", "组词例外"]);
 // 内容规模下限（数字来自 node tools/_audio-check.mjs 的「规模」段）：
 // 删条目能让一堆检查同时变绿，所以条数缩水本身就是问题。往下调这些数＝改考卷，需用户同意。
-const FLOOR = { 诗: 117, 词: 28, 讲解: 117, 故事: 64, 儿歌: 48, "磁盘mp3": 1300 };
+const FLOOR = { 诗: 117, 词: 28, 讲解: 117, 故事: 64, 儿歌: 48, 真叫声: 14, "磁盘mp3": 1300 };
+// stale-audio 的覆盖下限（不是「规模」，只喂给 B 那条判据）：口径被砍窄也能让漂移数归零。
+const STALE_MIN = 1296;
 
 function num(t, re) {
   const m = t.match(re);
@@ -247,11 +249,18 @@ const CHECKS = [
   },
   {
     id: "stale-audio", g: "B", name: "录音文字是否还对得上", file: "stale-audio.mjs",
+    // 播放优先 mp3（js/sound.js:297），所以「改了字没重录」不报错、只有孩子跟着念错才发现。
+    // 判据要同时盯「结果数」和「查了几条」：把比过的条目删掉也能让结果归零，那是考卷被撕了不是及格。
     judge: (t) => {
-      const n = num(t, /文字变了\s*(\d+)\s*条/);
+      const n = num(t, /文字改了、音频还是老录音[：:]\s*(\d+)\s*条/);
       if (n == null) return { unknown: "没打印条数" };
-      if (n) return { fail: n + " 条 mp3 和正文不一致，要重录或删掉退回系统语音" };
-      return { ok: "全对上", extra: "此脚本只比 git HEAD 的 story.js，提交后差异归零，且不管诗词儿歌——覆盖面有洞" };
+      const cmp = num(t, /有文案并比过\s*(\d+)/);
+      if (cmp == null) return { unknown: "没打印「有文案并比过 N」，覆盖数无法核对" };
+      if (cmp < STALE_MIN) return { unknown: "只比了 " + cmp + " 条（应 ≥" + STALE_MIN + "），口径缩水＝这条判据瞎了" };
+      const bad = num(t, /快照报错\s*(\d+)/);
+      if (bad) return { fail: "读旧提交源码报错 " + bad + " 条，这部分等于没查" };
+      if (n) return { fail: n + " 条 mp3 的字和正文对不上，要重录或删掉退回系统语音" };
+      return { ok: "全对上", extra: "七族全覆盖（故事正文/故事报题/诗句/诗词报题/讲解），基准是每个 mp3 最后入库或重录的那个提交" };
     },
   },
   {
@@ -423,18 +432,31 @@ const CHECKS = [
     judge: (t) => {
       const j = readJson(t);
       if (!j || !j["缺"]) return { unknown: "没解析到「缺」段" };
-      const miss = ["诗句", "讲解", "故事页", "演唱"].filter((k) => !(k in j["缺"]));
+      const miss = ["诗句", "讲解", "故事页", "故事报题", "演唱"].filter((k) => !(k in j["缺"]));
       if (miss.length) return { unknown: "「缺」段少了：" + miss.join("、") + "（脚本结构变了，判据得跟着改）" };
+      // 对账输出的每一段都得在：少一段等于那条判据悄悄不下场（以前「孤儿」就是这么被整条摘掉的）
+      const lost = ["规模", "缺", "双路差异数", "未建模拼键", "空转族", "孤儿数", "PD", "报错"].filter((k) => !(k in j));
+      if (lost.length) return { unknown: "对账输出少了「" + lost.join("、") + "」段，判据无法下" };
       // 规模守恒：把 POEMS/STORIES/RHYMES 剪短就能让多项检查一起变绿，所以条数本身要守
       const sh = j["规模"];
-      if (!sh) return { unknown: "没有「规模」段，条目数无法核对" };
       const thin = Object.entries(FLOOR).filter(([k, v]) => (sh[k] ?? 0) < v).map(([k, v]) => k + " " + (sh[k] ?? 0) + "<" + v);
       if (thin.length) return { fail: "内容规模缩水（删条目不等于修好）：" + thin.join(" / ") };
       const hard = Object.entries(j["缺"]).filter(([k, v]) => k !== "演唱" && v);
       if (hard.length) return { fail: "该有音频却缺：" + hard.map(([k, v]) => k + " " + v).join(" / ") };
-      if ((j["报错"] || []).length) return { fail: "读取报错 " + j["报错"].length + " 条" };
-      // 孤儿数不盖章：js/story.js:926 用 's_'+st.id+'_'+n 动态拼键，静态扫不到，会误报
-      return { n: j["缺"]["演唱"] || 0, label: "儿歌缺演唱条数", extra: "规模 " + Object.keys(FLOOR).length + " 项达标；孤儿 " + (j["孤儿数"] || 0) + " 条判据不可信，未纳入盖章" };
+      // 孤儿重新盖章。此前这行是「孤儿数不盖章：js/story.js:926 用 's_'+st.id+'_'+n 动态拼键，
+      // 静态扫不到，会误报」——那句归因是错的：拼键点在 js/story.js:1104/1131/1138，探针跑的是真页面、
+      // 不存在扫不到；真正的原因是探针自己没登记 s_<id>_0（64 条故事报题），于是把在用的录音
+      // 报成孤儿，然后整条判据被拿去免责。藏掉一条报题文件实测门里仍是 0 缺 0 孤儿。
+      if (j["孤儿数"]) return { fail: "audio/ 里有没人念的文件 " + j["孤儿数"] + " 个（跟着进 APK/Pages）：" + (j["孤儿例"] || []).slice(0, 6).join(" ") };
+      if (j["双路差异数"]) return { fail: "页面真拼的键和 tools/audio-keys.mjs 的口径对不上 " + j["双路差异数"] + " 处：" + (j["双路差异例"] || []).slice(0, 4).join(" ") };
+      if (j["未建模拼键"].length) return { fail: "源码里有拼音频键的写法没被口径登记：" + j["未建模拼键"].join(" ") };
+      if (j["空转族"].length) return { fail: "口径登记的族在源码里已经没人拼了：" + j["空转族"].join(" ") };
+      const pd = j["PD"];
+      if (pd["无"] || pd["短"] || pd["零"]) return { fail: "PD 时长表覆盖不全：缺整首 " + pd["无"] + " · 比句数短 " + pd["短"] + " · 零值 " + pd["零"] + "（" + (pd["例"] || []).slice(0, 4).join(" ") + "）" };
+      if (j["真叫声缺文件"]) return { fail: "CALL_FILE 点了名却没有真录音：" + j["真叫声缺文件"] + " 个" };
+      if (j["叫声缺时长"]) return { fail: "CALL_FILE 有名字但 CALL_SECONDS 没配时长：" + j["叫声缺时长"] + " 个" };
+      if (j["报错"].length) return { fail: "读取报错 " + j["报错"].length + " 条" };
+      return { n: j["缺"]["演唱"] || 0, label: "儿歌缺演唱条数（有意留空，见 README「声音来源」）", extra: "孤儿 0 · 双路差异 0 · 拼键点 " + (sh["拼键点"] || 0) + " 处全覆盖 · 口径 " + (sh["口径键数"] || 0) + " 键 · PD " + sh["诗"] + " 首全覆盖" };
     },
   },
 ];
