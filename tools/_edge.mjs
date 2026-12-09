@@ -122,7 +122,8 @@ const scen = {
     setTimeout(function(){ out.push('1.2秒 已破='+pops()+'/'+Round.data.answer); },1200);
     setTimeout(function(){ out.push('3.5秒 已破='+pops()+'/'+Round.data.answer); },3500);
     setTimeout(function(){
-      out.push('8秒 已破='+pops()+'/'+Round.data.answer+' 轮次='+Round.i);
+      out.push('8秒 已破='+pops()+'/'+Round.data.answer+' 轮次='+Round.i+
+        ' 气泡='+w.querySelector('.prompt-bubble').textContent.trim());
       done(out);
     },8000);
   },300);

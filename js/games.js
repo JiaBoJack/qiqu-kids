@@ -240,6 +240,7 @@ const GAME_CFG = {
       const step = ()=>{
         if(i >= slots.length){
           const say = '一共 '+r.answer+' 条。';
+          teach(say);   // 声音说「一共 N 条」时，气泡里也写着同一句，听和看对得上
           AudioFX.success();
           speakThen(say, '', ()=>later(next, 500), 0);
           return;
