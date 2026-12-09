@@ -86,6 +86,16 @@ $('#heroBubble').addEventListener('click', ()=>{
   AudioFX.click();
   launchGame(rec);
 });
+// 题目上方那只小熊和气泡本身就是「再讲一遍」：孩子最先戳的是画，不是右边那个小喇叭。
+// 气泡里答对后会换成「为什么对」，所以念的是当前气泡上的字，跟喇叭同一个口径
+document.addEventListener('click', e=>{
+  const row = e.target.closest('.prompt-row');
+  if(!row || e.target.closest('[data-action="replay"]')) return;
+  const b = row.querySelector('.prompt-bubble');
+  if(!b) return;
+  AudioFX.click();
+  speak(b.textContent.trim());
+});
 $('#agePill').addEventListener('click', e=>{
   const b = e.target.closest('[data-age]');
   if(!b || b.dataset.age===S.age) return;

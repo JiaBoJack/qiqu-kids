@@ -56,6 +56,10 @@ const scen = {
     var out=[];
     document.querySelector('#startMascot').click();
     out.push('戳小熊进首页='+(current==='home'));
+    S.sound=true; enterGame('colors');
+    if(typeof lastSay!=='undefined') lastSay='';
+    document.querySelector('#wrap-colors .prompt-mascot').click();
+    out.push('戳题目小熊重讲='+(typeof lastSay!=='undefined'&&lastSay.indexOf('气球')>=0));
     S.sound=false; enterGame('colors');
     setTimeout(function(){
       var w=document.querySelector('#wrap-colors');
