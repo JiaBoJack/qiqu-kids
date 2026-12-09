@@ -131,7 +131,7 @@ function renderShop(){
       shopTabBtn('pattern','花纹',ownPatterns,PATTERNS.length-1)+
     '</div>'+
     cards+
-    '<div class="chart-empty">完成一个游戏赚 3 颗星星，达成每日目标赚 5 颗。主题、相框、装扮、花纹都只买一次，买过的随时换上。</div>';
+    '<div class="chart-empty">完成一个游戏赚 3 颗星星，一天里第 3 个游戏达成每日目标、给 5 颗；同一天重复玩同一个只给 1 颗。主题、相框、装扮、花纹都只买一次，买过的随时换上。</div>';
   wrap.onclick = e=>{
     const tab = e.target.closest('#wrap-shop [data-tab]');
     if(tab){ AudioFX.click(); shopTab = tab.dataset.tab; renderShop(); return; }

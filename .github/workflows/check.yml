@@ -80,7 +80,7 @@ jobs:
       - name: 跑深链路探针（只留日志，不新增判定）
         if: always()
         run: |
-          for s in _edge _walk _math-check _fit-check; do
+          for s in _edge _walk _math-check _fit-check _art-bounds _continue-check _repeat-check; do
             [ -f "tools/$s.mjs" ] || continue
             echo "===== tools/$s.mjs ====="
             timeout 900 node "tools/$s.mjs" 2>&1 | tail -40 || echo "（$s 跑到一半被截断，看上传的完整日志）"
@@ -92,6 +92,13 @@ jobs:
 
       - name: 弹窗按钮可达体检
         run: node tools/_overlay-check.mjs
+
+      - name: 存档码往返体检（导出→清空→导入必须逐项相等）
+        # 备份码是唯一能把进度搬到另一台设备的路径：少带一个字段、或坏值没挡住，
+        # 孩子几个月的进度就没了。这条此前只在本地手跑（_save-roundtrip 入库但没进 CI），
+        # 审查轮又在同一段恢复逻辑里发现漏调 applyPattern，所以补成强制门。
+        # 脚本自己按 JSON 里的 ok 给退出码，PASS 才返回 0
+        run: node tools/_save-roundtrip.mjs
 
       - name: 上传完整日志
         if: always()
