@@ -108,6 +108,26 @@ const scen = {
   },300);
   </script>`,
 
+  // 数鱼：一个泡泡一声，不能语音还没数到、鱼已经全破完（原来 820ms 就破一个）
+  'count-pace': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    S.age='big'; S.sound=true;
+    var rnd=Math.random; Math.random=function(){return .35;};
+    enterGame('counting'); Math.random=rnd;
+    var w=document.querySelector('#wrap-counting');
+    out.push('题 答案='+Round.data.answer);
+    w.querySelector('[data-correct="1"]').click();
+    var pops=function(){ return w.querySelectorAll('.bubble-slot.pop').length; };
+    setTimeout(function(){ out.push('1.2秒 已破='+pops()+'/'+Round.data.answer); },1200);
+    setTimeout(function(){ out.push('3.5秒 已破='+pops()+'/'+Round.data.answer); },3500);
+    setTimeout(function(){
+      out.push('8秒 已破='+pops()+'/'+Round.data.answer+' 轮次='+Round.i);
+      done(out);
+    },8000);
+  },300);
+  </script>`,
+
   // 静音时整首诗是不是按真实朗读时长走（现在进去就自动念，不用按）
   'mute-poem': () => `<script>
   setTimeout(function(){

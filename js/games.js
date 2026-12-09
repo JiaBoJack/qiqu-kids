@@ -34,7 +34,28 @@ const SHAPES = [
   {key:'star',    name:'星形',   hex:'#FFC53D', hint:'五个尖尖，像天上的星星。'},
   {key:'heart',   name:'爱心',   hex:'#FF70A6', hint:'上面两个圆，下面一个尖。'}
 ];
-const BUBBLE_SLOTS = [{x:16,y:22},{x:46,y:14},{x:76,y:22},{x:26,y:56},{x:58,y:48},{x:86,y:60},{x:38,y:82},{x:70,y:84},{x:22,y:40},{x:64,y:28}];
+// 小鱼怎么摆：以前是从一组合成的坐标里随机抽几个，抽到相邻的两条会叠在一起
+// （22,40 和 26,56 圆心只差 40px，泡泡却有 66px），孩子分不清是几条，没法数。
+// 现在按数量分行、行内均分：一行最多 5 条，1-8 条都在两行以内，圆心间距永远大于泡泡直径。
+// 5 条一行时横排间距约 70px、66px 的泡泡只剩 4px，9 条以上改用小一号的泡泡（.many）
+function bubbleLayout(n){
+  // 横屏很宽、池子又矮：排成一行最像「从左往右数」，也不会上下挤
+  const wide = !!(window.matchMedia && matchMedia('(orientation: landscape)').matches && window.innerWidth >= 640);
+  let cols;
+  if(wide) cols = n;
+  else if(n<=3) cols = n;
+  else if(n===4) cols = 2;   // 2+2 比一行 4 个更好数
+  else if(n<=6) cols = 3;
+  else if(n<=8) cols = 4;
+  else cols = 5;
+  const rows = Math.ceil(n/cols), out = [];
+  for(let r=0;r<rows;r++){
+    const k = Math.min(cols, n-r*cols);
+    const y = rows===1 ? 50 : (r ? 78 : 22);
+    for(let c=0;c<k;c++) out.push({x: Math.round((c+.5)/k*1000)/10, y});
+  }
+  return out;
+}
 
 function pipsHTML(done, total){
   let h = '<div class="progress">';
@@ -196,7 +217,7 @@ const GAME_CFG = {
       const answer = small ? 1+Math.floor(Math.random()*max) : 2+Math.floor(Math.random()*(max-1));
       // 数字盘固定 1-10 按顺序排，每局位置都一样，孩子才会去找"是 3 还是 4"，而不是在乱序里蒙
       const nums = [1,2,3,4,5,6,7,8,9,10];
-      const slots = shuffle(BUBBLE_SLOTS).slice(0,answer);
+      const slots = bubbleLayout(answer);
       return {prompt:'数一数，有几条小鱼？', speak:'数一数，几条小鱼？', answer, nums, slots};
     },
     body(r){
@@ -204,26 +225,28 @@ const GAME_CFG = {
       const nums = r.nums.map(n=>
         '<button class="num-btn" type="button" data-correct="'+(n===r.answer?1:0)+'" data-key="'+n+'" aria-label="数字'+n+'"><b>'+n+'</b><span class="dots">'+dotsHTML(n)+'</span></button>'
       ).join('');
-      return '<div class="pond">'+bubbles+'<svg class="wave" viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0 14 Q50 4 100 14 T200 14 T300 14 T400 14 L400 26 L0 26 Z" fill="#fff"/></svg></div>'+
+      return '<div class="pond'+(r.slots.length>=9?' many':'')+'">'+bubbles+'<svg class="wave" viewBox="0 0 400 26" preserveAspectRatio="none"><path d="M0 14 Q50 4 100 14 T200 14 T300 14 T400 14 L400 26 L0 26 Z" fill="#fff"/></svg></div>'+
         '<div class="num-row">'+nums+'</div>';
     },
     onCorrect(el, r, next){
-      const slots = document.querySelectorAll('#wrap-counting .bubble-slot');
-      // 这里的间隔只管和泡泡爆破对齐：念白走 speakSeq 排队，不会被后一句掐掉，
-      // 引擎念得比动画慢也只是整串往后拖，所以间隔敢收紧一点（原来靠加大间隔防切字，防不住）
-      const gap = S.age==='small' ? 820 : 720;
-      slots.forEach((b,i)=>{
-        // 手点一个、口数一个，两边对上才是真的会数；语音比爆破音晚一点起，别被音效盖住
-        // 带量词念「一条、两条」而不是孤零零一个「一」：单音节太短，系统语音常常起头就吞掉
-        later(()=>{
-          b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b,10,.7);
-          later(()=>{ if(i) speakSeq((i+1)+'条'); else speak((i+1)+'条'); }, 120);   // 第一个掐掉还没念完的题干，往后的全排队
-        }, i*gap);
-      });
-      const say = '一共 '+r.answer+' 条。';
-      later(()=>{ speakSeq(say); AudioFX.success(); }, slots.length*gap+200);
-      // 队列可能整串往后拖，收尾这句多留一点，别被 next 的 hush 削掉尾巴
-      later(next, slots.length*gap+200+sayMs(say)+600);
+      const slots = [...document.querySelectorAll('#wrap-counting .bubble-slot')];
+      // 一个泡泡一声、一声念完再破下一个：原来固定 820ms 就点一个，而「三条」要念 1.4 秒，
+      // 语音才数到 2，5 条鱼已经全没了——孩子听到的数跟看到的对不上。
+      // 现在由上一声的结束时间接力，画面永远不跑到声音前面
+      let i = 0;
+      const step = ()=>{
+        if(i >= slots.length){
+          const say = '一共 '+r.answer+' 条。';
+          AudioFX.success();
+          speakThen(say, '', ()=>later(next, 500), 0);
+          return;
+        }
+        const b = slots[i]; i++;
+        b.classList.add('pop'); AudioFX.pop(); FX.burstAt(b, 10, .7);
+        if(!S.sound){ later(step, 520); return; }
+        speakThen(i+'条', '', step, 0);
+      };
+      step();
     }
   },
   shapes:{

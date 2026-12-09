@@ -249,6 +249,9 @@ button.hchip{font-family:inherit;cursor:pointer}
 .bubble-float{width:100%;height:100%;border-radius:50%;background:rgba(255,255,255,.88);
   border:3px solid var(--sky-d);display:grid;place-items:center;animation:bob 3.2s ease-in-out infinite}
 .bubble-float svg{width:44px;height:44px}
+/* 9-10 条要排成 5 列，66px 的泡泡只剩几像素间隙，缩一号才数得清 */
+.pond.many .bubble-slot{width:56px;height:56px}
+.pond.many .bubble-float svg{width:38px;height:38px}
 .bubble-slot.pop .bubble-float{animation:bubblePop .4s forwards}
 @keyframes bubblePop{40%{transform:scale(1.35);opacity:1}100%{transform:scale(1.7);opacity:0}}
 .num-row{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
@@ -903,7 +906,10 @@ button.hchip{font-family:inherit;cursor:pointer}
   .opt .opt-label{font-size:13px}
   .balloon-opt svg{width:min(56px,12vh);height:min(66px,14vh)}
   .pond{height:min(112px,32vh);min-height:88px;border-radius:20px}
-  .bubble-slot{width:50px;height:50px}
+  .bubble-slot{width:44px;height:44px}
+  .bubble-float svg{width:32px;height:32px}
+  .pond.many .bubble-slot{width:40px;height:40px}
+  .pond.many .bubble-float svg{width:28px;height:28px}
   .num-row{grid-template-columns:repeat(10,1fr);gap:6px}
   .num-btn{min-height:52px;border-radius:14px;border-width:3px;border-bottom-width:6px}
   .num-btn b{font-size:19px}
