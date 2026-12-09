@@ -544,7 +544,14 @@ const RHYMES = [
      {text:'地上的玫瑰枯萎', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.E,2],[N.B3,2]]},
      {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
      {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
-     {text:'只要有你陪', notes:[[N.A,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
+     {text:'只要有你陪', notes:[[N.A,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
+     {text:'虫儿飞', notes:[[N.E,.5],[N.D,.5],[N.G,3]]},
+     {text:'花儿睡', notes:[[N.F,.5],[N.E,.5],[N.E,.5],[N.D,.5],[N.D,2]]},
+     {text:'一双又一对才美', notes:[[N.G,.5],[N.F,.5],[N.E,.5],[N.F,.5],[N.G,1.5],[N.E,.5],[N.D,2]]},
+     {text:'不怕天黑', notes:[[N.C,.5],[N.A,.5],[N.E,.5],[N.D,.5],[N.C,.5]]},
+     {text:'只怕心碎', notes:[[N.G,.5],[N.D,.5],[N.C,1],[N.C,2]]},
+     {text:'不管累不累', notes:[[N.F,.5],[N.E,.5],[N.F,.5],[N.E,.5],[N.C,2]]},
+     {text:'也不管东南西北', notes:[[N.F,.5],[N.E,.5],[N.F,.5],[N.E,.5],[N.C,1.5],[N.D,.5],[N.C,4]]}
    ]},
   {id:'xiaomaolu', title:'小毛驴', cover:'horse',
    scene:sceneSVG('field',[{k:'horse',x:40,y:50,w:92},{k:'grass',x:170,y:82,w:58},{k:'sun',x:246,y:8,w:40}]),
