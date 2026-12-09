@@ -983,6 +983,43 @@ const scen = {
   },300);
   </script>`,
 
+  // 小燕子按 1=Bb 4/4 原谱（王云阶曲）逐音对：唱名和高低八度、每个音的时值都要对上。
+  // 音高早就没错，错的是时值——原来「小燕子」四个音各占一拍，孩子听到的是一字一顿，
+  // 原谱是两句八分音符接一个二分音符，唱出来才是「小燕子」一口气滑上去
+  'rhyme-xiaoyanzi': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    var r=RHYMES.filter(function(x){return x.id==='xiaoyanzi';})[0];
+    var NAME={0:'1',2:'2',4:'3',5:'4',7:'5',9:'6',11:'7'};
+    var deg=function(f){
+      var x=f, oct=0;
+      while(x>520){ x/=2; oct++; }
+      while(x<250){ x*=2; oct--; }
+      var n=NAME[Math.round(12*Math.log2(x/261.63))%12];
+      return n ? n+(oct>0?'^':oct<0?'_':'') : '?'+Math.round(f);
+    };
+    var got=[];
+    r.lines.forEach(function(l){ l.notes.forEach(function(n){ got.push(deg(n[0])+':'+String(n[1]).replace(/^0/,'')); }); });
+    var exp=[
+      ['3:.5','5:.5','1^:.5','6:.5','5:2'],                                                   // 小燕子
+      ['3:.5','5:.5','6:.5','1^:.5','5:2'],                                                   // 穿花衣
+      ['1^:1.5','3^:.5','2^:1','1^:1','2^:.5','1^:.5','6:.5','1^:.5','5:2'],                  // 年年春天来这里
+      ['3:1.5','5:.5','6:1','5:.5','6:.5','1^:1','2^:.5','5:.5','6:2'],                       // 我问燕子你为啥来
+      ['3:.5','2:.5','1:1','2:2'],                                                            // 燕子说
+      ['2:1','2:.5','3:.5','5:1','5:1','1^:1','2^:.5','3^:.5','5:2']                          // 这里的春天最美丽
+    ];
+    var flat=[].concat.apply([],exp);
+    var bad=[];
+    flat.forEach(function(e,i){ if(got[i]!==e) bad.push('#'+(i+1)+' 期望'+e+' 实际'+(got[i]||'无')); });
+    var beats=0; r.lines.forEach(function(l){ l.notes.forEach(function(n){ beats+=n[1]; }); });
+    var plan=AudioFX.arrange(r.lines,{beat:r.beat});
+    out.push('音数='+got.length+' 期望='+flat.length+' 全对='+(bad.length===0)+' 违例='+bad.slice(0,8).join('; '));
+    out.push('总拍='+beats+' 期望=36 时长='+plan.total.toFixed(2)+'s 期望='+(36*r.beat).toFixed(2)+'s');
+    out.push('句起点='+JSON.stringify(plan.starts.map(function(s){return +s.toFixed(2);}))+' 无空档='+(plan.starts.every(function(s,i){ return i===0 || Math.abs(s-plan.starts[i-1]-r.lines[i-1].notes.reduce(function(a,n){return a+n[1]*r.beat;},0))<1e-6; })));
+    done(out);
+  },300);
+  </script>`,
+
   // 静音这把闸必须管住最后一条漏网的 <audio>：静音时点「听演唱」不能出声，
   // 演唱中途按静音要立刻把这一屏的歌停干净，结算定时器到点也不能再发星星
   'rhyme-mute': () => `<script>
