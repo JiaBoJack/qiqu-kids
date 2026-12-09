@@ -1008,6 +1008,9 @@ const scen = {
       out.push('唱到一半 高亮行='+lit()+' 按钮='+btn('r-song').textContent.trim());
       $('#soundBtn').click();
       out.push('按静音后 playing='+Rhyme.playing+' 模式='+JSON.stringify(Rhyme.mode)+' 高亮行='+lit()+' 按钮='+btn('r-song').textContent.trim()+' sound='+S.sound);
+      var played1=played;
+      btn('r-song').click();
+      out.push('静音时再点听演唱 出声='+(played>played1)+' playing='+Rhyme.playing+' 提示='+/已静音/.test($('#toast').textContent));
       setTimeout(function(){
         var had1=(S.learned.rhyme||[]).indexOf(r.id)>=0;
         out.push('结算时点过后 星星加='+(S.stars-stars0)+' 记为已学='+(had1&&!had0));
