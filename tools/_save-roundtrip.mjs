@@ -99,7 +99,8 @@ function exportViaUI(){
   document.querySelector('#wrap-parent [data-action="backup-export"]').click();
   return waitFor(function(){ var el = document.getElementById('backupOut'); return el && el.value && el.value.length > 20 ? el.value : false; }, 10000, '导出码');
 }
-function importViaUI(code){
+function clickImport(){ var b = document.querySelector('#wrap-parent [data-action="backup-import"]'); if(b) b.click(); }
+function armBox(code){
   var box = document.getElementById('backupIn');
   if(!box) throw new Error('找不到粘贴框');
   // 先把提示清空再点：上一节的导入尾巴可能比这一节的断言晚到（实测 20 次里碰上 1 次），
@@ -107,13 +108,21 @@ function importViaUI(code){
   var m0 = document.getElementById('backupMsg');
   if(m0) m0.textContent = '';
   box.value = code;
-  document.querySelector('#wrap-parent [data-action="backup-import"]').click();
+}
+// 只点一次（用来验「第一次点击只确认、不动存档」）
+function importOnceUI(code){ armBox(code); clickImport(); }
+// 走完两段：本机有进度时第一次点击只弹确认，这里替家长再点一次，最后等本次结论
+function importViaUI(code){
+  armBox(code); clickImport();
+  return waitFor(function(){ return /已恢复|没有导入|恢复会整份覆盖/.test(msg()); }, 10000, '导入第一段')
+    .then(function(){ if(/恢复会整份覆盖/.test(msg())) clickImport(); return true; })
+    .catch(function(){ return false; });
 }
 function msg(){ var el = document.getElementById('backupMsg'); return el ? el.textContent : ''; }
 // 等本次导入写出结论（成功或失败都算结论）。等不到也只返回，让断言报 NO，
 // 别把整条探针带崩——上一版就是拿「星星到位」当条件，偶尔抢在提示写出来之前返回
 function waitSay(ms){
-  return waitFor(function(){ return /已恢复|没有导入/.test(msg()); }, ms || 10000, '导入结论').catch(function(){ return false; });
+  return waitFor(function(){ return /已恢复|没有导入|已换回/.test(msg()); }, ms || 10000, '导入结论').catch(function(){ return false; });
 }
 
 async function run(){
@@ -334,6 +343,89 @@ async function run(){
   var lsOk = null;
   try{ lsOk = JSON.parse(localStorage.getItem('qiqu-v1')); }catch(e){}
   ck('恢复写入后存档又能落盘', !!lsOk && lsOk.stars === 0, lsOk ? '盘上星星 ' + lsOk.stars : '读不到 qiqu-v1');
+
+  // 13. 连续打卡天数不能封顶在归档窗口（改前从 history 往回数，实测连打 400 天仍写「连续 91 天」）
+  clearAll();
+  var ds = [];
+  for(var di=399; di>=0; di--){ var dd = new Date(); dd.setDate(dd.getDate()-di); ds.push(ymd(dd)); }
+  ds.forEach(function(x){ streakMark(x); });
+  ck('连打 400 天算得出 400（不再封顶 91）', streakDays() === 400,
+    'streakDays()=' + streakDays() + ' · 计数器 ' + JSON.stringify(S.streak) + ' · 归档 ' + S.history.length + ' 天');
+  ck('连击与归档窗口解耦（存档没为它多留一天）', S.history.length === 0, 'history ' + S.history.length + ' 条');
+  // 中间断一天 → 从断点后重计
+  clearAll();
+  ds.forEach(function(x, ix){ if(ix !== 150) streakMark(x); });
+  ck('断一天后从断点重计', streakDays() === ds.length - 151, 'streakDays()=' + streakDays() + '（应为 ' + (ds.length-151) + '）');
+  // 老存档没有这个字段：先按窗口回数补基数，之后还能继续往上涨
+  clearAll();
+  var oldHist = [];
+  for(var oi=200; oi>=1; oi--){ oldHist.push({date: dayAgo(oi), sec: 400, correct: 3, done: 2}); }
+  S = Object.assign(defaults(), {history: oldHist, today: freshToday()});
+  S.today.seconds = 200;
+  delete S.streak;
+  normalize();
+  ck('老档补出的基数不超过窗口（91 封顶）', streakDays() > 0 && streakDays() <= 91, '补出 ' + streakDays());
+  S.streak = {day: dayAgo(1), n: 91}; streakMark(todayStr());
+  ck('补完之后还能继续往上涨', streakDays() === 92, 'streakDays()=' + streakDays() + ' · ' + JSON.stringify(S.streak));
+  ck('坏形状的连击计数器收得住', (function(){
+    S.streak = [1,2]; normalize(); var a = streakDays();
+    S.streak = {day:'不是日期', n:'很多'}; normalize(); var b = streakDays();
+    S.streak = {day: dayAgo(1), n: -3}; normalize(); var c = streakDays();
+    return typeof a === 'number' && typeof b === 'number' && typeof c === 'number' && c >= 0;
+  })(), '数组/坏日期/负数都能收');
+
+  // 14. 恢复是整份覆盖：有东西可丢时先要一次确认，覆盖后当场能换回（改前一次点击就没了）
+  clearAll();
+  S.stars = 800; S.earned = 1200; S.stickers = STICKERS.slice(0, 3).map(function(x){ return x.key; });
+  for(var ri=90; ri>=1; ri--){ S.history.push({date: dayAgo(ri), sec: 600, correct: 4, done: 3}); }
+  S.today.seconds = 400; streakMark(todayStr()); normalize(); checkAch(); saveNow();
+  var richSnap = JSON.stringify(snapshot());
+  var richRaw = JSON.stringify(S);
+  S = Object.assign(defaults(), {stars: 12, earned: 20, history: [{date: dayAgo(95), sec: 400, correct: 2, done: 2}]});
+  normalize();
+  var oldCode = await encodeSaveCode();
+  S = JSON.parse(richRaw); normalize(); saveNow();
+  go('parent');
+  ck('家长中心写明恢复是整份覆盖', /整份覆盖/.test(document.getElementById('wrap-parent').textContent),
+    (document.getElementById('wrap-parent').textContent.match(/[^。]*整份覆盖[^。]*。/)||[''])[0].slice(0, 50));
+  importOnceUI(oldCode);
+  await waitFor(function(){ return /恢复会整份覆盖/.test(msg()); }, 8000, '确认提示').catch(function(){ return false; });
+  ck('有进度时第一次点击不覆盖', S.stars === 800 && S.history.length === 90, '星星仍 ' + S.stars + ' · 归档仍 ' + S.history.length);
+  ck('确认提示把会丢什么念给家长听', /星星 800/.test(msg()) && /归档 90 天/.test(msg()), msg().slice(0, 46));
+  ck('按钮改成再点一次确认覆盖', /确认/.test((document.querySelector('[data-action="backup-import"]')||{textContent:''}).textContent),
+    (document.querySelector('[data-action="backup-import"]')||{textContent:''}).textContent.trim());
+  var lsKeep = null;
+  try{ lsKeep = JSON.parse(localStorage.getItem('qiqu-v1')); }catch(e){}
+  ck('确认期间盘上的存档没动', !!lsKeep && lsKeep.stars === 800, lsKeep ? '盘上星星 ' + lsKeep.stars : '读不到');
+  clickImport();
+  await waitSay(12000);
+  var undoBtn = document.querySelector('#wrap-parent [data-action="backup-undo"]');
+  ck('第二次点击才真覆盖', S.stars === 12 && S.history.length === 1, JSON.stringify(snapshot().stars) + ' · 归档 ' + S.history.length);
+  ck('覆盖后当场给一条换回', !!document.querySelector('#wrap-parent .undo-row') && !!undoBtn,
+    undoBtn ? undoBtn.textContent.trim() : '没有换回按钮');
+  undoBtn && undoBtn.click();
+  await waitSay(12000);
+  ck('换回后逐项等于覆盖前那一份', JSON.stringify(snapshot()) === richSnap, JSON.stringify(snapshot()).slice(0, 120));
+  var lsBack = null;
+  try{ lsBack = JSON.parse(localStorage.getItem('qiqu-v1')); }catch(e){}
+  ck('换回也落到了盘上', !!lsBack && lsBack.stars === 800 && lsBack.history.length === 90,
+    lsBack ? '盘上星星 ' + lsBack.stars + ' · 归档 ' + lsBack.history.length : '读不到');
+  // 换机主路径：本机空档时不该多要一次确认，也不该留一条「换回空白档」
+  clearAll();
+  go('parent');
+  importOnceUI(oldCode);
+  await waitSay(12000);
+  ck('空档一次点击直接恢复（换机不加摩擦）', S.stars === 12, '星星 ' + S.stars + ' · 提示「' + msg().slice(0, 24) + '」');
+  ck('空档不留换回条', !document.querySelector('#wrap-parent .undo-row'), document.querySelector('#wrap-parent .undo-row') ? '不该出现' : '没有');
+  // 确认状态跟着屏幕走：屏幕重建后一次点击不该直接生效
+  clearAll();
+  S.stars = 800; saveNow(); go('parent');
+  importOnceUI(oldCode);
+  await waitFor(function(){ return /恢复会整份覆盖/.test(msg()); }, 8000, '确认提示').catch(function(){ return false; });
+  renderParent();
+  importOnceUI(oldCode);
+  await waitFor(function(){ return msg().length > 0; }, 6000, '重建后的提示').catch(function(){ return false; });
+  ck('重画家长中心后要重新确认，一次点击不生效', S.stars === 800 && /恢复会整份覆盖/.test(msg()), '星星仍 ' + S.stars);
 
   ck('页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
   var all = Object.keys(out.checks).every(function(k){ return out.checks[k]; });

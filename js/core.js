@@ -108,7 +108,7 @@ function defaults(){ return {
   repeatOn:false,
   name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
-  skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
+  skill:{}, history:[], streak:{day:'',n:0}, themes:['cream'], theme:'cream', ach:{},
   frames:['none'], frame:'none', decors:['none'], decor:'none', patterns:['none'], pattern:'none',
   resume:null,
   today:freshToday()
@@ -138,13 +138,38 @@ function archiveDay(){
   S.today = freshToday(); S.extraMin = 0; save();
 }
 function streakDays(){
+  const st = S.streak;
+  if(!st || typeof st!=='object' || typeof st.day!=='string' || !st.day) return 0;
+  const today = todayStr();
+  // 今天玩过 → 计数已含今天；只到昨天 → 连击还没断；更早 → 断了
+  if(st.day===today || st.day===prevDay(today)) return Math.max(1, Math.floor(num(st.n)));
+  return 0;
+}
+// 昨天的日期。用中午 12 点做基准再退一天：某些时区/夏令时下 00:00 那一档根本不存在，
+// new Date('2026-03-08T00:00:00') 减一天会飘到别的日子去
+function prevDay(dateStr){
+  const d = new Date(dateStr+'T12:00:00');
+  d.setDate(d.getDate()-1);
+  return ymd(d);
+}
+// 当天第一次有使用时打一下卡。同一天重复调不出变化，所以可以放心每秒试
+function streakMark(day){
+  if(!DATE_RE.test(String(day))) return;
+  const st = S.streak;
+  if(st && st.day===day) return;
+  const n = (st && st.day===prevDay(day)) ? Math.floor(num(st.n)) + 1 : 1;
+  S.streak = {day: day, n: n};
+}
+// 老存档里没有计数器时的补法：还是原来那套「从 history 往回数」。注意这条路最多只能数到
+// 归档窗口的尽头（90 天 + 今天 = 91），更早的那段已经被 slice(-90) 裁掉，认不回来
+function legacyStreak(){
   const days = new Set(S.history.filter(h=>h.sec>0).map(h=>h.date));
-  if(S.today.seconds>0) days.add(S.today.date);
   const d = new Date();
+  if(S.today.seconds>0) days.add(ymd(d));
   if(!days.has(ymd(d))) d.setDate(d.getDate()-1);
-  let n = 0;
-  while(days.has(ymd(d))){ n++; d.setDate(d.getDate()-1); }
-  return n;
+  let n = 0, day = '';
+  while(days.has(ymd(d))){ if(!n) day = ymd(d); n++; d.setDate(d.getDate()-1); }
+  return {day: day, n: n};
 }
 // 存档是逐版长大的，字段缺一个就整个界面白屏，所以逐个兜底；实在读不懂的整套退回全新进度
 function normalize(){
@@ -194,6 +219,13 @@ function normalize(){
     // 跨天了：先把昨天归档，再拿新的一天继续
     if(t.date !== todayStr()) archiveDay();
   }
+  // 连续打卡计数器：老存档（第七批之前）没这个字段、手改的码里可能是任何形状，
+  // 一律先收成 {day:'YYYY-MM-DD'|'', n:非负整数}，收不出就退回从 history 往回数补一份基数。
+  // 必须在上面那段 today 处理之后：跨天时 archiveDay() 会换掉 S.today.seconds
+  const stk = (S.streak && typeof S.streak==='object' && !Array.isArray(S.streak)) ? S.streak : {};
+  const stkN = Math.floor(num(stk.n)), stkD = DATE_RE.test(String(stk.day)) ? String(stk.day) : '';
+  S.streak = (stkN > 0 && stkD) ? {day: stkD, n: stkN} : legacyStreak();
+  if(S.today.seconds > 0) streakMark(todayStr());   // 今天已经玩过了，把卡补上（上一局留下的档）
   // learned/skill/ach 都按对象读写；写成 [] 时属性挂在数组上，JSON.stringify 只序列化数字下标，
   // 下一次启动这些进度会整块消失。同一类坑在 today.per / today.picks 上已经各修过一次
   if(!S.learned || typeof S.learned!=='object' || Array.isArray(S.learned)) S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};

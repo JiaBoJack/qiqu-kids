@@ -109,6 +109,9 @@ ${SCREENS.map(s=>'go("'+s+'"); scan("'+s+'");').join('\n')}
 // 家长中心的「存不住存档 / 存档读坏了」告警只在真出事时才渲染，正常扫是扫不到的 ——
 // 这里手工把两个标记置起来，逼它渲染一次再量（第六批新增的那块红字）
 try{ saveFail=2; brokenSave=true; go('parent'); renderParent(); scan('parent:存档告警'); saveFail=0; brokenSave=false; renderParent(); }catch(e){}
+// 同理，「被覆盖的那份还能换回」那条（第七批新增）只在真覆盖过之后才渲染，这里手工摆出来量一次
+try{ undoRaw=JSON.stringify(S); undoPrev={stars:800,stickers:14,history:90}; go('parent'); renderParent();
+  scan('parent:换回条'); undoRaw=''; undoPrev=null; renderParent(); }catch(e){}
 ${GAMES.map(id=>'try{ enterGame("'+id+'"); scan("game:'+id+'"); }catch(e){}').join('\n')}
 ${['music','memory','feed','puzzle'].map(id=>{
   const setup=id==='music'?'go("music"); renderMusic();':(id==='memory'?'enterMemory();':(id==='feed'?'enterFeed();':'enterPuzzle();'));

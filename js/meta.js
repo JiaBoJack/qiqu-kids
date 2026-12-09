@@ -537,7 +537,7 @@ function applyName(){
    格式：QK1:<base64url(原始 deflate)>.<8位校验>  或  QK0:<base64url(JSON)>.<8位校验>
    老包没有导出功能时，手写的纯 JSON（字段名不变）也认。字段名是跨版本契约，别改。
    导出只带下面这些键；导入先整串校验，任何一步不对都不碰现有存档。 */
-const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','repeatOn','name','learned','skill','history','themes','theme','frames','frame','decors','decor','patterns','pattern','ach','today','resume'];
+const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','repeatOn','name','learned','skill','history','streak','themes','theme','frames','frame','decors','decor','patterns','pattern','ach','today','resume'];
 function fnv1a(u8){
   let h = 0x811c9dc5;
   for(let i=0;i<u8.length;i++){ h ^= u8[i]; h = Math.imul(h, 0x01000193) >>> 0; }
@@ -753,25 +753,72 @@ async function backupExport(){
     backupSay('导出失败：'+((e && e.message) || e), false);
   }
 }
+// 导入是「整份覆盖」的破坏性操作，以前一次点击就生效（审查第七批）：实测把一串三个月前的旧码
+// 粘进来点一下，本机 800 颗星 / 90 天归档 / 14 张贴纸当场换成 12 星 / 3 天，提示还只写「已恢复」，
+// 家长根本看不出来出事了，而且没有任何反悔路 —— 同一页的「清空演示数据」尚且要按两次。
+// 现在：本机有东西可丢时先要一次确认，真覆盖了再把被覆盖的那份留在内存里供换回。
+// 新机器（空档）不弹确认，换机恢复这条主路径不能白添一次点击。
+let importArmed = false, undoRaw = '', undoPrev = null;
+function hasProgress(){ return S.stars>0 || S.history.length>0 || S.stickers.length>0 || S.today.seconds>0; }
+function snapProgress(){ return {stars:S.stars, stickers:S.stickers.length, history:S.history.length}; }
+function disarmImport(){
+  importArmed = false;
+  const b = document.querySelector('[data-action="backup-import"]');
+  if(b) b.innerHTML = icon('check',18)+'从存档码恢复';
+}
 async function backupImport(){
   AudioFX.click();
-  // 解码是异步的：家长连点两下「导入」时，第一次的结果可能晚回来。
-  // 只认最后一次点击，旧的一次既不落存档也不改提示，否则坏码旁边会挂出「已恢复」
   const seq = ++backupSeq;
   const inp = $('#backupIn');
+  const btn = document.querySelector('[data-action="backup-import"]');
+  const code = inp ? inp.value : '';
+  // 确认状态跟着屏幕走：renderParent 会把这个按钮重建一遍，光看标记会出现在
+  // 「按钮写着从存档码恢复、点一下就生效」的窗口（和 wipeArmed 那个坑同一类）
+  if(hasProgress() && (!importArmed || !btn || btn.textContent.indexOf('确认')<0)){
+    importArmed = true;
+    if(btn) btn.innerHTML = icon('check',18)+'再点一次确认覆盖';
+    backupSay('本机现在有进度：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 归档 '+S.history.length
+      +' 天。恢复会整份覆盖掉它。确定要用这串码就再点一次；想先留住现在的，点上面的「导出存档码」。', false);
+    setTimeout(()=>{ if(seq===backupSeq) disarmImport(); }, 15000);
+    return;
+  }
+  disarmImport();
+  const hadProgress = hasProgress();
   try{
-    const data = await decodeSaveCode(inp ? inp.value : '');
+    const data = await decodeSaveCode(code);
     if(seq !== backupSeq) return;
+    // 只在真有可能丢东西时留这一份；换机到新手机上本机本来就是空的，留个「换回空白档」只会看都看不懂
+    undoRaw = hadProgress ? JSON.stringify(S) : ''; undoPrev = hadProgress ? snapProgress() : null;
     applySaveData(data);
-    backupSay('已恢复：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 成就 '+achCount()+' · 连续 '+streakDays()+' 天。', true);
     if(inp) inp.value = '';
+    backupSay('已恢复：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 成就 '+achCount()+' · 连续 '+streakDays()
+      +' 天。' + (undoPrev ? '原来那份（星星 '+undoPrev.stars+' · 归档 '+undoPrev.history+' 天）还能换回，见上面那条。' : ''), true);
   }catch(e){
     if(seq !== backupSeq) return;
+    undoRaw = ''; undoPrev = null;
     backupSay('没有导入：'+((e && e.message) || e)+'。现有存档没动。', false);
   }
 }
+// 换回被覆盖的那份：两份互换，所以家长可以来回比对，不会一按就把自己绕进去
+function backupUndo(){
+  AudioFX.click();
+  if(!undoRaw) return;
+  const seq = ++backupSeq;
+  let prev;
+  try{ prev = JSON.parse(undoRaw); }
+  catch(e){ undoRaw=''; undoPrev=null; if(current==='parent') renderParent(); return; }
+  const cur = JSON.stringify(S);
+  disarmImport();
+  applySaveData(prev);
+  undoRaw = cur; undoPrev = snapProgress();
+  if(seq !== backupSeq) return;
+  backupSay('已换回：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 归档 '+S.history.length
+    +' 天。要再换回刚才那份，点上面那个按钮。', true);
+}
+
 
 function renderParent(){
+  importArmed = false;   // 这一屏整块重建，「再点一次确认覆盖」的按钮文字会回到默认，标记必须跟着清
   const t = S.today;
   const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
   const pct = limit>0 ? Math.min(100, t.seconds/limit*100) : 0;
@@ -811,6 +858,13 @@ function renderParent(){
           + '现在屏幕上的星星和成就只在内存里，一退出就没了 —— 要留住就立刻点下面的「导出存档码」。<br>' : '')+
         (brokenSave ? '<b>上次读到的存档是坏的</b>，这次是从头开始玩的。坏的那份没有删，原样留在本机（键名 qiqu-v1-broken）。' : '')+
       '</div>'
+    : '';
+  // 被覆盖的那份进度还能取回（审查第七批）。只在内存里，落第二条 localStorage 会把存档体积翻倍
+  const undoHTML = undoRaw
+    ? '<div class="undo-row">'+icon('back',16)+'屏幕上这份是刚恢复进来的。本机原来的进度（星星 '+undoPrev.stars
+      +' · 贴纸 '+undoPrev.stickers+' · 归档 '+undoPrev.history+' 天）还留在这一个页面里，点一下就能换回去；'
+      +'关掉这一屏或重开应用就没了，要长期留着请点上面的「导出存档码」复制走。'+
+      '<button class="undo-btn" type="button" data-action="backup-undo">换回原来那份</button></div>'
     : '';
   $('#wrap-parent').innerHTML =
     '<div class="parent-sec"><h3>'+icon('heart',22)+'宝宝的名字</h3>'+
@@ -901,8 +955,8 @@ function renderParent(){
       '</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('shield',22)+'存档备份（换手机 / 重装前）</h3>'+
-      saveWarnHTML+
-      '<div class="usage-note">进度只存本机，卸载、换签名安装或换手机就会清空。导出这串码，用微信发给自己；在新手机上粘回来恢复。码只在本机生成，不经过网络，也没有设备号之类的隐私字段。</div>'+
+      saveWarnHTML+undoHTML+
+      '<div class="usage-note">进度只存本机，卸载、换签名安装或换手机就会清空。导出这串码，用微信发给自己；在新手机上粘回来恢复。码只在本机生成，不经过网络，也没有设备号之类的隐私字段。<b>恢复是整份覆盖</b>：本机已有进度时会先请你确认一次，覆盖后在这一屏内还能换回来。</div>'+
       '<div class="parent-actions">'+
         '<button class="p-btn" type="button" data-action="backup-export" style="--c:var(--sky);--cd:var(--sky-d)">'+icon('next',18)+'导出存档码</button>'+
       '</div>'+
@@ -980,6 +1034,7 @@ $('#wrap-parent').addEventListener('click', e=>{
   if(a==='back-home'){ AudioFX.click(); leaveParent(); }
   if(a==='backup-export'){ backupExport(); }
   if(a==='backup-import'){ backupImport(); }
+  if(a==='backup-undo'){ backupUndo(); }
   if(a==='wipe'){
     // 不能只看 wipeArmed：第一次点完再改个限额，renderParent 会把按钮文字和页面一起重建，
     // 而标记还留着，下一次点就跳过「再点一次确认」直接清空。按钮自己没写确认字样就重新武装

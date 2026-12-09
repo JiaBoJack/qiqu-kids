@@ -151,6 +151,7 @@ setInterval(()=>{
   if(restActive || gateEl.classList.contains('show')) return;
   if(!KID_SCREENS.includes(current)) return;
   S.today.seconds++;
+  if(S.today.seconds===1) streakMark(todayStr());   // 当天第一次有使用就打卡，连击天数不再靠数归档
   if(GAME_IDS.includes(current)) S.today.per[current].sec++;
   if(current==='home') renderHomeTime();
   if(S.today.seconds%10===0) save();

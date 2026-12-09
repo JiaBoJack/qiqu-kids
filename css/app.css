@@ -557,6 +557,13 @@ button.hchip{font-family:inherit;cursor:pointer}
 .save-warn{font-size:13px;font-weight:800;color:var(--danger-d);line-height:1.6;margin:0 0 9px;
   padding:10px 12px;border-left:5px solid var(--danger);border-radius:0 12px 12px 0;background:#FDECEC}
 .save-warn b{font-weight:900}
+/* 被覆盖的那份进度还能换回（审查第七批）：这是「可以反悔」的说明，不用告警红，但同样要够 AA */
+.undo-row{font-size:13px;font-weight:800;color:var(--ink);line-height:1.6;margin:0 0 9px;
+  padding:10px 12px;border-left:5px solid var(--sky);border-radius:0 12px 12px 0;background:#E9F6FC}
+.undo-btn{display:block;margin-top:8px;width:100%;min-height:44px;border:3px solid var(--ink);border-radius:14px;
+  background:var(--sky);color:var(--ink);font-family:inherit;font-size:15px;font-weight:900;
+  box-shadow:0 3px 0 var(--sky-d);cursor:pointer}
+.undo-btn:active{transform:translateY(2px);box-shadow:0 1px 0 var(--sky-d)}
 /* 家长中心改名字 */
 .name-row{display:flex;gap:9px;align-items:center;margin-bottom:8px;flex-wrap:wrap}
 .name-input{flex:1 1 150px;min-width:120px;max-width:220px;padding:9px 14px;border:3px solid var(--ink);border-radius:16px;
