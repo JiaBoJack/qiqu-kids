@@ -1186,6 +1186,50 @@ button.hchip{font-family:inherit;cursor:pointer}
   #wrap-listen .listen-opt svg{width:min(36px,10vh);height:min(36px,10vh)}
   .num-btn{min-height:44px;border-radius:12px}
 }
+/* 平板/桌面窗口里 .app 被框成 430 宽、700 多高，影子 6 个选项排 3 行会顶出底边，
+   分类也会多滚 4px；框内把间距和影子题面各收一点。高度 ≤600 的手机横屏走上面那套，不受影响 */
+@media (min-width:520px) and (min-height:601px) and (max-height:840px){
+  /* 平板横屏/矮桌面窗口：把框子上下留白从 22px 收到 8px，多出的 28px 正好让影子和分类收进一屏 */
+  body{padding:8px}
+  .app{height:calc(100dvh - 16px)}
+  .shadow-target{width:min(128px,34vw);height:min(128px,34vw)}
+  .shadow-opt{min-height:118px}
+}
+/* 601–749 高的桌面窗口再矮一档：影子 6 个选项 3 行、分类 7 个选项占 4 行，
+   只收 28px 留白还差 4–22px；这里把影子和分类各收一号，仍保持 ≥40px 可点。
+   再矮（<601）交给上面 600 高以内的手机横屏版式 */
+@media (min-width:520px) and (min-height:601px) and (max-height:749px){
+  .shadow-target{width:min(104px,28vw);height:min(104px,28vw)}
+  .shadow-opt{min-height:96px;padding:5px 6px}
+  .shadow-opt svg{width:min(64px,15vh);height:min(64px,15vh)}
+  #wrap-sort .game-body{gap:10px}
+  #wrap-sort .opt-grid{gap:8px}
+  .sort-opt{min-height:88px;padding:6px 4px;gap:3px}
+  .sort-opt svg{width:min(52px,13vh);height:min(52px,13vh)}
+  .sort-basket{width:min(108px,26vh)}
+}
+/* 601–689 高的窗口再矮一截：分类 7 个选项在 2 列下要排 4 行、影子 3 行、规律 5 个选项 3 行，
+   上面那一档仍会差 7–47px；只对这几屏再收一点，题面字号和可点面积不动 */
+@media (min-width:520px) and (min-height:601px) and (max-height:689px){
+  .shadow-opt{min-height:88px}
+  #wrap-sort .sort-opt{min-height:82px}
+  .feed-board{gap:8px}
+  .feed-animal{width:min(134px,40vw);height:min(134px,40vw)}
+  #wrap-pattern .pattern-row{padding:8px;gap:4px}
+  #wrap-pattern .pat-slot{width:clamp(34px,9.5vw,48px)}
+  #wrap-pattern .opt{min-height:112px;gap:4px}
+  #wrap-pattern .opt svg{width:min(76px,19vw);height:min(76px,19vw)}
+}
+/* 601–629 高是最窄的一档（浏览器窗口只比 600 的横屏阈值高 1–29px），规律和分类还会差 3–13px；
+   这两屏的选项高度是内容撑出来的，光收 min-height 没用，要把图标/内边距一起收小 */
+@media (min-width:520px) and (min-height:601px) and (max-height:629px){
+  #wrap-pattern .opt{min-height:104px;padding:8px 6px;gap:3px}
+  #wrap-pattern .opt svg{width:min(56px,14vw);height:min(56px,14vw)}
+  #wrap-pattern .opt .opt-label{font-size:13px}
+  #wrap-sort .sort-opt{min-height:74px;padding:4px 3px;gap:2px}
+  #wrap-sort .sort-opt svg{width:min(44px,11vh);height:min(44px,11vh)}
+  #wrap-sort .sort-opt .opt-label{font-size:12px}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}
 }
