@@ -1,8 +1,9 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：20 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外三道强制门各在自己的
-# 脚本里（_overlay-check 弹窗可达、_save-roundtrip 存档码往返、_contrast-check 文字对比度）。
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外四道强制门各在自己的
+# 脚本里（_overlay-check 弹窗可达、_save-roundtrip 存档码往返、_star-cap 每日给星上限、
+# _contrast-check 文字对比度）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -101,6 +102,13 @@ jobs:
         # 审查轮又在同一段恢复逻辑里发现漏调 applyPattern，所以补成强制门。
         # 脚本自己按 JSON 里的 ok 给退出码，PASS 才返回 0
         run: node tools/_save-roundtrip.mjs
+
+      - name: 每日给星上限体检（撞顶后账、文案、语音、跨天都跟着实际到账走）
+        # 审查第四批发现收益被低估了三倍：除「完成一局 3 颗」外，答对每一题还另外 +1，
+        # 全玩一遍约 143 颗/天、光听 48 首儿歌就 146 颗、同一局重复刷无上限（20 次 22 颗）。
+        # 于是加了 DAILY_STAR_CAP=60，并让 award() 返回实际到账数。这条门保证以后
+        # 谁改收益/改文案，面板和语音都不会报一个没入账的虚数。判据在脚本文件头。
+        run: node tools/_star-cap-check.mjs
 
       - name: 文字对比度体检（WCAG AA 4.5:1）
         # 这一轮审查量出一批文字够不到 AA（按 屏+选择器 去重后 12 类）：全站说明色

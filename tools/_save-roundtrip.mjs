@@ -52,7 +52,7 @@ function snapshot(){
     streak: streakDays(),
     name: S.name, age: S.age, sound: S.sound, limitMin: S.limitMin, extraMin: S.extraMin, orient: S.orient,
     theme: S.theme, themes: S.themes.slice().sort(), skill: S.skill,
-    today: {date: S.today.date, seconds: S.today.seconds, correct: S.today.correct, completions: S.today.completions},
+    today: {date: S.today.date, seconds: S.today.seconds, correct: S.today.correct, completions: S.today.completions, earnedStars: S.today.earnedStars, capSaid: S.today.capSaid},
     historyLen: S.history.length,
     historyDates: S.history.map(function(h){ return h.date; })
   };
@@ -65,6 +65,7 @@ function clearAll(){
 function seed(){
   var t = freshToday();
   t.seconds = 180; t.correct = 12; t.completions = 3; t.items = ['s1', 's2'];
+  t.earnedStars = 17; t.capSaid = true;
   t.per.animals = {sec: 60, correct: 6, done: 2};
   t.per.poem = {sec: 120, correct: 6, done: 1};
   S = Object.assign(defaults(), {

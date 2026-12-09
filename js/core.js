@@ -44,8 +44,9 @@ const accentFg = c => DARK_ACCENT.indexOf(c) >= 0 ? 'color:#fff' : '';
 /* ================= 主题 ================= */
 // c 是主题色（小铺「换上」按钮的底）；墨字压在 c 上不到 4.5:1 的主题，另给一个 cta
 // 深一档的底，渲染时按钮走 .theme-btn.deep 换成白字（紫 2.59→6.33、粉 4.14→4.62）。
-// 星星来得快（一局 3 颗，达成每日目标那一局给 5 颗、不是 3+5），价格按「几天才买得起一个」定：
-// 第一遍玩完 20 个活动约 65 颗，只够换最便宜的一两个，剩下的靠日子攒。
+// 星星来得快：答对一题 1 颗 + 完成一局 3 颗（达成每日目标那一局给 5 颗、不是 3+5），
+// 全玩一遍实测约 143 颗/天，所以价格按「顶格也要攒一个多月」定，并另设 DAILY_STAR_CAP 兜底
+// （见下面状态段的说明）。
 const THEMES = [
   {id:'cream', name:'奶油乐园', desc:'暖暖的阳光底色', cost:0,  sw:['#FFF3D9','#FFC53D','#8FD3FF'], c:'var(--sunny)', cd:'var(--sunny-d)'},
   {id:'ocean', name:'海洋世界', desc:'清凉的海风和浪花', cost:60, sw:['#DBF0FB','#4CC9F0','#2EC4B6'], c:'var(--sky)',   cd:'var(--sky-d)'},
@@ -91,9 +92,16 @@ function applyPattern(){
 }
 
 /* ================= 状态 ================= */
+// 每天最多攒这么多颗星。收益其实有三条路：答对一题 +1、完成一局 +3（当天第 3 局给 5）、
+// 换一条新内容 +3 —— 全玩一遍实测约 143 颗/天（12 个选择题游戏就是 69+36），
+// 光把 48 首儿歌点一遍就有 146 颗，同一天重复玩一个游戏也是 20 次给 22 颗。
+// 所以按「一局 3 颗」定的价格根本兜不住：小铺四类 2100 颗，放开玩一两天就买齐了。
+// 60 这个数怎么来的：家长限额默认 15 分钟，一天顶多玩 6 个游戏 ≈ 54 颗，正常玩碰不到顶；
+// 只有放宽限时、关掉限时，或者靠重复刷、换内容刷才会撞到 —— 要调松紧只改这一个常量。
+const DAILY_STAR_CAP = 60;
 let saveTimer = 0, saveBlocked = false;
 const GAME_IDS = ['animals','colors','counting','shapes','pattern','compare','sort','math','shadow','mix','order','listen','feed','puzzle','music','memory','story','poem','rhyme','hanzi'];
-function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,items:[],per,picks:{},rec:''}; }
+function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,earnedStars:0,capSaid:false,items:[],per,picks:{},rec:''}; }
 const LIMITS = [10,15,20,30,0];
 function defaults(){ return {
   stars:0, earned:0, stickers:[], age:'small', sound:true, limitMin:15, extraMin:0, orient:'auto-landscape',
@@ -146,6 +154,10 @@ function normalize(){
   }else{
     t.seconds = num(t.seconds); t.correct = num(t.correct); t.completions = num(t.completions);
     if(typeof t.bonus!=='boolean') t.bonus = false;
+    // 今天的已攒星数：老存档/手改码里没这个字段就补 0（等于今天还没攒），
+    // 写成字符串或负数会让 award 的剩余额度算出 NaN，之后一颗星都加不上
+    t.earnedStars = num(t.earnedStars);
+    if(typeof t.capSaid!=='boolean') t.capSaid = false;
     if(!Array.isArray(t.items)) t.items = [];
     t.items = t.items.filter(k=>typeof k==='string');
     // 今天的固定推荐：老包/坏码可能写成字符串或塞进数字，todayPicks 直接 .map 会当场崩

@@ -131,7 +131,7 @@ function renderShop(){
       shopTabBtn('pattern','花纹',ownPatterns,PATTERNS.length-1)+
     '</div>'+
     cards+
-    '<div class="chart-empty">完成一个游戏赚 3 颗星星，一天里第 3 个游戏达成每日目标、给 5 颗；同一天重复玩同一个只给 1 颗。主题、相框、装扮、花纹都只买一次，买过的随时换上。</div>';
+    '<div class="chart-empty">答对一题 1 颗、完成一局 3 颗（一天里第 3 局达成每日目标、给 5 颗），同一天重复玩同一个只给 1 颗；一天最多攒 '+DAILY_STAR_CAP+' 颗，今天还能攒 '+starRoom()+' 颗。主题、相框、装扮、花纹都只买一次，买过的随时换上。</div>';
   wrap.onclick = e=>{
     const tab = e.target.closest('#wrap-shop [data-tab]');
     if(tab){ AudioFX.click(); shopTab = tab.dataset.tab; renderShop(); return; }
@@ -280,12 +280,12 @@ function completeGame(id, item){
   if(bonus) S.today.bonus = true;
   const st = repeat ? null : unlockSticker();
   const gain = repeat ? 1 : (bonus ? 5 : 3);
-  award(gain, null);   // 先入账，这一局的星星才算得进「累计 50 颗」那类成就
+  const got = award(gain, null);   // 先入账，这一局的星星才算得进「累计 50 颗」那类成就；got 是撞上限后的真到账数
   const newAch = checkAch();
   AudioFX.fanfare();
   $('#celebrateMascot').innerHTML = ART.bear('cheer');
   $('#celebrateSub').textContent = nm(repeat ? '{n}又复习了一遍「'+TITLES[id]+'」，换个新的试试吧' : '{n}完成了「'+TITLES[id]+'」的全部挑战');
-  $('#earnRow').innerHTML = icon('star',28)+'+'+gain+' 颗星星'+(bonus?' · 今日目标达成！':'');
+  $('#earnRow').innerHTML = icon('star',28)+(got>0 ? '+'+got+' 颗星星' : '今天的星星攒够啦')+(bonus?' · 今日目标达成！':'');
   const reveal = $('#stickerReveal');
   if(repeat){
     reveal.style.display='none';
@@ -306,8 +306,10 @@ function completeGame(id, item){
   FX.burst(app.clientWidth/2, app.clientHeight*.3, 60, 1.6);
   later(()=>FX.burst(app.clientWidth*.25, app.clientHeight*.45, 30, 1.2), 350);
   later(()=>FX.burst(app.clientWidth*.75, app.clientHeight*.45, 30, 1.2), 600);
-  // 星星和贴纸说两句就够了，成就那句只写在面板上：连着三句孩子分不清哪句是哪句
-  let say = nm(repeat ? '{n}又一遍，一颗星。' : (bonus?'{n}太棒了！五颗星！':'{n}太棒了！三颗星！'));
+  // 星星和贴纸说两句就够了，成就那句只写在面板上：连着三句孩子分不清哪句是哪句。
+  // 数字一律念**实际到账**的颗数，别撞了上限还喊「三颗星」
+  let say = got<=0 ? nm('{n}真棒！今天的星星已经攒够啦，明天再来。')
+    : nm(repeat ? '{n}又一遍，'+got+'颗星。' : '{n}太棒了！'+got+'颗星！');
   if(st) say += '新贴纸，'+st.name+'。';
   speak(say);
   later(()=>{ const more = checkAch(); if(more.length) toast('新成就：'+more[0].name); }, 2000);
@@ -741,6 +743,9 @@ function renderParent(){
         '<div class="stat-card" style="--c:#E2F5D3"><div class="v">'+S.stars+'</div><div class="k">现在能花的星星</div></div>'+
         '<div class="stat-card" style="--c:#FFE9B8"><div class="v">'+(S.earned-S.stars)+'</div><div class="k">已经花掉的星星</div></div>'+
       '</div>'+
+      // 上限要看得见：家长疑惑「今天怎么玩完不涨星了」时，这一行就是答案
+      '<div class="chart-row"><span class="cl">今日攒星</span><span class="track"><span class="bar" style="--c:var(--sunny);width:'+Math.min(100,Math.round(S.today.earnedStars/DAILY_STAR_CAP*100))+'%"></span></span><span class="cv">'+S.today.earnedStars+'/'+DAILY_STAR_CAP+'</span></div>'+
+      '<div class="usage-note" style="margin:-2px 0 8px 73px">星星有三个来源：答对一题 1 颗、完成一局 3 颗（当天第 3 局给 5 颗）、换一条没听过的内容 3 颗。一天最多攒 '+DAILY_STAR_CAP+' 颗，到顶后照旧庆祝、照旧给贴纸，只是不再涨星，第二天重新计算。</div>'+
       '<div style="height:12px"></div>'+
       [['贴纸',S.stickers.length,STICKERS.length,'var(--sunny)'],['成就',achCount(),ACH.length,'var(--grass)'],['乐园主题',S.themes.length,THEMES.length,'var(--teal)'],['贴纸相框',S.frames.length-1,FRAMES.length-1,'var(--pink)'],['小熊装扮',S.decors.length-1,DECORS.length-1,'var(--sky)'],['乐园花纹',S.patterns.length-1,PATTERNS.length-1,'var(--orange)']].map(r=>
         '<div class="chart-row"><span class="cl">'+r[0]+'</span><span class="track"><span class="bar" style="--c:'+r[3]+';width:'+Math.round(r[1]/r[2]*100)+'%"></span></span><span class="cv">'+r[1]+'/'+r[2]+'</span></div>').join('')+

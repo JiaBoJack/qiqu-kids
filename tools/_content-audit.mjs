@@ -37,6 +37,25 @@ setTimeout(function(){ try{
   RHYMES.forEach(function(r){ if(!r.lines||!r.lines.length||!r.lines[0].notes||!r.lines[0].notes.length) shapeBad.push('儿歌'+r.id); });
   HANZI.forEach(function(h){ if(!h.mean||!h.words||!h.words.length) shapeBad.push('字'+h.id); });
   rep.字段缺失 = shapeBad.slice(0,12); rep.字段缺失数 = shapeBad.length;
+  // 汉字卡底下那排「词」是给孩子在词里认出刚学的那个字的：54 条里 50 条两个词都含本字，
+  // 审查第四批把剩下的 足（脚步→足迹）、贝（元宝→贝币）、齿（门牙→牙刷→牙齿/齿轮）补成同一口径。
+  // 写进盖章门：以后加字漏了这个约定，孩子点「词」听到的是跟自己学的字没关系的词。
+  var ZI_EX = {shi2:1};   // 豕：现代汉语里没有含「豕」的常用词（只剩「鲁鱼亥豕」这类成语），给的是它本义「猪」的词
+  rep.组词不含本字 = HANZI.filter(function(h){ return !ZI_EX[h.id] && (h.words||[]).some(function(w){ return String(w).indexOf(h.char) < 0; }); })
+    .map(function(h){ return h.id+':'+h.char+'→'+(h.words||[]).filter(function(w){ return String(w).indexOf(h.char) < 0; }).join('/'); });
+  rep.组词例外 = Object.keys(ZI_EX);
+  // 拼音必须恰好带一个声调符号（shan4、shàn4、shan 都不行）：汉字卡第三格直接把 py 当「读音」标给孩子
+  var TONE = 'áéíóúüàèìòùǎěǐǒǔǚāēīōū';
+  rep.拼音格式 = HANZI.filter(function(h){
+    var py = String(h.py||''), n = 0, rest = '';
+    for(var i=0;i<py.length;i++){ var c = py.charAt(i);
+      if(TONE.indexOf(c)>=0) n++; else if(c>='a'&&c<='z') rest += c; else rest += '?'; }
+    return n !== 1 || rest.indexOf('?') >= 0;
+  }).map(function(h){ return h.id+':'+h.char+' py='+h.py; });
+  // 诗句每句都要以标点收尾（朗读靠它断句），且一首里不能混进非汉字字符
+  var PEN = '，。！？；';
+  rep.诗句末无标点 = POEMS.filter(function(p){ return (p.lines||[]).some(function(l){ var t=String(l||'').trim(); return !t || PEN.indexOf(t.charAt(t.length-1)) < 0; }); })
+    .map(function(p){ return p.id; });
   // 音符合法性（琴键要能折到 8 个键上）
   var noteBad=[]; RHYMES.forEach(function(r){ r.lines.forEach(function(ln){ ln.notes.forEach(function(nt){
     var f=nt[0]; if(!(f>=100&&f<=2000)) noteBad.push(r.id+':'+f); }); }); });

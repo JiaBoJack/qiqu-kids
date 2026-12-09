@@ -138,10 +138,20 @@ function flyStar(fromEl, last){
   an.oncancel = ()=>el.remove();
   setTimeout(()=>{ if(el.parentNode) land(); }, 1400);
 }
-// 先记账再飞：家长中心「已经花掉的星星」= 累计-余额，漏记一次就对不上账
+// 先记账再飞：家长中心「已经花掉的星星」= 累计-余额，漏记一次就对不上账。
+// 但要账的是**真到账的颗数**：撞到 DAILY_STAR_CAP 后不再加分，也不再放飞星（放一颗没入账的
+// 假星星，孩子回头在余额里找不到，比不给更难解释）。返回实际入账数给调用方写文案。
 function award(n, fromEl){
-  S.stars += n; S.earned += n; updateStars(); save();
-  // 排队的星星也用 later：到点休息/换屏时 clearTimers 能一起收掉，不会在休息屏上
-  // 才把第 2、3 颗星放出来（星星数上面已经加过了，飞行动画只是彩头）
-  for(let i=0;i<n;i++) later(()=>flyStar(fromEl, i===n-1), i*140);
+  if(!(n > 0)) return 0;
+  const got = Math.min(n, Math.max(0, DAILY_STAR_CAP - S.today.earnedStars));
+  if(got > 0){ S.today.earnedStars += got; S.stars += got; S.earned += got; updateStars(); save(); }
+  // 到顶当天只提醒一次，否则每答对一题都要念一遍「没星了」，比没星更烦
+  if(got < n && !S.today.capSaid){
+    S.today.capSaid = true; save();
+    later(()=>toast('今天已经攒够 '+DAILY_STAR_CAP+' 颗星啦，明天还有新的'), 400);
+  }
+  for(let i=0;i<got;i++) later(()=>flyStar(fromEl, i===got-1), i*140);   // 排队也用 later：换屏/休息时 clearTimers 能一起收掉
+  return got;
 }
+// 今天还剩多少星可攒，给家长中心和小铺页脚用
+function starRoom(){ return Math.max(0, DAILY_STAR_CAP - S.today.earnedStars); }

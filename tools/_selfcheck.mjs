@@ -15,7 +15,7 @@ const base = fs.existsSync(BF) ? JSON.parse(fs.readFileSync(BF, "utf8")) : {};
 const GROUPS = ["A", "B", "C", "D", "E"];
 
 // 这些键是"举例用的样本列表"或"规模统计"，本身不代表问题；真正的问题计数由各自判据负责。
-const INFO_JSON = new Set(["主题表", "规模", "缺句例", "缺讲解例", "缺故事例", "孤儿例"]);
+const INFO_JSON = new Set(["主题表", "规模", "缺句例", "缺讲解例", "缺故事例", "孤儿例", "组词例外"]);
 // 内容规模下限（数字来自 node tools/_audio-check.mjs 的「规模」段）：
 // 删条目能让一堆检查同时变绿，所以条数缩水本身就是问题。往下调这些数＝改考卷，需用户同意。
 const FLOOR = { 诗: 117, 词: 28, 讲解: 117, 故事: 64, 儿歌: 48, "磁盘mp3": 1300 };
@@ -193,7 +193,7 @@ const CHECKS = [
     judge: (t) => {
       const j = readJson(t);
       if (!j) return { unknown: "输出里没解析到 JSON" };
-      const need = ["重复id", "PD不对数", "字段缺失数", "HARD失效", "缺容器"];
+      const need = ["重复id", "PD不对数", "字段缺失数", "HARD失效", "缺容器", "组词不含本字", "拼音格式", "诗句末无标点"];
       const miss = need.filter((k) => !(k in j));
       if (miss.length) return { unknown: "少了字段：" + miss.join("、") + "（脚本结构变了，判据得跟着改）" };
       const bad = [], skipped = [];

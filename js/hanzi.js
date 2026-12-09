@@ -24,7 +24,7 @@ const HANZI = [
   {id:'mu2',  char:'目', py:'mù',   mean:'眼睛', art:'eye',      words:['目光','题目']},
   {id:'er',   char:'耳', py:'ěr',   mean:'耳朵', art:'ear',      words:['耳朵','木耳']},
   {id:'shou', char:'手', py:'shǒu', mean:'小手', art:'hand',     words:['手心','拍手']},
-  {id:'zu',   char:'足', py:'zú',   mean:'小脚', art:'foot',     words:['足球','脚步']},
+  {id:'zu',   char:'足', py:'zú',   mean:'小脚', art:'foot',     words:['足球','足迹']},
   {id:'yu2',  char:'雨', py:'yǔ',   mean:'下雨', art:'rain',     words:['下雨','雨伞']},
   {id:'yun',  char:'云', py:'yún',  mean:'白云', art:'cloud',    words:['白云','云朵']},
   {id:'tian', char:'田', py:'tián', mean:'田地', art:'paddy',    words:['水田','田野']},
@@ -53,11 +53,11 @@ const HANZI = [
   {id:'gong', char:'弓', py:'gōng', mean:'射箭的弓', art:'bow', words:['拉弓','弓箭']},
   {id:'yu3',  char:'羽', py:'yǔ',   mean:'鸟的羽毛', art:'feather', words:['羽毛','羽毛球']},
   // 第四批：贝和车是「照着物件描」的老字，林是两棵树叠出来的，齿子还是那副身体部位的路子
-  {id:'bei',  char:'贝', py:'bèi',  mean:'贝壳', art:'shell', words:['贝壳','元宝']},
+  {id:'bei',  char:'贝', py:'bèi',  mean:'贝壳', art:'shell', words:['贝壳','贝币']},
   {id:'che',  char:'车', py:'chē',  mean:'小车', art:'cart',  words:['马车','车轮']},
   {id:'hong', char:'虹', py:'hóng', mean:'天上的彩虹', art:'rainbow', words:['彩虹','虹桥']},
   {id:'lin',  char:'林', py:'lín',  mean:'一片树林', art:'tree',  words:['树林','森林']},
-  {id:'chi',  char:'齿', py:'chǐ',  mean:'牙齿', art:'tooth', words:['门牙','牙刷']},
+  {id:'chi',  char:'齿', py:'chǐ',  mean:'牙齿', art:'tooth', words:['牙齿','齿轮']},
   {id:'zi',   char:'子', py:'zǐ',   mean:'小宝宝', art:'baby',  words:['孩子','儿子']}
 ];
 const Hanzi = {id:null, playing:false};
