@@ -88,6 +88,9 @@ const DRIVE = `(async function(){
   function freeze(ms){ var t = performance.now(); while(performance.now() - t < ms) {} }
   // 一个 8 秒窗口里按 plan 把主线程同步卡死若干次。「一次 tick 加一秒」的旧写法只能数到真正跑到的
   // tick，卡掉的每一秒都永久丢失；按真实毫秒累计的写法最多只差窗口尾巴上那不满 1 秒。
+  // 容差 1.5s：卡死取 4 秒而不是 2 秒，是为了让两头都留余量 —— 云端实测改后差 1.0s（过），
+  // 而改前那种写法在这一档要少算约 3 秒（红），两边都不贴着判据线。补数上限是 5 秒（app.js），
+  // 所以 4 秒这一档仍然全量补得回来。
   async function timing(name, plan){
     build({secs: 0}); S.limitMin = 0; saveNow(); clockAnchor();   // 不设限额，免得到点弹休息屏
     go('home');
@@ -101,7 +104,7 @@ const DRIVE = `(async function(){
     ck(name, Math.abs(real - counted) <= 1.5, '真实 ' + real.toFixed(1) + 's → 计入 ' + counted + 's（差 ' + (real - counted).toFixed(1) + 's）');
     return {real: real, counted: counted, per: S.today.per, home: (S.today.per.home || {}).sec || 0};
   }
-  await timing('C1 一次卡死 3 秒不再少算时长', [{at: 2500, ms: 3000}]);
+  await timing('C1 一次卡死 4 秒不再少算时长', [{at: 2000, ms: 4000}]);
   var t2 = await timing('C2 反复卡顿（4×1 秒）不再少算时长', [{at: 1200, ms: 1000}, {at: 3200, ms: 1000}, {at: 5200, ms: 1000}, {at: 7200, ms: 1000}]);
   // 计时窗口在首页跑（游戏屏的 5 秒定时器会中途 go('home')，把窗口切成两个屏，分母对不上）。
   // 分项时长只有 GAME_IDS 那 20 个屏才记，首页记不进 per —— 这是原有口径，这里顺手钉住它。
