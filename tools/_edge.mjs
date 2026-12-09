@@ -32,14 +32,20 @@ const scen = {
       out.push('1.4秒后 亮字='+lit+' 当前句='+(on?on.textContent.slice(0,6):'无')+' 有下一首='+!!document.querySelector('#wrap-rhyme [data-action="r-next"]'));
       document.querySelector('#wrap-rhyme [data-action="r-next"]').click();
       out.push('按下一首 换歌='+(Rhyme.id!==r.id)+' 还在唱='+Rhyme.playing+' 标题='+document.querySelector('#wrap-rhyme .read-title').textContent);
-      stopRhyme(); S.sound=false; renderSoundBtn(); openRhyme(r.id);
-      out.push('静音进详情 在唱='+Rhyme.playing+' 按钮='+play().textContent.trim()+' 场景动='+(!!sc()&&/is-singing/.test(sc().className)));
-      S.sound=true; renderSoundBtn();
-      completeGame('rhyme', r.id);
-      out.push('弹窗有下一首='+!$('#modalNext').hidden);
-      $('#modalNext').click();
-      out.push('点弹窗下一首 弹窗关='+!$('#celebrate').classList.contains('show')+' 在唱='+Rhyme.playing);
-      stopRhyme(); done(out);
+      var ln=[].slice.call(document.querySelectorAll('#wrap-rhyme .rhyme-line'));
+      ln[3].click();
+      setTimeout(function(){
+        var on=[].slice.call(document.querySelectorAll('#wrap-rhyme .rhyme-line')).findIndex(function(e){return e.classList.contains('on');});
+        out.push('点第4句 从这句唱 当前句='+on+' 在唱='+Rhyme.playing+' 亮字='+document.querySelectorAll('#wrap-rhyme .rc.lit').length);
+        stopRhyme(); S.sound=false; renderSoundBtn(); openRhyme(r.id);
+        out.push('静音进详情 在唱='+Rhyme.playing+' 按钮='+play().textContent.trim()+' 场景动='+(!!sc()&&/is-singing/.test(sc().className)));
+        S.sound=true; renderSoundBtn();
+        completeGame('rhyme', r.id);
+        out.push('弹窗有下一首='+!$('#modalNext').hidden);
+        $('#modalNext').click();
+        out.push('点弹窗下一首 弹窗关='+!$('#celebrate').classList.contains('show')+' 在唱='+Rhyme.playing);
+        stopRhyme(); done(out);
+      }, 500);
     },1400);
   },300);
   </script>`,

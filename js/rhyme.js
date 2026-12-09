@@ -716,20 +716,24 @@ function nextRhymeId(){
   return list[(i+1)%list.length].id;
 }
 // 跟唱一条链：亮词、逐字、结算。auto=true 是「进详情自动唱」，静音时安静地不唱，
-// 不弹提示（孩子没按任何按钮，突然冒一句提示反而怪）
-function startRhymePlay(auto){
+// 不弹提示（孩子没按任何按钮，突然冒一句提示反而怪）。
+// from>0 是「点哪句从哪句唱」：只唱这一段，听完不记已学、不发星星（不是完整一遍）
+function startRhymePlay(auto, from){
   const r = RHYMES.find(x=>x.id===Rhyme.id);
   if(!r || Rhyme.playing) return;
   if(!S.sound){ if(!auto) toast('已静音，先点右上角打开声音'); return; }
+  const start = Math.max(0, Math.min(r.lines.length-1, from|0));
+  const lines = r.lines.slice(start);
   Rhyme.playing=true; Rhyme.mode='play'; Rhyme.done=false;
   const seq = ++Rhyme.seq;
   clearLit();
   hush();   // 进来时那句「点播放」还没念完时按下去，不能让它压在歌上
   paintRhymeBtns(); paintSinging();
   const beat = r.beat || .48;
-  const plan = AudioFX.arrange(r.lines, r.beat ? {beat:r.beat} : null);
-  r.lines.forEach((ln,i)=>{
-    const t0 = plan.starts[i];
+  const plan = AudioFX.arrange(lines, r.beat ? {beat:r.beat} : null);
+  lines.forEach((ln,k)=>{
+    const i = start + k;
+    const t0 = plan.starts[k];
     later(()=>{ if(seq===Rhyme.seq && Rhyme.playing && Rhyme.mode==='play') highlightRhyme(i); }, Math.round(t0*1000)+140);
     // 字按音符起点排：多字对一音（一字多音）时按比例落到最近的音上，
     // 不要求字数和音符数相等——真实简谱里拖腔很常见
@@ -747,7 +751,9 @@ function startRhymePlay(auto){
   later(()=>{
     if(seq!==Rhyme.seq || !Rhyme.playing || Rhyme.mode!=='play') return;
     stopRhyme();
+    if(start>0) return;   // 半截试听：不算唱完
     Rhyme.done=true;
+    paintRhymeBtns();     // stopRhyme 先把按钮刷成「播放跟唱」，这里补一次让它变成「再唱一遍」
     markLearned('rhyme',Rhyme.id);
     completeGame('rhyme', Rhyme.id);
   }, Math.round(plan.total*1000)+440);
@@ -814,6 +820,16 @@ function renderRhyme(){
       AudioFX.pop();
       sc.classList.remove('tapped'); void sc.offsetWidth; sc.classList.add('tapped');
       later(()=>sc.classList.remove('tapped'), 460);
+      return;
+    }
+    // 点哪句就从哪句唱：孩子想反复听最后一句时不用从头等一遍
+    const ln = e.target.closest('.rhyme-line');
+    if(ln){
+      if(!S.sound){ toast('已静音，先点右上角打开声音'); return; }
+      AudioFX.click();
+      const idx = [...document.querySelectorAll('#wrap-rhyme .rhyme-line')].indexOf(ln);
+      stopRhyme();
+      startRhymePlay(false, idx);
       return;
     }
     const a = e.target.closest('[data-action]');
