@@ -13,7 +13,10 @@ const js = `
 var TARGETS = ${targets};
 window.onerror = function(m){ var g = document.getElementById('geo'); g.textContent = '脚本报错：' + m; };
 var res = {out: [], high: [], skipped: [], detail: [], n: 0};
+// 帽子是叠在小熊头顶的配件，只该占盒子顶部；拿「墨迹要到 96」的格子标准套它会误报成浮着
+var OVERLAY = ['ART.bow', 'ART.cap', 'ART.crown'];
 function check(name, svgText){
+  if(OVERLAY.indexOf(name) >= 0){ res.skipped.push(name + '(帽子只画头顶)'); return; }
   var holder = document.createElement('div');
   holder.style.cssText = 'position:absolute;left:-9000px;top:0;width:120px;height:120px';
   holder.innerHTML = svgText;

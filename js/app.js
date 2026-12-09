@@ -188,6 +188,7 @@ document.addEventListener('visibilitychange', ()=>{ if(document.hidden) pauseFor
 
 /* ================= 启动 ================= */
 applyTheme();
+applyPattern();
 syncTtsRate();
 applyOrient();
 reconcileLearned();

@@ -15,6 +15,23 @@
   --shadow:0 10px 24px rgba(74,59,50,.16);
   --app-bg:linear-gradient(180deg,#FFFBF0 0%,#FFF3D9 100%);
   --body-bg:linear-gradient(180deg,#8FD3FF 0%,#C9ECFF 42%,#FFF3D6 100%);
+  /* 乐园花纹：由 data-pattern 换 --pat/--pat-size，铺在 .app 底色之上、白色小圆点之下 */
+  --pat:none; --pat-size:auto;
+}
+html[data-pattern="dots"]{
+  --pat:radial-gradient(circle at 5px 5px, rgba(74,59,50,.10) 1.7px, transparent 2.1px);
+  --pat-size:20px 20px;
+}
+html[data-pattern="plaid"]{
+  --pat:repeating-linear-gradient(0deg, rgba(255,255,255,.42) 0 2px, transparent 2px 18px),
+        repeating-linear-gradient(90deg, rgba(255,255,255,.42) 0 2px, transparent 2px 18px);
+  --pat-size:auto,auto;
+}
+html[data-pattern="stripe"]{
+  --pat:repeating-linear-gradient(135deg,
+        rgba(255,107,107,.10) 0 10px, rgba(255,197,61,.10) 10px 20px,
+        rgba(107,203,61,.10) 20px 30px, rgba(76,201,240,.10) 30px 40px);
+  --pat-size:auto;
 }
 html[data-palette="ocean"]{
   --cream:#EAF6FF; --paper:#F7FCFF; --sand:#DCEEF8;
@@ -88,12 +105,14 @@ svg{display:block}
 .app{
   position:relative;width:100%;max-width:430px;height:100dvh;margin:0 auto;
   display:flex;flex-direction:column;overflow:hidden;
-  background:
+  background-image:
+    var(--pat,none),
     radial-gradient(circle at 18% 12%, rgba(255,255,255,.55) 0 6px, transparent 7px),
     radial-gradient(circle at 82% 30%, rgba(255,255,255,.4) 0 5px, transparent 6px),
     radial-gradient(circle at 30% 78%, rgba(255,255,255,.4) 0 5px, transparent 6px),
     var(--app-bg);
-  background-size:260px 260px,300px 300px,340px 340px,100% 100%;
+  background-size:var(--pat-size,auto),260px 260px,300px 300px,340px 340px,100% 100%;
+  background-repeat:repeat,repeat,repeat,repeat,no-repeat;
 }
 @media (min-width:520px){
   body{display:grid;place-items:center;padding:22px}
@@ -159,9 +178,13 @@ svg{display:block}
 /* 小熊和小挂饰要一起动：挂饰放在小熊外面这一层，点小熊换表情时 innerHTML 被重写也不会丢 */
 .home-mascot-wrap{position:relative;flex:none;width:fit-content}
 .home-decor{position:absolute;right:-6px;top:-6px;width:50%;max-width:46px;min-width:16px;aspect-ratio:1;
-  pointer-events:none;filter:drop-shadow(0 2px 3px rgba(74,59,50,.22));z-index:1}
+  pointer-events:none;filter:drop-shadow(0 2px 3px rgba(74,59,50,.22));z-index:2}
 .home-decor:empty{display:none}
 .home-decor svg{width:100%;height:100%;display:block}
+/* 帽子和小熊同一个 120 盒子、同样大小，直接叠上去就戴正了；不吃点击，点熊还能换表情 */
+.home-hat{position:absolute;inset:0;pointer-events:none;z-index:1}
+.home-hat:empty{display:none}
+.home-hat svg{width:100%;height:100%;display:block;pointer-events:none}
 .home-mascot{width:92px;flex:none;animation:bob 3s ease-in-out infinite}
 .hero-bubble{
   flex:1;background:var(--paper);border:3px solid var(--ink);border-radius:22px;border-bottom-width:6px;
@@ -888,6 +911,18 @@ button.hchip{font-family:inherit;cursor:pointer}
 .frame-prev.frame-rainbow{background:linear-gradient(135deg,#FFE3E3,#FFF7CC 35%,#E3F8D8 65%,#DDF3FF);border-color:var(--grape)}
 .frame-prev.frame-sunny{background:#FFF8DC;border-color:var(--sunny);box-shadow:inset 0 0 0 4px #FFE9A8}
 .frame-prev.frame-heart{background:#FFEFF5;border-color:var(--pink);box-shadow:inset 0 0 0 4px #FFD1E2}
+/* 帽子样品直接让小熊试戴：和小熊同尺寸叠一层，看到的就是首页的样子 */
+.decor-prev.hat-prev{position:relative}
+.hat-prev .pv-bear,.hat-prev .pv-hat{position:absolute;inset:0}
+.hat-prev .pv-bear svg,.hat-prev .pv-hat svg{width:100%;height:100%}
+.pat-prev{width:60px;height:60px;flex:none;border-radius:18px;border:3px solid var(--ink);
+  background-color:var(--cream);overflow:hidden}
+.pat-prev.pat-dots{background-image:radial-gradient(circle at 4px 4px, rgba(74,59,50,.16) 1.6px, transparent 2px);background-size:12px 12px}
+.pat-prev.pat-plaid{background-image:repeating-linear-gradient(0deg, rgba(74,59,50,.12) 0 2px, transparent 2px 10px),
+  repeating-linear-gradient(90deg, rgba(74,59,50,.12) 0 2px, transparent 2px 10px)}
+.pat-prev.pat-stripe{background-image:repeating-linear-gradient(135deg,
+  rgba(255,107,107,.30) 0 7px, rgba(255,197,61,.30) 7px 14px,
+  rgba(107,203,61,.30) 14px 21px, rgba(76,201,240,.30) 21px 28px)}
 .theme-txt{flex:1;min-width:0}
 .theme-txt b{display:block;font-size:17px;font-weight:900;letter-spacing:1px}
 .theme-txt span{display:block;font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-top:2px;line-height:1.4}
@@ -1130,7 +1165,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   #wrap-shop .theme-card{margin-bottom:0}
   /* 横屏两列后每张卡只有两百多宽，样品和按钮不瘦一圈，四字名字会被挤成两行 */
   #wrap-shop .theme-card{gap:8px;padding:10px}
-  #wrap-shop .theme-swatch,#wrap-shop .frame-prev,#wrap-shop .decor-prev{width:48px;height:48px;border-radius:14px}
+  #wrap-shop .theme-swatch,#wrap-shop .frame-prev,#wrap-shop .decor-prev,#wrap-shop .pat-prev{width:48px;height:48px;border-radius:14px}
   #wrap-shop .theme-txt b{font-size:15.5px;letter-spacing:.5px}
   #wrap-shop .theme-btn{padding:7px 9px;font-size:13px;gap:4px;min-height:44px}
 

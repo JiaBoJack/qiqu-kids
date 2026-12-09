@@ -128,6 +128,24 @@ const ART = {
     '<ellipse cx="60" cy="48" rx="31" ry="37" fill="'+color+'" '+ST+'/>'+
     '<ellipse cx="48" cy="34" rx="8" ry="13" fill="#fff" opacity=".45" transform="rotate(-18 48 34)"/>'
   );},
+  // 三顶帽子都画在 120 盒子的头顶区域（y≈4–44），直接叠在小熊同尺寸的 SVG 上就戴正了
+  bow(){ return svgWrap(
+    '<path d="M58 30 L30 14 Q18 30 30 44 L58 34 Z" fill="#FF70A6" '+ST+'/>'+
+    '<path d="M62 30 L90 14 Q102 30 90 44 L62 34 Z" fill="#FF70A6" '+ST+'/>'+
+    '<circle cx="60" cy="31" r="8" fill="#FFC53D" '+ST+' stroke-width="4"/>'+
+    '<circle cx="42" cy="26" r="4" fill="#fff" opacity=".55"/><circle cx="78" cy="26" r="4" fill="#fff" opacity=".55"/>'
+  );},
+  cap(){ return svgWrap(
+    '<path d="M28 38 Q30 12 58 8 Q80 5 90 22 L96 32 Q84 38 72 34 Q50 26 40 40 Z" fill="#9B5DE5" '+ST+'/>'+
+    '<path d="M26 36 Q52 28 82 34 Q86 42 80 46 Q52 38 28 46 Z" fill="#FFC53D" '+ST+' stroke-width="4.5"/>'+
+    '<circle cx="94" cy="30" r="10" fill="#FFF3D9" '+ST+' stroke-width="4"/>'+
+    '<circle cx="58" cy="22" r="3" fill="#FFF3D9"/><circle cx="72" cy="20" r="2.4" fill="#FFF3D9"/>'
+  );},
+  crown(){ return svgWrap(
+    '<path d="M28 40 L24 12 L44 26 L60 4 L76 26 L96 12 L92 40 Z" fill="#FFC53D" '+ST+'/>'+
+    '<rect x="28" y="36" width="64" height="12" rx="6" fill="#FF9F1C" '+ST+' stroke-width="4.5"/>'+
+    '<circle cx="60" cy="30" r="5" fill="#FF6B6B"/><circle cx="42" cy="34" r="4" fill="#4CC9F0"/><circle cx="78" cy="34" r="4" fill="#6BCB3D"/>'
+  );},
   shape(type,color,dashed){
     // sceneSVG 的 k 只能无参调用（artInner 不传参），一旦漏了参数就是画一张「尺寸正确、
     // 内容全空」的图：孩子看到的是两块动物中间一片空白，题也答不了。兜底成实心圆

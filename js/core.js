@@ -10,8 +10,8 @@ const INK = '#4A3B32';
 // 装了哪个包一眼要能认出来：家长屏底部显示 APP_VER；改了这里，sw.js 的 CACHE 也要跟着加一号
 // （android 的 gradle 会自动读这里）。APP_BUILD 是安装序号，只增不减，和 APP_VER 解耦：
 // 0.1.42 按老的 major*10000+... 只算出 142，比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。
-const APP_VER = '0.1.46';
-const APP_BUILD = 10406;
+const APP_VER = '0.1.47';
+const APP_BUILD = 10407;
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -59,13 +59,27 @@ const DECORS = [
   {id:'none',   name:'不挂挂饰', desc:'清清爽爽的小熊',   cost:0},
   {id:'balloon',name:'气球挂饰', desc:'头顶飘一只气球',   cost:40},
   {id:'flower', name:'小花挂饰', desc:'耳边别一朵小花',   cost:70},
-  {id:'rainbow',name:'彩虹挂饰', desc:'身后一道小彩虹',   cost:110}
+  {id:'rainbow',name:'彩虹挂饰', desc:'身后一道小彩虹',   cost:110},
+  {id:'bow',    name:'蝴蝶结',   desc:'戴在头顶的粉蝴蝶结', cost:70,  kind:'hat'},
+  {id:'cap',    name:'睡帽',     desc:'软软的星星睡帽',   cost:110, kind:'hat'},
+  {id:'crown',  name:'小皇冠',   desc:'亮闪闪的金皇冠',   cost:160, kind:'hat'}
+];
+// 乐园花纹：铺在应用底色上的淡纹理，共用一套颜色，换主题不会打架
+const PATTERNS = [
+  {id:'none',  name:'纯色乐园', desc:'干干净净的底色',   cost:0},
+  {id:'dots',  name:'波点糖纸', desc:'圆圆的小波点',     cost:60},
+  {id:'plaid', name:'格子布',   desc:'软软的格子布',     cost:100},
+  {id:'stripe',name:'彩虹条纹', desc:'斜斜的彩色条纹',   cost:140}
 ];
 function applyTheme(){
   const t = THEMES.find(x=>x.id===S.theme) || THEMES[0];
   document.documentElement.dataset.palette = t.id;
   const meta = document.querySelector('meta[name="theme-color"]');
   if(meta) meta.setAttribute('content', t.sw[1]);
+}
+function applyPattern(){
+  const p = PATTERNS.find(x=>x.id===S.pattern) || PATTERNS[0];
+  document.documentElement.dataset.pattern = p.id;
 }
 
 /* ================= 状态 ================= */
@@ -79,7 +93,7 @@ function defaults(){ return {
   name:'柠檬',
   learned:{story:[],poem:[],rhyme:[],hanzi:[]},
   skill:{}, history:[], themes:['cream'], theme:'cream', ach:{},
-  frames:['none'], frame:'none', decors:['none'], decor:'none',
+  frames:['none'], frame:'none', decors:['none'], decor:'none', patterns:['none'], pattern:'none',
   resume:null,
   today:freshToday()
 }; }
@@ -178,6 +192,9 @@ function normalize(){
   S.decors = cleanOwned(S.decors, DECORS);
   if(!S.decors.includes('none')) S.decors.unshift('none');
   if(!S.decors.includes(S.decor)) S.decor = 'none';
+  S.patterns = cleanOwned(S.patterns, PATTERNS);
+  if(!S.patterns.includes('none')) S.patterns.unshift('none');
+  if(!S.patterns.includes(S.pattern)) S.pattern = 'none';
 }
 function num(v){ return typeof v==='number' && isFinite(v) && v>=0 ? v : 0; }
 let rawSave = '';

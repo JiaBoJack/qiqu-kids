@@ -498,6 +498,19 @@ const scen = {
   out.push('0星买气球挂饰 → 星星'+S.stars+' 拥有['+S.decors.join(',')+']');
   S.stars=dc; renderShop(); document.querySelector('[data-buy-decor="balloon"]').click();
   out.push('刚好'+dc+'星买气球挂饰 → 星星'+S.stars+' 拥有['+S.decors.join(',')+'] 在用='+S.decor+' 首页挂饰='+(document.querySelector('#homeDecor').innerHTML?'有':'空'));
+  // 帽子：和小熊同一个盒子，买完戴到头上，原挂饰位要让出来
+  var bw=DECORS.filter(function(d){return d.id==='bow';})[0].cost;
+  S.stars=bw; S.decors=['none']; S.decor='none'; renderShop();
+  document.querySelector('[data-buy-decor="bow"]').click();
+  out.push('刚好'+bw+'星买蝴蝶结 → 星星'+S.stars+' 拥有['+S.decors.join(',')+'] 在用='+S.decor+
+    ' 帽子='+(document.querySelector('#homeHat').innerHTML?'有':'空')+' 挂饰='+(document.querySelector('#homeDecor').innerHTML?'有':'空'));
+  // 花纹：0 星买不动 → 刚好够 → 底色 data-pattern 跟着换
+  var pt=PATTERNS.filter(function(p){return p.id==='dots';})[0].cost;
+  shopTab='pattern'; S.stars=0; S.patterns=['none']; S.pattern='none'; go('shop');
+  document.querySelector('[data-buy-pattern="dots"]').click();
+  out.push('0星买波点花纹 → 星星'+S.stars+' 拥有['+S.patterns.join(',')+'] 底色='+document.documentElement.dataset.pattern);
+  S.stars=pt; renderShop(); document.querySelector('[data-buy-pattern="dots"]').click();
+  out.push('刚好'+pt+'星买波点花纹 → 星星'+S.stars+' 拥有['+S.patterns.join(',')+'] 在用='+S.pattern+' 底色='+document.documentElement.dataset.pattern);
   done(out);
   </script>`,
 

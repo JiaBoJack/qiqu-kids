@@ -122,12 +122,13 @@ function renderAgePill(){
     '<button type="button" data-age="small" class="'+(S.age==='small'?'on':'')+'">'+icon('sprout',16)+'2-3岁</button>'+
     '<button type="button" data-age="big" class="'+(S.age==='big'?'on':'')+'">'+icon('rocket',16)+'4-5岁</button>';
 }
-// 小铺买来的挂饰挂在小熊头顶；放在小熊外层，点小熊换表情时不会被 innerHTML 一起清掉
+// 小铺买来的挂饰挂在小熊头顶、帽子直接戴在头上；都在小熊外层，点小熊换表情时不会被 innerHTML 一起清掉
 function renderHomeDecor(){
-  const el = $('#homeDecor');
-  if(!el) return;
+  const el = $('#homeDecor'), hatEl = $('#homeHat');
   const d = DECORS.find(x=>x.id===S.decor);
-  el.innerHTML = (!d || d.id==='none') ? '' : ART[d.id]();
+  const isHat = !!d && d.kind==='hat';
+  if(el) el.innerHTML = (!d || d.id==='none' || isHat) ? '' : ART[d.id]();
+  if(hatEl) hatEl.innerHTML = isHat ? ART[d.id]() : '';
 }
 function renderHomeTime(){
   const txt = '今日已玩 '+Math.floor(S.today.seconds/60)+' 分钟';

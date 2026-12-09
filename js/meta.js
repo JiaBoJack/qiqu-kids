@@ -79,17 +79,33 @@ function decorCard(d){
     : owned
       ? '<button class="theme-btn" type="button" data-decor="'+d.id+'" style="--c:var(--sky);--cd:var(--sky-d)">换上</button>'
       : '<button class="theme-btn locked" type="button" data-buy-decor="'+d.id+'" aria-label="花 '+d.cost+' 颗星星解锁'+d.name+'">'+icon('star',16)+d.cost+'</button>';
+  const prev = d.kind==='hat'
+    ? '<span class="decor-prev hat-prev"><span class="pv-bear">'+ART.bear('happy')+'</span><span class="pv-hat">'+ART[d.id]()+'</span></span>'
+    : '<span class="decor-prev">'+(d.id==='none'?ART.bear('happy'):ART[d.id]())+'</span>';
   return '<div class="theme-card'+(on?' on':'')+'" style="--cd:var(--sky)">'+
-    '<span class="decor-prev">'+(d.id==='none'?ART.bear('happy'):ART[d.id]())+'</span>'+
+    prev+
     '<span class="theme-txt"><b>'+d.name+'</b><span>'+(owned?d.desc:'需要 '+d.cost+' 颗星星 · '+d.desc)+'</span></span>'+btn+'</div>';
+}
+function patternCard(p){
+  const owned = S.patterns.includes(p.id), on = S.pattern===p.id;
+  const btn = on
+    ? '<button class="theme-btn using" type="button" data-pattern-use="'+p.id+'">'+icon('check',16)+'在用</button>'
+    : owned
+      ? '<button class="theme-btn" type="button" data-pattern-use="'+p.id+'" style="--c:var(--teal);--cd:var(--teal-d)">换上</button>'
+      : '<button class="theme-btn locked" type="button" data-buy-pattern="'+p.id+'" aria-label="花 '+p.cost+' 颗星星解锁'+p.name+'">'+icon('star',16)+p.cost+'</button>';
+  return '<div class="theme-card'+(on?' on':'')+'" style="--cd:var(--teal)">'+
+    '<span class="pat-prev pat-'+p.id+'"></span>'+
+    '<span class="theme-txt"><b>'+p.name+'</b><span>'+(owned?p.desc:'需要 '+p.cost+' 颗星星 · '+p.desc)+'</span></span>'+btn+'</div>';
 }
 function renderShop(){
   const wrap = $('#wrap-shop');
   const ownFrames = S.frames.filter(id=>id!=='none').length;
   const ownDecors = S.decors.filter(id=>id!=='none').length;
+  const ownPatterns = S.patterns.filter(id=>id!=='none').length;
   let cards = '';
   if(shopTab==='frame') cards = FRAMES.map(frameCard).join('');
   else if(shopTab==='decor') cards = DECORS.map(decorCard).join('');
+  else if(shopTab==='pattern') cards = PATTERNS.map(patternCard).join('');
   else cards = THEMES.map(t=>{
     const owned = S.themes.includes(t.id), on = S.theme===t.id;
     const btn = on
@@ -106,10 +122,11 @@ function renderShop(){
     '<div class="shop-tabs">'+
       shopTabBtn('theme','主题',S.themes.length,THEMES.length)+
       shopTabBtn('frame','相框',ownFrames,FRAMES.length-1)+
-      shopTabBtn('decor','挂饰',ownDecors,DECORS.length-1)+
+      shopTabBtn('decor','装扮',ownDecors,DECORS.length-1)+
+      shopTabBtn('pattern','花纹',ownPatterns,PATTERNS.length-1)+
     '</div>'+
     cards+
-    '<div class="chart-empty">完成一个游戏赚 3 颗星星，达成每日目标赚 5 颗。主题、相框、挂饰都只买一次，买过的随时换上。</div>';
+    '<div class="chart-empty">完成一个游戏赚 3 颗星星，达成每日目标赚 5 颗。主题、相框、装扮、花纹都只买一次，买过的随时换上。</div>';
   wrap.onclick = e=>{
     const tab = e.target.closest('#wrap-shop [data-tab]');
     if(tab){ AudioFX.click(); shopTab = tab.dataset.tab; renderShop(); return; }
@@ -125,6 +142,10 @@ function renderShop(){
     if(useDecor){ setDecor(useDecor.dataset.decor); return; }
     const buyDecorBtn = e.target.closest('[data-buy-decor]');
     if(buyDecorBtn){ buyDecor(buyDecorBtn.dataset.buyDecor); return; }
+    const usePat = e.target.closest('#wrap-shop [data-pattern-use]');
+    if(usePat){ setPattern(usePat.dataset.patternUse); return; }
+    const buyPatBtn = e.target.closest('[data-buy-pattern]');
+    if(buyPatBtn){ buyPattern(buyPatBtn.dataset.buyPattern); return; }
   };
 }
 function setTheme(id){
@@ -182,10 +203,12 @@ function buyFrame(id){
 }
 function setDecor(id){
   if(!S.decors.includes(id)) return;
-  if(S.decor===id){ AudioFX.click(); toast('已经挂着这个啦'); return; }
+  if(S.decor===id){ AudioFX.click(); toast('已经在用这个啦'); return; }
   S.decor=id; save(); AudioFX.pop();
   const d=DECORS.find(x=>x.id===id);
-  toast('挂饰换成「'+d.name+'」'); speak(d.id==='none'?'挂饰收起来啦。':'挂上'+d.name+'啦！');
+  const isHat = d.kind==='hat';
+  toast((isHat?'戴上「':'挂上「')+d.name+'」');
+  speak(d.id==='none'?'装扮收起来啦！':(isHat?'戴上':'挂上')+d.name+'啦！');
   renderShop(); renderHomeDecor();
 }
 function buyDecor(id){
@@ -203,7 +226,33 @@ function buyDecor(id){
   FX.burst(app.clientWidth/2, app.clientHeight*.35, 40, 1.3);
   renderShop(); renderHomeDecor();
   toast('解锁「'+d.name+'」！');
-  speak(nm('{n}挂上')+d.name+'啦！');
+  speak(nm('{n}换上')+d.name+'啦！');
+}
+function setPattern(id){
+  if(!S.patterns.includes(id)) return;
+  if(S.pattern===id){ AudioFX.click(); toast('已经在用这个花纹啦'); return; }
+  S.pattern=id; save(); applyPattern(); AudioFX.pop();
+  const p=PATTERNS.find(x=>x.id===id);
+  toast('花纹换成「'+p.name+'」');
+  speak(p.id==='none'?'花纹收起来啦。':'换上'+p.name+'啦！');
+  renderShop();
+}
+function buyPattern(id){
+  const p = PATTERNS.find(x=>x.id===id);
+  if(!p || S.patterns.includes(id)) return;
+  if(S.stars < p.cost){
+    AudioFX.gentle();
+    toast('还差 '+(p.cost-S.stars)+' 颗星星');
+    speak('还差 '+(p.cost-S.stars)+' 颗星。');
+    return;
+  }
+  S.stars -= p.cost; S.patterns.push(id); S.pattern = id;
+  saveNow(); updateStars(true); applyPattern();
+  AudioFX.fanfare();
+  FX.burst(app.clientWidth/2, app.clientHeight*.35, 40, 1.3);
+  renderShop();
+  toast('解锁「'+p.name+'」！');
+  speak(nm('{n}换上')+p.name+'啦！');
 }
 
 /* ================= 完成庆祝 ================= */
@@ -455,7 +504,7 @@ const DESIGN = [
   {c:'var(--sky)', i:'eye', t:'不只是选择题 · 六种新玩法', p:'找影子（图形恒常）、看仔细（颜色+形状双条件）、排排队（大小排序）、听指令（两步/三步听觉记忆）、喂一喂（常识配对+拖拽）、拼一拼（2×2 / 3×3 空间拼图）。每种玩法锻炼的能力不同，家长中心按能力分组看掌握度。'},
   {c:'var(--grass)', i:'star', t:'即时正向反馈', p:'每答对一题：星星飞入计数器 + 彩带 + 音效 + 语音夸奖。每局 4-7 题短闭环（按掌握度自动加减），完成有庆祝页、贴纸奖励，攒下的星星还能在星星小铺换主题，形成「玩→奖→再玩」循环。'},
   {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认15分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长5分钟；从家长中心退回乐园时若已到点，也会补5分钟。'},
-  {c:'var(--orange)', i:'shield', t:'无广告 · 无外链 · 无内购', p:'幼儿界面没有任何跳转、外部链接和真实付费；星星只在本地记账、只能换主题/相框/挂饰，没有真实付费。所有出口都经过家长门，孩子不可能误触到浏览器或商店。'},
+  {c:'var(--orange)', i:'shield', t:'无广告 · 无外链 · 无内购', p:'幼儿界面没有任何跳转、外部链接和真实付费；星星只在本地记账、只能换主题/相框/装扮/花纹，没有真实付费。所有出口都经过家长门，孩子不可能误触到浏览器或商店。'},
   {c:'var(--pink)', i:'wifiOff', t:'离线优先 · 隐私本地', p:'资源全部本地化，无网络也能玩；学习数据只存本机，不收集任何个人信息，符合《未成年人网络保护条例》与 GDPR-K 精神。'},
   {c:'var(--info)', i:'music', t:'声音与内容安全', p:'柔和音效与真实动物录音（来自 Wikimedia Commons，已逐条署名），一键全局静音。内容只含动物、颜色、数字、形状、音乐等安全主题，无任何恐怖/暴力元素。'}
 ];
@@ -478,7 +527,7 @@ function applyName(){
    格式：QK1:<base64url(原始 deflate)>.<8位校验>  或  QK0:<base64url(JSON)>.<8位校验>
    老包没有导出功能时，手写的纯 JSON（字段名不变）也认。字段名是跨版本契约，别改。
    导出只带下面这些键；导入先整串校验，任何一步不对都不碰现有存档。 */
-const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','repeatOn','name','learned','skill','history','themes','theme','frames','frame','decors','decor','ach','today','resume'];
+const SAVE_KEYS = ['stars','earned','stickers','age','sound','limitMin','extraMin','orient','repeatOn','name','learned','skill','history','themes','theme','frames','frame','decors','decor','patterns','pattern','ach','today','resume'];
 function fnv1a(u8){
   let h = 0x811c9dc5;
   for(let i=0;i<u8.length;i++){ h ^= u8[i]; h = Math.imul(h, 0x01000193) >>> 0; }
@@ -685,9 +734,9 @@ function renderParent(){
         '<div class="stat-card" style="--c:#FFE9B8"><div class="v">'+(S.earned-S.stars)+'</div><div class="k">已经花掉的星星</div></div>'+
       '</div>'+
       '<div style="height:12px"></div>'+
-      [['贴纸',S.stickers.length,STICKERS.length,'var(--sunny)'],['成就',achCount(),ACH.length,'var(--grass)'],['乐园主题',S.themes.length,THEMES.length,'var(--teal)'],['贴纸相框',S.frames.length-1,FRAMES.length-1,'var(--pink)'],['乐园挂饰',S.decors.length-1,DECORS.length-1,'var(--sky)']].map(r=>
+      [['贴纸',S.stickers.length,STICKERS.length,'var(--sunny)'],['成就',achCount(),ACH.length,'var(--grass)'],['乐园主题',S.themes.length,THEMES.length,'var(--teal)'],['贴纸相框',S.frames.length-1,FRAMES.length-1,'var(--pink)'],['小熊装扮',S.decors.length-1,DECORS.length-1,'var(--sky)'],['乐园花纹',S.patterns.length-1,PATTERNS.length-1,'var(--orange)']].map(r=>
         '<div class="chart-row"><span class="cl">'+r[0]+'</span><span class="track"><span class="bar" style="--c:'+r[3]+';width:'+Math.round(r[1]/r[2]*100)+'%"></span></span><span class="cv">'+r[1]+'/'+r[2]+'</span></div>').join('')+
-      '<div class="usage-note">星星只存在本机，不能充值、没有真实货币；买主题、相框、挂饰会扣星星，但不会丢贴纸和成就，买过的可以随时换着用。数星星本身就是给 2-5 岁孩子的口算素材。</div>'+
+      '<div class="usage-note">星星只存在本机，不能充值、没有真实货币；买主题、相框、装扮、花纹会扣星星，但不会丢贴纸和成就，买过的可以随时换着用。数星星本身就是给 2-5 岁孩子的口算素材。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('chart',22)+'掌握度 · 难度自适应</h3>'+
       [['认知基础',['animals','colors','counting','shapes','pattern','compare','sort','math']],
