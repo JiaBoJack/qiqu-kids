@@ -464,6 +464,64 @@ const RHYMES = [
      {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
      {text:'冷风吹', notes:[[N.A,1],[N.E,1],[N.D,2]]},
      {text:'只要有你陪', notes:[[N.A,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]}
+   ]},
+  {id:'xiaomaolu', title:'小毛驴', cover:'horse',
+   scene:sceneSVG('field',[{k:'horse',x:40,y:50,w:92},{k:'grass',x:170,y:82,w:58},{k:'sun',x:246,y:8,w:40}]),
+   beat:.45,
+   lines:[
+     {text:'我有一只小毛驴', notes:[[N.C,.5],[N.C,.5],[N.C,.5],[N.E,.5],[N.G,.5],[N.G,.5],[N.G,1]]},
+     {text:'我从来也不骑', notes:[[N.G,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.C5,.5],[N.G,1.5]]},
+     {text:'有一天我心血来潮', notes:[[N.F,.5],[N.F,.5],[N.F,.5],[N.A,.5],[N.E,.5],[N.E,.5],[N.E,.5],[N.E,1]]},
+     {text:'骑着去赶集', notes:[[N.D,.5],[N.D,.5],[N.D,.5],[N.D,.5],[N.G,1.5]]},
+     {text:'我手里拿着小皮鞭', notes:[[N.G,.5],[N.C,.5],[N.C,.5],[N.C,.5],[N.E,.5],[N.G,.5],[N.G,.5],[N.G,1]]},
+     {text:'我心里正得意', notes:[[N.G,.5],[N.A,.5],[N.A,.5],[N.A,.5],[N.C5,.5],[N.G,1.5]]},
+     {text:'不知怎地', notes:[[N.F,.5],[N.F,.5],[N.F,.5],[N.A,1]]},
+     {text:'哗啦啦啦啦啦', notes:[[N.E,.5],[N.E,.5],[N.E,.5],[N.E,.5],[N.E,.5],[N.E,.5]]},
+     {text:'我摔了一身泥', notes:[[N.D,.5],[N.D,.5],[N.D,.5],[N.E,.5],[N.C,1.5]]}
+   ]},
+  {id:'yifenqian', title:'一分钱', cover:'hand',
+   scene:sceneSVG('day',[{k:'person',x:56,y:46,w:82},{k:'door',x:186,y:40,w:74},{k:'sun',x:20,y:8,w:42}]),
+   beat:.45,
+   lines:[
+     {text:'我在马路边', notes:[[N.G,.5],[N.C5,.5],[N.A,.5],[N.C5,.5],[N.G,1]]},
+     {text:'捡到一分钱', notes:[[N.E,.5],[N.G,.5],[N.D,.5],[N.E,.5],[N.G,1]]},
+     {text:'交到人民警察', notes:[[N.E,.5],[N.G,.5],[N.A,.5],[N.C5,.5],[N.G,.5],[N.A,1]]},
+     {text:'叔叔手里边', notes:[[N.G,.5],[N.E,.5],[N.G,.5],[N.C,.5],[N.D,1]]},
+     {text:'叔叔拿着钱', notes:[[N.E,.5],[N.D,.5],[N.C,.5],[N.D,.5],[N.E,1]]},
+     {text:'对我把头点', notes:[[N.A,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.A,1]]},
+     {text:'我快乐地说了声', notes:[[N.G,.5],[N.C5,.5],[N.A,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.D,1]]},
+     {text:'叔叔再见', notes:[[N.G,.5],[N.D,.5],[N.E,.5],[N.C,1.5]]}
+   ]},
+  {id:'shangxue', title:'上学歌', cover:'sun',
+   scene:sceneSVG('day',[{k:'sun',x:24,y:8,w:44},{k:'flower',x:152,y:70,w:54},{k:'bird',x:216,y:14,w:52}]),
+   beat:.5,
+   lines:[
+     {text:'太阳当空照', notes:[[N.C,.5],[N.D,.5],[N.E,.5],[N.C,.5],[N.G,1.5]]},
+     {text:'花儿对我笑', notes:[[N.A,.5],[N.A,.5],[N.C5,.5],[N.A,.5],[N.G,1.5]]},
+     {text:'小鸟说早早早', notes:[[N.A,.5],[N.A,.5],[N.C5,.5],[N.G,.5],[N.A,.5],[N.E,1]]},
+     {text:'你为什么背上小书包', notes:[[N.A,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.E,.5],[N.C,.5],[N.D,.5],[N.E,.5],[N.C,1.5]]}
+   ]},
+  {id:'woniu', title:'蜗牛与黄鹂鸟', cover:'worm',
+   scene:sceneSVG('field',[{k:'worm',x:36,y:70,w:64},{k:'tree',x:104,y:34,w:86},{k:'bird',x:212,y:8,w:56}]),
+   beat:.5,
+   lines:[
+     {text:'阿门阿前一棵葡萄树', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.C,.5],[N.A,.5],[N.G,1]]},
+     {text:'阿嫩阿嫩绿草刚发芽', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.E,.5],[N.D,1]]},
+     {text:'蜗牛背着那重重的壳呀', notes:[[N.D,.5],[N.E,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.A,1]]},
+     {text:'一步一步地往上爬', notes:[[N.D,.5],[N.E,.5],[N.C,.5],[N.C,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.G,1.5]]},
+     {text:'阿树阿上两只黄鹂鸟', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.G,.5],[N.C,.5],[N.A,.5],[N.G,1]]},
+     {text:'阿嘻阿嘻哈哈在笑它', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.E,.5],[N.D,1]]},
+     {text:'葡萄成熟还早得很呐', notes:[[N.D,.5],[N.E,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.A,1]]},
+     {text:'现在上来干什么', notes:[[N.D,.5],[N.E,.5],[N.C,.5],[N.C,.5],[N.A,.5],[N.G,.5],[N.A,.5],[N.G,1.5]]}
+   ]},
+  {id:'habagou', title:'哈巴狗', cover:'dog',
+   scene:sceneSVG('day',[{k:'dog',x:60,y:48,w:92},{k:'house',x:184,y:38,w:80},{k:'bone',x:18,y:88,w:46}]),
+   beat:.5,
+   lines:[
+     {text:'一只哈巴狗', notes:[[N.C,.5],[N.C,.5],[N.C,.5],[N.D,.5],[N.E,1]]},
+     {text:'坐在大门口', notes:[[N.E,.5],[N.E,.5],[N.E,.5],[N.F,.5],[N.G,1]]},
+     {text:'眼睛黑黝黝', notes:[[N.A,.5],[N.G,.5],[N.E,.5],[N.F,.5],[N.E,1]]},
+     {text:'想吃肉骨头', notes:[[N.G,.5],[N.G,.5],[N.D,.5],[N.E,.5],[N.C,1.5]]}
    ]}
 ];
 const Rhyme = {id:null, playing:false, mode:''};
