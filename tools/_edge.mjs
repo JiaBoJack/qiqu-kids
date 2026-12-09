@@ -50,6 +50,31 @@ const scen = {
   },300);
   </script>`,
 
+  // 两岁孩子戳哪都能进：开机屏戳小熊就进首页；游戏里 9 秒没动静要自己亮出该点的
+  'small-help': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    document.querySelector('#startMascot').click();
+    out.push('戳小熊进首页='+(current==='home'));
+    S.sound=false; enterGame('colors');
+    setTimeout(function(){
+      var w=document.querySelector('#wrap-colors');
+      var h=w.querySelector('.opt.hint'), right=w.querySelector('[data-correct="1"]');
+      out.push('颜色无操作9秒 亮提示='+(!!h)+' 指向正确='+(h===right));
+      right.click();
+      setTimeout(function(){
+        enterGame('order');
+        setTimeout(function(){
+          var w2=document.querySelector('#wrap-order');
+          var hs=[].slice.call(w2.querySelectorAll('.order-item.hint'));
+          out.push('排队无操作9秒 提示数='+hs.length+' 指向最小='+(hs.length===1&&+hs[0].dataset.rank===Round.data.order[0]));
+          done(out);
+        },9000);
+      },600);
+    },9000);
+  },300);
+  </script>`,
+
   // 静音时整首诗是不是按真实朗读时长走（现在进去就自动念，不用按）
   'mute-poem': () => `<script>
   setTimeout(function(){

@@ -1,6 +1,6 @@
 // 奇趣乐园 · games.js —— 由 index.html 单文件按模块拆出，加载顺序见 index.html 底部的 script 标签
 /* ================= 回合制游戏框架 ================= */
-const Round = { game:null, i:0, total:5, data:null, locked:false, attempts:0, wrongSkill:false, wrongAt:0 };
+const Round = { game:null, i:0, total:5, data:null, locked:false, attempts:0, wrongSkill:false, wrongAt:0, token:0 };
 const ANIMALS = [
   {key:'cat', name:'小猫', sound:'cat', fact:'喵喵叫，最爱吃小鱼。'},
   {key:'dog', name:'小狗', sound:'dog', fact:'汪汪叫，骨头是它的最爱。'},
@@ -597,6 +597,32 @@ function renderRound(){
   const wrap = $('#wrap-'+Round.game);
   wrap.innerHTML = progressHTML()+promptHTML(Round.data.prompt)+'<div class="game-body">'+cfg.body(Round.data)+'</div>';
   speak(Round.data.speak);
+  // 孩子有时不是不想玩，是没听懂、或者还在看：几秒没动静就把该点的亮起来并再说一遍。
+  // 只认本轮这一根定时器（token 每轮换），否则上一轮的帮忙会跑到下一轮提前泄题
+  const tok = ++Round.token;
+  later(()=>{ if(tok===Round.token) autoHelp(); }, 8500);
+}
+// 卡住时的帮手：标准题亮正确项；排队/听指令/分一分各有各的「下一步」。只提示不代答
+function autoHelp(){
+  if(Round.locked || !Round.data || !GAME_CFG[Round.game]) return;
+  const wrap = $('#wrap-'+Round.game);
+  if(!wrap) return;
+  const r = Round.data;
+  let el = null, say = r.speak;
+  if(Round.game==='order'){
+    el = [...wrap.querySelectorAll('.order-item')].find(b=>!b.classList.contains('done') && +b.dataset.rank===r.order[r.step]);
+    say = r.descending ? '选小一点的。' : '选大一点的。';
+  }else if(Round.game==='listen'){
+    el = wrap.querySelector('[data-listen="'+r.seq[r.step]+'"]');
+    say = '再点'+r.labels[r.step]+'。';
+  }else if(Round.game==='sort'){
+    const it = r.items.find(x=>x.belong && !r.got[x.key]);
+    if(it) el = wrap.querySelector('[data-sort="'+it.key+'"]');
+  }else{
+    el = wrap.querySelector('[data-correct="1"]');
+  }
+  if(el){ el.classList.add('hint'); AudioFX.pop(); }
+  speak(say);
 }
 function nextRound(){
   Round.i++;

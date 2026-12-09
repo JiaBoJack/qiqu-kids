@@ -109,11 +109,16 @@ $('#homeChips').addEventListener('click', e=>{
   if(kind==='story'){ go('story'); openStory(id, r.at); }
   else if(kind==='poem'){ go('poem'); openPoem(id, r.at); }
 });
-$('#startBtn').addEventListener('click', ()=>{
+// 两岁多的孩子第一反应是戳那只招手的小熊，不是读「点我开始玩」。
+// 整个开机屏都当成开始按钮：戳哪儿都能进去，别让第一下就落空
+function startApp(){
+  if(current!=='start') return;
   AudioFX.unlock(); AudioFX.success();
   go('home');
   if(!welcomed){ welcomed=true; speak('想玩什么？'); }
-});
+}
+$('#startBtn').addEventListener('click', startApp);
+document.querySelector('[data-screen="start"]').addEventListener('click', startApp);
 document.addEventListener('pointerdown', ()=>AudioFX.unlock(), {once:true});
 // 安卓壳的返回键先交给这里：返回 'exit' 才真正退出
 window.__qBack = function(){
