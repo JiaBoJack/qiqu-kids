@@ -339,7 +339,10 @@ $('#celebrateHome').addEventListener('click', ()=>{
 });
 
 /* ================= 家长门 ================= */
-// 两位数乘法 + 手动输入：宝宝乱按命中率约 1%，答错冷却 2 秒
+// 两位数乘法 + 手动输入：宝宝乱按命中率约 1%，答错冷却 2 秒。
+// 冷却必须走 performance.now()（第九批）：改前用 Date.now()，把系统时间往前调 30 秒，
+// 锁定期内键盘立刻恢复能按（2 秒防爆破没了）；往回调一小时，换题定时器早就走了、
+// 键盘却一直判成「还在锁」，家长一小时打不开家长中心
 let gateCb = null, gateAns = '', gateIn = '', gateLockUntil = 0, gateTimer = 0;
 function gateQuestion(){
   const a = 4+Math.floor(Math.random()*6), b = 4+Math.floor(Math.random()*6);
@@ -362,7 +365,7 @@ function closeGate(){ $('#gate').classList.remove('show'); clearTimeout(gateTime
 $('#gatePad').innerHTML = ['1','2','3','4','5','6','7','8','9','C','0','←'].map(k=>
   '<button type="button" data-k="'+k+'"'+(k==='C'||k==='←'?' class="fn"':'')+'>'+(k==='C'?'清除':k)+'</button>').join('');
 $('#gatePad').addEventListener('click', e=>{
-  const b = e.target.closest('[data-k]'); if(!b || Date.now()<gateLockUntil) return;
+  const b = e.target.closest('[data-k]'); if(!b || perfMs()<gateLockUntil) return;
   const k = b.dataset.k;
   AudioFX.click();
   if(k==='C') gateIn = '';
@@ -377,7 +380,7 @@ $('#gatePad').addEventListener('click', e=>{
   }else{
     AudioFX.gentle();
     renderGateIn(true);
-    gateLockUntil = Date.now()+2000;
+    gateLockUntil = perfMs()+2000;
     $('#gateHint').textContent = '不对哦，2 秒后换一道题';
     gateTimer = setTimeout(()=>{ gateQuestion(); $('#gateHint').textContent = '输入答案即可进入'; }, 2000);
   }
@@ -722,6 +725,8 @@ function applySaveData(data){
   S = Object.assign(defaults(), data);
   try{ normalize(); reconcileLearned(); }
   catch(e){ S = prev; throw new Error('存档内容读不懂，已保持原样'); }
+  // 家长明说要换成这一份：别让第九批的多窗口接管把它当成「别的窗口写的」退回去
+  syncDiskBaseline();
   saveNow();
   applyTheme(); applyPattern(); applyOrient(); renderSoundBtn(); updateStars();
   // 导进来的存档可能把年龄档换了：安卓壳的系统语音倍速是原生侧的一次性设置，
@@ -865,6 +870,12 @@ function renderParent(){
       +'或往回退过）。为防「改日期就能多玩一会儿、多攒 60 颗星」，<b>今日已用时长、星星上限和延长分钟都按原来那份继续算</b>，'
       +'没有重新开始，也没有为那些凭空多出来的一天打卡。如果只是出国换了时区或系统自动校时，这条忽略即可。</div>'
     : '';
+  // 两个窗口同时开过一次也写明白（第九批）。接管是静默的，家长只看见数字跳了一下会以为是 bug
+  const tabHTML = multiTab>0
+    ? '<div class="clock-note">'+icon('refresh',16)+'这台浏览器上有 <b>另一个窗口</b>也在用这份存档，本窗口已跟随那一份进度'
+      +'（共 <b>'+multiTab+' 次</b>）。同一个存档同时开两处，进度会互相盖掉 —— <b>一次只留一个窗口</b>，'
+      +'用完就关掉；换设备请用「导出存档码」，不要靠两个窗口来回切。</div>'
+    : '';
   // 被覆盖的那份进度还能取回（审查第七批）。只在内存里，落第二条 localStorage 会把存档体积翻倍
   const undoHTML = undoRaw
     ? '<div class="undo-row">'+icon('back',16)+'屏幕上这份是刚恢复进来的。本机原来的进度（星星 '+undoPrev.stars
@@ -893,7 +904,7 @@ function renderParent(){
       '<div class="limit-chips">'+LIMITS.map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+
       '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
       '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
-      clockHTML+
+      clockHTML+tabHTML+
       '<div class="parent-actions">'+
         '<button class="p-btn deep" type="button" data-action="rest-now" style="--cta:var(--grape-d)">'+icon('moonI',18)+'立即休息</button>'+
         '<button class="p-btn" type="button" data-action="back-home" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('home',18)+'返回乐园</button>'+

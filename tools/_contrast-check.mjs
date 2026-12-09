@@ -76,7 +76,10 @@ function alpha(el){ var a=1,n=el; while(n&&n.nodeType===1){ a*=parseFloat(getCom
 function lum(c){ var f=function(v){v/=255; return v<=.03928? v/12.92 : Math.pow((v+.055)/1.055,2.4);}; return .2126*f(c.r)+.7152*f(c.g)+.0722*f(c.b); }
 function ratio(a,b){ var l1=lum(a),l2=lum(b); return Math.round((Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05)*100)/100; }
 function path(el){ var s=el.tagName.toLowerCase(); if(el.id) s+='#'+el.id; if(el.className&&typeof el.className==='string'&&el.className.trim()) s+='.'+el.className.trim().split(/\\s+/).join('.'); return s; }
-var out={跳过渐变:0, 跳过的:[], 行:[]};
+var out={跳过渐变:0, 跳过的:[], 行:[], 覆盖:{}};
+// 手工逼出来的那几条提示，先数一下真渲染出来没有：类名被改掉或标记失效时
+// scan() 会扫到 0 个节点而「全绿」，那是门自己的盲区，不是没问题
+function cover(name, sel){ out.覆盖[name] = document.querySelectorAll(sel).length; }
 function scan(scr){
   var els=document.querySelectorAll('.screen.active *');
   for(var i=0;i<els.length;i++){
@@ -108,12 +111,14 @@ function scan(scr){
 ${SCREENS.map(s=>'go("'+s+'"); scan("'+s+'");').join('\n')}
 // 家长中心的「存不住存档 / 存档读坏了」告警只在真出事时才渲染，正常扫是扫不到的 ——
 // 这里手工把两个标记置起来，逼它渲染一次再量（第六批新增的那块红字）
-try{ saveFail=2; brokenSave=true; go('parent'); renderParent(); scan('parent:存档告警'); saveFail=0; brokenSave=false; renderParent(); }catch(e){}
+try{ saveFail=2; brokenSave=true; go('parent'); renderParent(); cover('parent:存档告警','#wrap-parent .save-warn'); scan('parent:存档告警'); saveFail=0; brokenSave=false; renderParent(); }catch(e){}
 // 同理，「被覆盖的那份还能换回」那条（第七批新增）只在真覆盖过之后才渲染，这里手工摆出来量一次
 try{ undoRaw=JSON.stringify(S); undoPrev={stars:800,stickers:14,history:90}; go('parent'); renderParent();
-  scan('parent:换回条'); undoRaw=''; undoPrev=null; renderParent(); }catch(e){}
+  cover('parent:换回条','#wrap-parent .undo-row'); scan('parent:换回条'); undoRaw=''; undoPrev=null; renderParent(); }catch(e){}
 // 「设备时间被改过」那条（第八批新增）只在真检测到跳变时才渲染，同样手工摆出来量一次
-try{ S.clockJump=2; go('parent'); renderParent(); scan('parent:改表提示'); S.clockJump=0; renderParent(); }catch(e){}
+try{ S.clockJump=2; go('parent'); renderParent(); cover('parent:改表提示','#wrap-parent .clock-note'); scan('parent:改表提示'); S.clockJump=0; renderParent(); }catch(e){}
+// 「这台浏览器上还有一个窗口也在用这份存档」那条（第九批新增）只在真接管过才渲染，同样摆出来量一次
+try{ multiTab=2; go('parent'); renderParent(); cover('parent:多窗口提示','#wrap-parent .clock-note'); scan('parent:多窗口提示'); multiTab=0; renderParent(); }catch(e){}
 ${GAMES.map(id=>'try{ enterGame("'+id+'"); scan("game:'+id+'"); }catch(e){}').join('\n')}
 ${['music','memory','feed','puzzle'].map(id=>{
   const setup=id==='music'?'go("music"); renderMusic();':(id==='memory'?'enterMemory();':(id==='feed'?'enterFeed();':'enterPuzzle();'));
@@ -136,11 +141,12 @@ function run(own){
   return JSON.parse(m[1].replace(/&quot;/g,'"').replace(/&amp;/g,'&').replace(/&lt;/g,'<'));
 }
 
-const rows=[]; const skipSel=[]; let skip=0;
+const rows=[]; const skipSel=[]; const holes=[]; const seenCov=new Set(); let skip=0;
 for(const own of [true,false]){
   const o=run(own);
   if(o.err){ console.error('探针抛错：'+o.err); process.exit(2); }
   skip+=o.跳过渐变;
+  Object.entries(o.覆盖||{}).forEach(([k,v])=>{ if(v<1) holes.push(k+'（渲染出 '+v+' 个节点）'); else seenCov.add(k); });
   (o.跳过的||[]).forEach(x=>skipSel.push(x));
   (o.行||[]).forEach(r=>rows.push(Object.assign({档:own?'全买齐':'只有默认'},r)));
 }
@@ -155,6 +161,10 @@ bad.sort((a,b)=>a.cr-b.cr);
 for(const r of bad) console.log('不合格 '+String(r.cr).padEnd(6)+'（门槛 '+r.need+'） '+r.档+' '+r.scr.padEnd(12)+r.sel.padEnd(30)+
   ' 字'+r.fg+' 底'+r.bg+' '+r.px+' '+r.t);
 for(const r of soft) console.log('豁免（被 opacity 压到 '+r.淡+'%） '+r.档+' '+r.scr+' '+r.sel+' '+String(r.cr).padEnd(6)+' '+r.t);
-console.log('文字对比度：不合格 '+bad.length+' 项 · 完成态/置灰豁免 '+soft.length+' 项 · 渐变底色跳过 '+skip+' 处');
+const expect=['parent:存档告警','parent:换回条','parent:改表提示','parent:多窗口提示'];
+const missing=expect.filter(k=>!seenCov.has(k)&&!holes.some(h=>h.indexOf(k)===0));
+for(const h of [...new Set(holes)]) console.log('门自身盲区：'+h+'，这条扫描等于没量到东西');
+for(const k of missing) console.log('门自身盲区：'+k+' 这个手工渲染的扫描点一次都没跑到');
+console.log('文字对比度：不合格 '+bad.length+' 项 · 完成态/置灰豁免 '+soft.length+' 项 · 渐变底色跳过 '+skip+' 处 · 手工提示条覆盖 '+(expect.length-missing.length-new Set(holes).size)+'/'+expect.length);
 if(process.env.QC_DEBUG) console.log('跳过的具体是：\n  '+[...new Set(skipSel)].join('\n  '));
-process.exit(bad.length?1:0);
+process.exit((bad.length||missing.length||holes.length)?1:0);

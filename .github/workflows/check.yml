@@ -1,9 +1,9 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外六道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外七道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
-# _star-cap 每日给星上限、_clock-check 时钟与计时、_contrast-check 文字对比度）。
+# _star-cap 每日给星上限、_clock-check 时钟与计时、_multitab-check 多窗口同开、_contrast-check 文字对比度）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -123,6 +123,14 @@ jobs:
         # 另外「一次 tick 加一秒」在主线程卡住时会少算：真实 20 秒里一次卡死 5 秒只记 16 秒（20%）。
         # 这道门验 rollDay/clockSkew 两条参考都站得住、正常跨天不误伤，判据在脚本文件头。
         run: node tools/_clock-check.mjs
+
+      - name: 多窗口同开体检（旧窗口落盘不能吞掉另一边的进度）
+        # 审查第九批实测：同一个浏览器开两个窗口，A 先开、B 后开玩到 星星 40 · 已用 200 秒 ·
+        # 连击 9 天 · 读过 3 个故事并落盘；A 切回前台玩 10 秒自动落盘，盘上就退回 星星 10 · 已用
+        # 70 秒 · 已学 0 个 —— B 那一段整份没了，关掉旧窗口（pagehide 落盘）同理。旧窗口心里的
+        # 今日已用还是 60 秒，家长设的 300 秒限额一直弹不出休息屏。
+        # 这道门用两个真实页面验接管、限额、导码优先与单窗口零误伤，判据在脚本文件头。
+        run: node tools/_multitab-check.mjs
 
       - name: 文字对比度体检（WCAG AA 4.5:1）
         # 这一轮审查量出一批文字够不到 AA（按 屏+选择器 去重后 12 类）：全站说明色

@@ -153,6 +153,7 @@ setInterval(()=>{
   const now = perfMs();
   let dms = now - lastReal;
   lastReal = now;
+  adoptIfRemote();   // 另一个窗口写过存档 → 先跟上那一份，再拿自己这份继续算时长（第九批）
   if(document.hidden){ realAcc = 0; return; }
   if(!(dms > 0)) dms = 0;
   if(dms > 5000) dms = 5000;
@@ -201,7 +202,16 @@ function pauseForBackground(){
   hush(); saveNow();
 }
 window.__qPause = pauseForBackground;   // 安卓壳 onPause 时直接调这个（老壳没有就退回 hush+saveNow）
-document.addEventListener('visibilitychange', ()=>{ if(document.hidden) pauseForBackground(); });
+// 另一个窗口写过存档、本窗口跟随那一份（审查第九批）。屏幕上的数当场要跟上：星星牌、皮肤花纹、
+// 首页时长、家长中心那页都是渲染时从 S 现读的，不重渲就会一直显示接管前的旧数字
+window.__qAdopt = function(){
+  try{
+    updateStars(true); applyTheme(); applyPattern(); renderSoundBtn();
+    if(current==='parent') renderParent(); else if(current==='home') renderHome();
+  }catch(e){}
+};
+// 后台标签的定时器会被浏览器压到一分钟一次，靠 tick 接管太慢；切回这一屏时当场对一次账
+document.addEventListener('visibilitychange', ()=>{ if(document.hidden) pauseForBackground(); else adoptIfRemote(); });
 
 /* ================= 启动 ================= */
 applyTheme();

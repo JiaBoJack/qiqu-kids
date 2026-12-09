@@ -5,7 +5,8 @@
 //    实测改前「真实 20 秒里一次卡死 5 秒」只记进 16 秒，少算 4.0s = 20%，家长设的 15 分钟其实是 18 分钟）；
 // ② 会话内 / 冷启动把日期往前跳、往后退，都不许白拿一整份当日额度（已用时长、今日已攒星、
 //    延长分钟、归档、打卡五样都得站住），并且家长中心要写明；
-// ③ 正常跨天（真过了一天）照旧归档 + 打卡，不误伤；clockJump 不进存档码。
+// ③ 正常跨天（真过了一天）照旧归档 + 打卡，不误伤；clockJump 不进存档码；
+// ④ 家长门冷却、重复句去重、答错鼓励语静音这三处短限速不吃系统时钟（审查第九批）。
 // 探针在文档创建前用 Proxy 换掉全局 Date（new Date() / Date.now() 带偏移，其余语义不变），
 // performance.now() 仍是真实流逝的时间 —— 这正是「去设置里改日期再回来」的效果。
 // 全过退出 0，有不过退出 1；它参与 check.yml 的强制门。
@@ -201,8 +202,67 @@ const DRIVE = `(async function(){
     S.clockJump === 0 && S.today.seconds === 0 && S.history.length === 1 && S.history[0].sec === 40,
     'clockJump=' + S.clockJump + ' · seconds=' + S.today.seconds + ' · 归档 ' + JSON.stringify(S.history));
 
+  // ===== 三处「拿墙钟当秒表」的短限速（审查第九批）=====
+  // 家长门答错冷却、重复句去重、答错鼓励语静音，改前都用 Date.now() 算毫秒差：
+  // 时间前调 → 冷却与静音当场失效（防爆破没了、两句叠着念）；时间倒拨 → 差值变成大负数，
+  // 键盘一直判成「还在锁」（实测倒拨一小时后真实过 2.5 秒仍然按不动），该念的句子被判成「刚念过」。
+  // 一律改走 perfMs()：页面活着的时候它只跟真实时间走，正是这类限速该用的参考。
+  S.limitMin = 0; if(restActive) hideRest(); saveNow();
+  function padAccepts(){ gateIn = '99'; var b = document.querySelector('#gatePad [data-k="C"]');
+    b.click(); var ok = gateIn === ''; gateIn = ''; return ok; }
+  async function wrongOnce(jumpMs, waitMs){
+    clearTimeout(gateTimer); __off(0); openGate(function(){});
+    var bs = document.querySelectorAll('#gatePad [data-k]');
+    function tap(ch){ for(var i=0;i<bs.length;i++){ if(bs[i].dataset.k === ch){ bs[i].click(); return; } } }
+    gateIn = '';
+    var w = gateAns === '11' ? '22' : '11';
+    tap(w[0]); tap(w[1]);
+    var r = {lockVal: gateLockUntil, lockedNow: padAccepts()};
+    if(jumpMs) __off(jumpMs);
+    if(waitMs) await sl(waitMs);
+    r.after = padAccepts();
+    r.hint = $('#gateHint').textContent;
+    closeGate();
+    return r;
+  }
+  var g1 = await wrongOnce(0, 2500);
+  ck('C26 答错后真实过 2.5 秒键盘恢复（锁定不是永久）', g1.lockedNow === false && g1.after === true,
+    '锁定期内能按=' + g1.lockedNow + ' · 2.5 秒后能按=' + g1.after);
+  var g2 = await wrongOnce(30000, 0);
+  ck('C27 时间前调 30 秒不能提前解锁（2 秒防爆破站得住）', g2.lockedNow === false && g2.after === false,
+    '前调 30 秒后立刻能按=' + g2.after + ' · 提示「' + g2.hint + '」');
+  var g3 = await wrongOnce(-3600000, 2500);
+  ck('C28 时间倒拨 1 小时不能把键盘锁死', g3.after === true,
+    '倒拨后真实 2.5 秒能按=' + g3.after + ' · 提示「' + g3.hint + '」');
+  ck('C29 锁定值来自单调时钟而不是 epoch 毫秒', g1.lockVal < 1e12, 'gateLockUntil=' + Math.round(g1.lockVal));
+
+  __off(0);
+  lastSay = ''; lastSayAt = 0;
+  var d1 = dupSay('对啦');
+  __off(3600000);
+  var d2 = dupSay('对啦');
+  ck('C30 墙钟前调 1 小时，同一句仍然只念一遍', d1 === false && d2 === true,
+    '第一句出声=' + (d1 === false) + ' · 前调后第二句被去重=' + d2);
+  __off(-3600000); await sl(1200);
+  var d3 = dupSay('对啦');
+  ck('C31 墙钟倒拨后真实过 1.2 秒，重复句还能出声', d3 === false, '这一句被吞=' + d3);
+  __off(0);
+  var bkw = {};
+  var w1 = noteWrong(bkw, 'colors');
+  __off(-7200000); await sl(1200);
+  var w2 = noteWrong(bkw, 'colors');
+  ck('C32 墙钟倒拨后真实过 1.2 秒，答错的鼓励语还能出声', w1 === true && w2 === true,
+    '第一下出声=' + w1 + ' · 倒拨后 1.2 秒那下出声=' + w2);
+  var bkw2 = {};
+  __off(0);
+  noteWrong(bkw2, 'colors');
+  __off(7200000);
+  var w4 = noteWrong(bkw2, 'colors');
+  ck('C33 墙钟前调 2 小时，紧接着的第二下答错不会两句叠着念', w4 === false, '第二下又出声=' + w4);
+  __off(0); clockAnchor();
+
   out.errors = window.__err;
-  ck('C26 页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
+  ck('C34 页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
   var keys = Object.keys(out.checks);
   out.total = keys.length;
   out.ok = keys.every(function(k){ return out.checks[k]; });

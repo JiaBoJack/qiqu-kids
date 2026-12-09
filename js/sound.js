@@ -271,7 +271,9 @@ const SONG_HAS = {};
 let lastSay = '', lastSayAt = 0;
 function dupSay(text){
   const t = String(text||'').replace(/\s+/g,'');
-  const now = Date.now();
+  // 真实毫秒：墙钟一倒拨，now-lastSayAt 变成大负数，同一句会被判成「刚刚念过」而吞掉
+  // （第九批实测：倒拨一小时后的第一句「对啦」直接不出声，且这个标记要等墙钟追回来才更新）
+  const now = perfMs();
   const dup = !!t && t===lastSay && now-lastSayAt<900;
   lastSay = t; lastSayAt = now;
   return dup;

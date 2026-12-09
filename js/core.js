@@ -342,9 +342,46 @@ try{
   try{ localStorage.setItem('qiqu-v1-broken', rawSave); }catch(x){}
   S = defaults();
 }
+/* ============ 两个窗口同时开（审查第九批） ============
+   同一浏览器开两个窗口（PWA + 浏览器标签、或旧标签忘了关）时，两边各拿一份内存副本，谁最后写
+   谁就把对方整份吞掉。改前实测：A 窗口 10 颗星 / 60 秒，B 窗口接着玩到 40 颗星 / 300 秒 /
+   连击 9 天 / 读过 3 个故事并落盘；把 A 关掉 —— A 退出时的 pagehide 落盘把盘上退回
+   10 颗星 / 60 秒 / 连击 3 天 / 已学 0 个，B 那一段进度全没了。旧窗口一直在玩时还会绕开家长限额
+   （它心里的「今日已用」只有 60 秒，永远不弹休息屏）。
+   做法：本窗口只承认「自己最后一次写进去的那份原文」。写盘前先看一眼盘上是不是还是那一份 ——
+   不是就说明别的窗口写过，先跟随那一份（整份接管，不做字段合并：星星会花掉、限额会改小，
+   max/union 这类合并会把家长刚调的设置吞回去），再继续自己的累计与落盘。
+   只在整份替换存档的那几条路（导存档码、一键换回、清空）里才跳过接管：那是家长明说要换成这份。 */
+let lastWritten = rawSave, multiTab = 0, remoteWrite = false;
+function syncDiskBaseline(){ try{ lastWritten = localStorage.getItem('qiqu-v1') || ''; }catch(e){} }
+function adoptDiskSave(raw){
+  let d = null;
+  try{ d = JSON.parse(raw); }catch(e){ return false; }
+  if(!d || typeof d!=='object' || Array.isArray(d)) return false;
+  S = Object.assign(defaults(), d);
+  try{ normalize(); }catch(e){}
+  lastWritten = raw;
+  multiTab++;
+  if(typeof window.__qAdopt === 'function'){ try{ window.__qAdopt(); }catch(e){} }
+  return true;
+}
+// 别的窗口刚写过（storage 事件只通知对方，不通知写的那个）
+function adoptIfRemote(){
+  if(!remoteWrite) return false;
+  remoteWrite = false;
+  let cur = '';
+  try{ cur = localStorage.getItem('qiqu-v1') || ''; }catch(e){ return false; }
+  return cur !== lastWritten && adoptDiskSave(cur);
+}
+try{
+  window.addEventListener('storage', e=>{ if(!e.key || e.key==='qiqu-v1') remoteWrite = true; });
+}catch(e){}
 function writeSave(){
   if(saveBlocked) return;
-  try{ localStorage.setItem('qiqu-v1', JSON.stringify(S)); }
+  let cur = '';
+  try{ cur = localStorage.getItem('qiqu-v1') || ''; }catch(e){ return; }
+  if(cur !== lastWritten) adoptDiskSave(cur);
+  try{ const out = JSON.stringify(S); localStorage.setItem('qiqu-v1', out); lastWritten = out; }
   catch(e){ saveFail++; }
 }
 function save(){
@@ -387,7 +424,9 @@ function recordSkill(id, ok){ S.skill[id] = Math.round((skillOf(id)*.7 + (ok?1:0
 // 后面的内容会突然降级。返回 true 才出声，免得第二下把上一句鼓励当场掐断。
 function noteWrong(bucket, id){
   if(!bucket.wrongSkill){ bucket.wrongSkill=true; recordSkill(id, false); save(); }
-  const now = Date.now(), quiet = now - (bucket.wrongAt||0) < 600;
+  // 用真实毫秒而不是系统时钟：墙钟被往回拧过之后 now-wrongAt 是个大负数，孩子答错该念的
+  // 鼓励语会凭空少一句（第九批实测：倒拨 2 小时后的第一下答错直接不出声）
+  const now = perfMs(), quiet = now - (bucket.wrongAt||0) < 600;
   bucket.wrongAt = now;
   return !quiet;
 }

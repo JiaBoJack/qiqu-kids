@@ -12,6 +12,7 @@ const js = `<script>
 (async function(){
   save = function(){}; saveNow = function(){}; S.sound = false; S.age = 'big';
   S.clockJump = 3;   // 家长中心那条「设备时间被改过」提示只在改过表时出现，不打开就量不到它挤不挤
+  multiTab = 2;      // 同上：第九批那条「还有一个窗口也在用这份存档」提示也要真渲染出来量一次
   var st = document.createElement('style');
   st.textContent = '.app{max-width:${W}px!important}';
   document.head.appendChild(st);
