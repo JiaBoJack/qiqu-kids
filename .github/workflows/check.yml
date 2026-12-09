@@ -1,9 +1,10 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外七道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外八道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
-# _star-cap 每日给星上限、_clock-check 时钟与计时、_multitab-check 多窗口同开、_contrast-check 文字对比度）。
+# _star-cap 每日给星上限、_clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
+# _contrast-check 文字对比度）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -131,6 +132,14 @@ jobs:
         # 今日已用还是 60 秒，家长设的 300 秒限额一直弹不出休息屏。
         # 这道门用两个真实页面验接管、限额、导码优先与单窗口零误伤，判据在脚本文件头。
         run: node tools/_multitab-check.mjs
+
+      - name: 跟读麦克风体检（拿不到授权不能让界面卡死，也不能误判孩子）
+        # 审查第十批实测三件改前的样子：① getUserMedia 永不返回时界面停在「该你啦，大声读这一句」
+        # 23 秒以上不动、整首诗卡在第二句；② AudioContext 建出来是 suspended 时 resume 一次都没被
+        # 叫过，每句白等满 9 秒再判「☆☆☆没听见，靠近一点再来」；③ 把孩子读得和范读一模一样
+        # （回放 audio/*.mp3 的帧 RMS）喂进打分，12 句只有 4 句三星，同一句「读完整」和「只读半句」
+        # 都判成 1 星；改后 11 句三星、只读半句 2 星。判据在脚本文件头。
+        run: node tools/_mic-check.mjs
 
       - name: 文字对比度体检（WCAG AA 4.5:1）
         # 这一轮审查量出一批文字够不到 AA（按 屏+选择器 去重后 12 类）：全站说明色

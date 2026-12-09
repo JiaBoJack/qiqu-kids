@@ -875,6 +875,8 @@ function dur(id,i){
    离线没有语音识别，所以这里不打「发音准不准」，只量「开口了没有、读的长度和原句差多少」——
    星级是节奏分，界面上也这么写，别让孩子和家长以为机器在听发音。 */
 let Rec = {stream:null, ctx:null, an:null};
+// 上一次录音的量到的几个标量（毫秒、幅度），只留在内存里给体检门看，不含任何声音数据
+let RecStat = null;
 function micOk(){ return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && (window.AudioContext || window.webkitAudioContext)); }
 function micClose(){
   try{ Rec.stream && Rec.stream.getTracks().forEach(t=>t.stop()); }catch(e){}
@@ -887,9 +889,18 @@ function repeatStop(){
   const bar = $('#repeatBar');
   if(bar){ bar.hidden = true; bar.textContent = ''; }
 }
-function scoreOf(voiced, want, peak){
-  if(voiced < 300 || peak < 0.02) return 0;
-  const r = voiced / Math.max(1200, want);
+// 星级只回答两件事：开口了没有、读到原句那么长了没有。所以时长取「第一下过线到最后一下过线的
+// 跨度」，不是「过线的帧数」——字与字之间本来就有正常停顿。改前按过线帧数算，把孩子读得和范读
+// 一模一样回放进这套算法，12 句只有 4 句拿到三星（6 句 2 星、2 句 1 星）；离线量 36 句范读，
+// 过线帧只占整句 0.440（能过旧算法 0.55 三星线的只有 9 句），换成首末过线的跨度是 0.617（32 句能过），
+// 还出现「读完整 = 1 星、只读半句 = 1 星」这种分不出好坏的分（2026-12-09 实测，见 §3.11）。
+// 光看跨度会被零星噪声尖峰骗过去（开着电视时偶尔冒过线的那两下，跨度能拉到一秒多），
+// 所以再加两条闸：过线总时长 ≥360ms、过线占跨度 ≥25%。36 句真人范读的跨度占比最低 0.346，
+// 门里那几路噪声最高只有 0.19，两条判得住
+function scoreOf(active, voiced, want, peak){
+  if(active < 360 || voiced < 360 || peak < 0.02) return 0;
+  if(voiced / active < 0.25) return 0;
+  const r = active / Math.max(1200, want);
   if(r >= 0.55 && r <= 2.2) return 3;
   if(r >= 0.3 && r <= 3.2) return 2;
   return 1;
@@ -898,6 +909,12 @@ function praiseOf(n){
   return ['没听见，靠近一点再来','再大声一点，读完整','不错，再稳一点','读得真好！'][n];
 }
 // 录一句：只算 RMS 包络，不保留波形；want 是原句时长（毫秒）
+// 三条退路缺一不可（审查第十批）：① 授权一直不回来要自己松手——壳子里权限弹窗被系统收回、
+// 渲染进程崩过重建之后 getUserMedia 可以永远 pending，改前实测界面停在「该你啦」23 秒不动；
+// ② AudioContext 建出来是 suspended 时不能照录——analyser 拿到的全是 0，会把每一句都白等满
+// 窗口再判孩子「没听见」，改前实测 resume 一次都没被叫过；③ 计时走真实毫秒——setInterval
+// 按绝对期限排，回调一旦超过 60ms（真机上的音频解码、GC、渲染），后面的拍子整段晚到，
+// 按拍数累加就会把孩子朗读的时间算少（门里每拍自烧 90ms 钉住：改前量到 0.65，改后 0.97）
 function micListen(want, done){
   const bar = $('#repeatBar');
   const paint = (stars, msg) => {
@@ -907,36 +924,66 @@ function micListen(want, done){
       ? '<span class="rp-dot"></span><span class="rp-msg">'+msg+'</span>'
       : '<span class="rp-stars">'+'★'.repeat(stars)+'☆'.repeat(3-stars)+'</span><span class="rp-msg">'+msg+'</span>';
   };
-  let iv = 0, stop = false;
-  const finish = (stars, msg) => {
+  let iv = 0, stop = false, guard = 0, watch = 0;
+  // 两个出口都要「掐表 + 松麦克风 + 让朗读接着往下走」，区别只在要不要给星。
+  // 定时器一律用裸 setTimeout/setInterval，不挂 later()：later 会被换屏的 clearTimers 掐掉，
+  // 而这两条兜底恰恰必须在换屏、掐链之后照样生效
+  const halt = (stars, msg, muteRepeat) => {
     if(stop) return;
-    stop = true; clearInterval(iv);
+    stop = true; clearInterval(iv); clearTimeout(guard); clearTimeout(watch);
     Poem.recAbort = null;
     micClose();
     paint(stars, msg);
-    later(()=>{ if(bar) bar.hidden = true; done(); }, stars ? 950 : 700);
+    later(()=>{
+      if(bar) bar.hidden = true;
+      if(muteRepeat){ Poem.repeat = false; paintRepeatBtn(); }
+      done();
+    }, stars ? 950 : 700);
   };
-  Poem.recAbort = ()=>{ stop = true; clearInterval(iv); micClose(); };
+  const finish = (stars, msg) => halt(stars, msg, false);
+  // 听不成时把「跟我读」当场关掉：留着的话每一句都要再白等一轮，孩子只当这按钮坏了
+  const giveUp = msg => halt(null, msg, true);
+  Poem.recAbort = ()=>{ stop = true; clearInterval(iv); clearTimeout(guard); clearTimeout(watch); micClose(); };
   paint(null, '该你啦，大声读这一句');
+  // 10 秒：够系统弹权限框、也够家长读完再点「允许」（第一次开麦一定会有这一框）；再长就是在孩子脸上干等
+  guard = setTimeout(()=>giveUp('麦克风没打开，先用听的'), 10000);
   navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true, noiseSuppression:true}}).then(stream=>{
+    clearTimeout(guard);
     if(stop){ stream.getTracks().forEach(t=>t.stop()); return; }
     const AC = window.AudioContext || window.webkitAudioContext;
     const ctx = new AC();
+    // 录音是在上一句念完后的定时器里起的，那一刻早没有用户手势了，iOS/WebView 会把新建的
+    // AudioContext 直接留在 suspended。和 sound.js 的 ensure() 一样补一次 resume
+    if(ctx.state === 'suspended' && ctx.resume){ try{ ctx.resume(); }catch(e){} }
     const src = ctx.createMediaStreamSource(stream);
     const an = ctx.createAnalyser();
     an.fftSize = 1024;
     src.connect(an);
     Rec = {stream, ctx, an};
+    // resume 是异步的，慢机器上要几百毫秒才落地，所以盯着它等到 1.5 秒：起来了就照常录音，
+    // 一直起不来就是真坏了（老 WebView 上叫了 resume 也不会转），这时候别拿一堆 0 去给孩子打「没听见」
+    if(ctx.state === 'suspended'){
+      const waitRun = n=>{
+        if(stop) return;
+        if(ctx.state !== 'suspended') return;             // 起来了，照常录
+        if(n <= 0){ giveUp('这台设备听不到声音，先用听的'); return; }
+        watch = setTimeout(()=>waitRun(n - 100), 100);
+      };
+      waitRun(1500);
+    }
     const buf = new Float32Array(an.fftSize);
     const cap = Math.max(2200, Math.min(9000, want * 2.2 + 1200));
     let spent = 0, voiced = 0, silent = 0, peak = 0, floor = 0.02, floorSum = 0, floorN = 0;
+    let firstAt = -1, lastAt = 0, prev = perfMs();
     iv = setInterval(()=>{
       if(stop) return;
+      const now = perfMs(), dt = Math.min(400, now - prev);   // 单拍最多算 400ms：页面被冻过一下时别把离开的那几十秒当成朗读
+      prev = now;
       an.getFloatTimeDomainData(buf);
       let sum = 0;
       for(let k=0;k<buf.length;k++) sum += buf[k]*buf[k];
       const rms = Math.sqrt(sum / buf.length);
-      spent += 60;
+      spent += dt;
       // 开头 300ms 当本底噪声：风扇、电视、屋里说话都算背景，不让孩子白读。
       // 取平均而不是取最小：取最小会被某一个安静采样点拉到极低，屋里开着电视时
       // 噪声一直被当成「开口」，不出声也能拿三星（2026-12-08 修）
@@ -944,17 +991,21 @@ function micListen(want, done){
       // 底限最高只按 0.05 算：真遇到电视声很大的屋子，再往上抬就变成「怎么读都不给星」，
       // 孩子会以为麦克风坏了；0.05×2.6≈0.13，常见的电视/风扇底噪仍压在下面
       const line = Math.max(0.012, Math.min(floor, 0.05) * 2.6);
-      if(rms > line){ voiced += 60; silent = 0; peak = Math.max(peak, rms); }
-      else if(voiced > 0) silent += 60;
-      const n = scoreOf(voiced, want, peak);
+      if(rms > line){
+        voiced += dt; silent = 0; peak = Math.max(peak, rms);
+        if(firstAt < 0) firstAt = spent - dt;
+        lastAt = spent;
+      }
+      else if(voiced > 0) silent += dt;
+      const active = firstAt < 0 ? 0 : lastAt - firstAt;
+      RecStat = {spent: Math.round(spent), voiced: Math.round(voiced), active: Math.round(active), peak: Math.round(peak*1000)/1000, line: Math.round(line*1000)/1000, floor: Math.round(floor*1000)/1000};
+      const n = scoreOf(active, voiced, want, peak);
       if(spent > 700 && voiced >= 350 && silent >= 800) finish(n, praiseOf(n));
       else if(spent >= cap) finish(n, praiseOf(n));
     }, 60);
   }).catch(()=>{
-    stop = true; micClose();
-    Poem.recAbort = null;
-    paint(null, '麦克风没打开');
-    later(()=>{ if(bar) bar.hidden = true; Poem.repeat = false; paintRepeatBtn(); done(); }, 900);
+    clearTimeout(guard);
+    giveUp('麦克风没打开');
   });
 }
 function renderPoem(){
