@@ -1238,6 +1238,45 @@ button.hchip{font-family:inherit;cursor:pointer}
   #wrap-sort .sort-opt svg{width:min(44px,11vh);height:min(44px,11vh)}
   #wrap-sort .sort-opt .opt-label{font-size:12px}
 }
+/* 520–600 高的竖屏/方形桌面窗口（如 520x600、600x600、平板竖屏分屏）：
+   宽 ≥520 时 .app 原本按 44px 留白只剩 h-44，分类/影子会滚 9–49px；
+   这里也只收上下留白和这两屏，520 以下属极端窗口，见 docs/当前状态.md */
+@media (min-width:520px) and (orientation:portrait) and (min-height:520px) and (max-height:600px){
+  body{padding:8px}
+  .app{height:calc(100dvh - 16px)}
+  .shadow-target{width:min(104px,28vw);height:min(104px,28vw)}
+  .shadow-opt{min-height:74px;padding:4px 6px}
+  .shadow-opt svg{width:min(52px,13vh);height:min(52px,13vh)}
+  #wrap-sort .game-body{gap:8px}
+  #wrap-sort .opt-grid{gap:7px}
+  #wrap-sort .sort-opt{min-height:74px;padding:4px 3px;gap:2px}
+  #wrap-sort .sort-opt svg{width:min(44px,11vh);height:min(44px,11vh)}
+  #wrap-sort .sort-opt .opt-label{font-size:12px}
+}
+/* 500–559 高的竖屏（含 431–519 宽的窄窗口）：高度只有 500–559，分类/影子在矮屏版式下仍差 8–28px；
+   这里只收这两屏的图标和内边距，所有宽度通用；560 高以上已全部合格 */
+@media (orientation:portrait) and (min-height:500px) and (max-height:559px){
+  .shadow-target{width:min(104px,28vw);height:min(104px,28vw)}
+  .shadow-opt{min-height:74px;padding:4px 6px}
+  .shadow-opt svg{width:min(52px,13vh);height:min(52px,13vh)}
+  #wrap-sort .game-body{gap:8px}
+  #wrap-sort .opt-grid{gap:7px}
+  #wrap-sort .sort-opt{min-height:74px;padding:2px 3px;gap:1px}
+  #wrap-sort .sort-opt svg{width:min(40px,10vh);height:min(40px,10vh)}
+  #wrap-sort .sort-opt .opt-label{font-size:11.5px}
+}
+/* 500–539 高的方形窗口最挤：算一算/喂一喂还差 5–12px；再收这几屏（所有宽度），
+   540 高以上上一档已全部合格 */
+@media (orientation:portrait) and (min-height:500px) and (max-height:539px){
+  #wrap-sort .sort-opt svg{width:min(40px,10vh);height:min(40px,10vh)}
+  .math-row{margin-bottom:6px}
+  .math-opt{min-height:76px;padding:5px 4px;gap:2px}
+  .math-opt b{font-size:clamp(24px,7vw,34px)}
+  .math-opt .dot-g{grid-template-columns:repeat(3,5px);grid-template-rows:repeat(3,5px);gap:2px}
+  .math-opt .dot-g i{width:5px;height:5px}
+  .feed-board{gap:6px}
+  .feed-animal{width:min(120px,38vw);height:min(120px,38vw)}
+}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}
 }
