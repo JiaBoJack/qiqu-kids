@@ -92,6 +92,22 @@ const scen = {
   },300);
   </script>`,
 
+  // 故事/诗词的插图也能戳：孩子戳画要有回弹，不能像块死图
+  'scene-tap': () => `<script>
+  setTimeout(function(){
+    var out=[];
+    var pid=ageList(POEMS,'poem')[0].id; go('poem'); openPoem(pid);
+    var ps=document.querySelector('#wrap-poem .read-scene');
+    ps.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    out.push('诗词点图回弹='+ps.classList.contains('tapped'));
+    var sid=ageList(STORIES,'story')[0].id; go('story'); openStory(sid);
+    var ss=document.querySelector('#wrap-story .read-scene');
+    ss.dispatchEvent(new MouseEvent('click',{bubbles:true}));
+    out.push('故事点图回弹='+ss.classList.contains('tapped'));
+    stopPoem(); done(out);
+  },300);
+  </script>`,
+
   // 静音时整首诗是不是按真实朗读时长走（现在进去就自动念，不用按）
   'mute-poem': () => `<script>
   setTimeout(function(){

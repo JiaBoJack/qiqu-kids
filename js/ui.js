@@ -19,6 +19,13 @@ function restoreListScroll(kind){
 }
 function later(fn,ms){ const t=setTimeout(fn,ms); timers.push(t); return t; }
 function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+// 孩子最先戳的总是那张画：点故事/诗词/儿歌的插图要有当场回弹，不然画面像死的
+function scenePop(el){
+  if(!el) return;
+  AudioFX.pop();
+  el.classList.remove('tapped'); void el.offsetWidth; el.classList.add('tapped');
+  later(()=>el.classList.remove('tapped'), 460);
+}
 let toastTimer = 0;
 function toast(msg){
   const t = $('#toast'); t.textContent = msg; t.classList.add('show');

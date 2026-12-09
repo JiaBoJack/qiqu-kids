@@ -816,12 +816,7 @@ function renderRhyme(){
     // 孩子最先戳的总是那张画。以前戳了毫无反应，看着就像「坏了」；
     // 给个当场回弹 + 一点火花，画面是活的
     const sc = e.target.closest('.rhyme-scene');
-    if(sc){
-      AudioFX.pop();
-      sc.classList.remove('tapped'); void sc.offsetWidth; sc.classList.add('tapped');
-      later(()=>sc.classList.remove('tapped'), 460);
-      return;
-    }
+    if(sc){ scenePop(sc); return; }
     // 点哪句就从哪句唱：孩子想反复听最后一句时不用从头等一遍
     const ln = e.target.closest('.rhyme-line');
     if(ln){

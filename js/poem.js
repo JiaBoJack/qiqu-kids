@@ -978,6 +978,9 @@ function renderPoem(){
     '</div>'+
     (tk?'<div class="poem-talk" id="poemTalk" hidden><h4>写作背景</h4><p>'+esc(tk[0])+'</p><h4>诗句意思</h4><p>'+esc(tk[1])+'</p></div>':'');
   wrap.onclick = e=>{
+    // 插图先给反应：孩子戳画不是为了操作，就是想看看「它会不会动」
+    const sc = e.target.closest('.read-scene');
+    if(sc){ scenePop(sc); return; }
     const line = e.target.closest('[data-pline]');
     // 点句顺手把断点记下来：不然孩子手点第六句重听，休息屏一夹，解锁又从头第几句开始念，
     // 刚听过的那段被倒回去（stopPoem 只断链，不动 Poem.at）

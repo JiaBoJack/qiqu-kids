@@ -630,6 +630,7 @@ button.hchip{font-family:inherit;cursor:pointer}
 /* ---------- 朗读阅读器 ---------- */
 .read-scene{border-radius:24px;border:4px solid var(--ink);overflow:hidden;flex:none;background:#CDEFFF;box-shadow:var(--shadow)}
 .read-scene svg{width:100%;height:auto}
+.read-scene.tapped{animation:sceneTap .44s ease}
 .read-btns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
 /* 故事屋翻页：主按钮单独一行、大到拇指一按就中，还会轻轻上下招；另外两个退成副行 */
 .pri-btns{flex-direction:column;align-items:center;gap:9px}

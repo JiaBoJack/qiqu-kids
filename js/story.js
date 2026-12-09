@@ -1071,6 +1071,9 @@ function renderStory(){
       '</div>'+
     '</div>';
   wrap.onclick = e=>{
+    // 插图先给反应：孩子戳画不是为了操作，就是想看看「它会不会动」
+    const sc = e.target.closest('.read-scene');
+    if(sc){ scenePop(sc); return; }
     const a = e.target.closest('[data-action]');
     if(a){
       AudioFX.click();
