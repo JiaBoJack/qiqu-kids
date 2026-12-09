@@ -234,6 +234,9 @@ function showRest(){
   restFrom = current;
   restCeleb = $('#celebrate').classList.contains('show');
   $('#celebrate').classList.remove('show');   // 庆祝屏压在休息屏上面，先收起来，解锁再放回去
+  // 赏析卡是 z50 的覆盖层，休息屏 z55 能压住它，但解锁后它会留在原地把诗词屏盖死，
+  // 后台的「接着念」还会在卡片后面出声；到点休息时一并收掉
+  $('#poemTalk').classList.remove('show');
   clearTimers();
   Poem.seq++; Poem.playing=false; Story.seq++; Story.playing=false;
   Hanzi.playing = false;   // 「变一变」那条 7.6s 的定时器也掐了，不清掉这个标记按钮就再也按不动

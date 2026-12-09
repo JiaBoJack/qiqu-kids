@@ -401,10 +401,14 @@ button.hchip{font-family:inherit;cursor:pointer}
 .music-banner{display:flex;align-items:center;gap:10px;background:var(--paper);border:3px solid var(--ink);
   border-radius:20px;padding:9px 12px;flex:none}
 .music-banner .txt{flex:1;font-size:14.5px;font-weight:900;line-height:1.4}
-/* 320 这类窄竖屏，文案栏只剩两个字宽，横排被挤成 4 行像断了气；
-   改竖排后同样 8 个字折成两列，占的宽高不变，读起来是一列竖着的字 */
+/* 320 这类窄竖屏，文案栏只剩两个字宽，横排被挤成 4 行像断了气。
+   试过竖排：默认 8 个字正好两列，但动态文案最长 22 个字（曲名一换还会更长），
+   会折成 6 列约 108px，横着顶进按钮里。改成文案独占一行、按钮平分下一行：
+   长句只折两行，按钮各有整行宽度，曲名多长都不会挤坏 */
 @media (orientation:portrait) and (max-width:359px){
-  .music-banner .txt{writing-mode:vertical-lr;text-orientation:upright;max-height:64px;line-height:1.25;letter-spacing:1px}
+  .music-banner{flex-wrap:wrap;row-gap:6px;padding:8px 10px}
+  .music-banner .txt{flex:1 0 100%;font-size:13px;line-height:1.3;text-align:center}
+  .music-banner .song-btn{flex:1;padding:7px 6px;font-size:13px}
 }
 .song-btn{border-radius:16px;background:var(--grape);color:#fff;border:3px solid var(--ink);
   border-bottom-width:6px;border-bottom-color:var(--grape-d);padding:8px 13px;font-size:14px;font-weight:900;
@@ -1012,7 +1016,9 @@ button.hchip{font-family:inherit;cursor:pointer}
   /* 汉字岛：右栏三块也按「说明—词—按钮」摊开，别全挤在上半屏 */
   #wrap-hanzi:not(.is-list):not(.is-quiz){grid-template-rows:auto minmax(0,1fr) auto;align-content:stretch}
   #wrap-hanzi .hz-word-row{align-self:center;justify-self:center}
-  #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{align-content:center}
+  /* 短诗短歌在余高里居中；内容比框高时必须退回顶部对齐，
+     否则前面那半行会被裁在滚动起点上方，怎么滚都看不到（800x280 实测首行被吃掉 29px） */
+  #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{align-content:safe center}
   #wrap-hanzi .hz-stages{grid-column:1;grid-row:1 / -1;align-self:center}
   #wrap-hanzi.is-list{display:block}
   #wrap-story.is-quiz,#wrap-poem.is-quiz,#wrap-rhyme.is-quiz,#wrap-hanzi.is-quiz{display:flex;flex-direction:column}
