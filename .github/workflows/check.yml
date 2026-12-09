@@ -80,7 +80,7 @@ jobs:
       - name: 跑深链路探针（只留日志，不新增判定）
         if: always()
         run: |
-          for s in _edge _walk _math-check; do
+          for s in _edge _walk _math-check _fit-check; do
             [ -f "tools/$s.mjs" ] || continue
             echo "===== tools/$s.mjs ====="
             timeout 900 node "tools/$s.mjs" 2>&1 | tail -40 || echo "（$s 跑到一半被截断，看上传的完整日志）"
