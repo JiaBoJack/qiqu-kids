@@ -1203,7 +1203,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   .shadow-target{width:min(128px,34vw);height:min(128px,34vw)}
   .shadow-opt{min-height:118px}
 }
-/* 601–749 高的桌面窗口再矮一档：影子 6 个选项 3 行、分类 7 个选项占 4 行，
+/* 601–749 高的桌面窗口再矮一档：影子 6 个选项 3 行、分类最多 6 个选项 3 行，
    只收 28px 留白还差 4–22px；这里把影子和分类各收一号，仍保持 ≥40px 可点。
    再矮（<601）交给上面 600 高以内的手机横屏版式 */
 @media (min-width:520px) and (min-height:601px) and (max-height:749px){
@@ -1216,7 +1216,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   .sort-opt svg{width:min(52px,13vh);height:min(52px,13vh)}
   .sort-basket{width:min(108px,26vh)}
 }
-/* 601–689 高的窗口再矮一截：分类 7 个选项在 2 列下要排 4 行、影子 3 行、规律 5 个选项 3 行，
+/* 601–689 高的窗口再矮一截：分类最多 6 个选项在 2 列下排 3 行、影子 3 行、规律 5 个选项 3 行，
    上面那一档仍会差 7–47px；只对这几屏再收一点，题面字号和可点面积不动 */
 @media (min-width:520px) and (min-height:601px) and (max-height:689px){
   .shadow-opt{min-height:88px}
