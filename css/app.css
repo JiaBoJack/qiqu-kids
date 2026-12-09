@@ -210,6 +210,16 @@ button.hchip{font-family:inherit;cursor:pointer}
 .replay-btn svg{width:28px;height:28px}
 .game-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:16px;min-height:0;padding:4px 0 8px}
 .opt-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+/* 3 个或 5 个选项时最后一张会孤零零贴在左边，居中摆正，别让孩子以为少了一个 */
+#wrap-animals .opt-grid>.opt:last-child:nth-child(odd),
+#wrap-colors .opt-grid>.opt:last-child:nth-child(odd),
+#wrap-shapes .opt-grid>.opt:last-child:nth-child(odd),
+#wrap-pattern .opt-grid>.opt:last-child:nth-child(odd),
+#wrap-math .opt-grid>.opt:last-child:nth-child(odd),
+#wrap-shadow .opt-grid>.opt:last-child:nth-child(odd),
+#wrap-mix .opt-grid>.opt:last-child:nth-child(odd){
+  grid-column:1 / -1;justify-self:center;width:calc(50% - 7px)
+}
 .pattern-row{display:flex;gap:6px;justify-content:center;align-items:center;flex-wrap:wrap;
   background:var(--paper);border:3.5px solid var(--ink);border-radius:22px;padding:12px 10px;box-shadow:var(--shadow)}
 .pat-slot{width:clamp(36px,10.5vw,54px);aspect-ratio:1;flex:none;border-radius:14px;border:3px solid rgba(74,59,50,.22);
@@ -313,6 +323,12 @@ button.hchip{font-family:inherit;cursor:pointer}
 
 /* ---------- 听指令 ---------- */
 .listen-opt{min-height:120px}
+/* 8 个动物排成 2 列 4 行时，在 360-390 的竖屏上最后一行会被顶出屏幕，题面也被盖住；
+   改成一屏能看全的 4 列 2 行，孩子不用滚动就能把「先点谁、再点谁」全看在眼里 */
+#wrap-listen .opt-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+#wrap-listen .listen-opt{min-height:96px;padding:7px 4px 6px}
+#wrap-listen .listen-opt svg{width:min(54px,15vw);height:min(54px,15vw)}
+#wrap-listen .listen-opt .opt-label{font-size:13px}
 .listen-opt.done{border-color:var(--success);opacity:.5}
 .listen-opt.done::after{content:'✓';position:absolute;top:8px;right:8px;width:26px;height:26px;
   background:var(--success);color:#fff;border:3px solid var(--ink);border-radius:50%;
@@ -1096,6 +1112,76 @@ button.hchip{font-family:inherit;cursor:pointer}
   .rest-alt svg{width:14px;height:14px}
   .rest-moon{width:58px;top:4%}
   #toast{bottom:calc(10px + env(safe-area-inset-bottom))}
+}
+/* 矮竖屏（iPhone SE/8、360x640 一类的安卓机）：题面 + 选项 + 数字盘按原尺寸会顶出屏幕，
+   孩子要滚动才看得到最后一排，而 .game-body 居中溢出的部分还会盖住题面。
+   这里只收竖屏矮机，390x844 以上不动，横屏仍走上面那套横向版式 */
+@media (orientation:portrait) and (max-height:720px){
+  .topbar{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:4px}
+  .icon-btn{width:44px;height:44px;border-radius:15px}
+  .icon-btn svg{width:23px;height:23px}
+  .star-pill{padding:3px 9px}
+  .screen{padding:2px 14px calc(10px + env(safe-area-inset-bottom))}
+  .prompt-row{gap:8px}
+  .prompt-mascot{width:42px}
+  .prompt-bubble{padding:7px 11px;font-size:15px;border-radius:16px;border-bottom-width:5px}
+  .replay-btn{width:44px;height:44px;border-radius:15px;border-bottom-width:6px}
+  .replay-btn svg{width:22px;height:22px}
+  .game-body{gap:9px;padding:2px 0 4px}
+  .opt-grid{gap:9px}
+  .opt{min-height:86px;padding:7px 6px;border-radius:18px;border-bottom-width:6px;gap:4px}
+  .opt svg{width:min(58px,16vw);height:min(58px,16vw)}
+  .opt .opt-label{font-size:13px}
+  .balloon-opt svg{width:min(52px,14vw);height:min(64px,17vw)}
+  .pattern-row{padding:7px 6px;gap:4px;border-radius:18px}
+  .pat-slot{width:clamp(30px,9vw,42px);border-radius:11px}
+  .pat-slot.q{font-size:22px}
+  .shape-board{height:150px;min-height:150px}
+  .shape-hole{width:108px;height:108px}
+  .piece{width:64px;height:64px}
+  .mix-opt{min-height:92px}
+  .mix-opt svg{width:min(60px,17vw);height:min(60px,17vw)}
+  .shadow-target{width:min(118px,30vw);height:min(118px,30vw)}
+  .cmp-card{min-height:120px}
+  .order-row{min-height:120px;gap:7px}
+  .sort-basket{width:min(100px,26vw)}
+  .sort-opt{min-height:82px}
+  .sort-opt svg{width:min(50px,13vw);height:min(50px,13vw)}
+  .sort-opt .opt-label{font-size:12.5px}
+  #wrap-listen .listen-opt{min-height:80px;padding:6px 3px}
+  #wrap-listen .listen-opt svg{width:min(44px,12.5vw);height:min(44px,12.5vw)}
+  #wrap-listen .listen-opt .opt-label{font-size:11.5px}
+  .pond{height:150px;min-height:150px;border-radius:22px}
+  .num-btn{min-height:64px;border-radius:15px;border-bottom-width:7px}
+  .num-btn b{font-size:23px}
+  .num-btn .dot-g{width:min(20px,44%)}
+  .feed-board{gap:8px}
+  .feed-animal{width:min(140px,38vw);height:min(140px,38vw)}
+  .puzzle-grid.n2,.puzzle-grid.n3{width:min(240px,64vw)}
+  .keys{gap:5px;min-height:150px}
+  .key{border-radius:16px;border-bottom-width:9px;padding:8px 1px 9px;gap:5px}
+}
+/* 极矮的横屏（568x320 一类）：选项再收一号，最后一行不会压在屏幕外 */
+@media (orientation:landscape) and (max-height:340px){
+  .topbar{padding-top:calc(4px + env(safe-area-inset-top));padding-bottom:2px}
+  .icon-btn{width:34px;height:34px;border-radius:12px}
+  .icon-btn svg{width:19px;height:19px}
+  .star-pill{padding:2px 8px;border-width:2px;box-shadow:0 2px 0 var(--ink)}
+  .progress{padding:0}
+  .progress .pip{width:14px;height:14px;border-width:2px}
+  .prompt-row{gap:6px}
+  .prompt-mascot{width:34px}
+  .prompt-bubble{font-size:13px;padding:5px 9px;border-width:2.5px;border-bottom-width:4px;border-radius:13px}
+  .replay-btn{width:36px;height:36px;border-radius:12px;border-bottom-width:5px}
+  .replay-btn svg{width:18px;height:18px}
+  .game-body{gap:5px;padding:0}
+  .opt{min-height:70px;padding:5px 4px 4px}
+  .opt svg{width:min(40px,11vh);height:min(40px,11vh)}
+  .opt .opt-label{font-size:12px}
+  .shadow-target{width:min(58px,17vh);height:min(58px,17vh)}
+  .listen-opt{min-height:70px}
+  #wrap-listen .listen-opt svg{width:min(36px,10vh);height:min(36px,10vh)}
+  .num-btn{min-height:44px;border-radius:12px}
 }
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01s !important;animation-iteration-count:1 !important;transition-duration:.01s !important}

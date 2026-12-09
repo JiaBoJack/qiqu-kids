@@ -81,6 +81,7 @@ try{
   const t0 = Date.now();
   speak = t => { chain.push(Math.round(Date.now()-t0)+'ms '+t); };
   openHanzi('gong');
+  chain = []; // 丢掉进门那句「弓，射箭的弓。」：点「变一变」本来就该盖掉它，不算两句抢拍
   document.querySelector('#wrap-hanzi [data-action="h-evolve"]').click();
   const done = await waitUntil(()=>!Hanzi.playing, 20000);
   speak = speak0;
