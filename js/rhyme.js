@@ -803,9 +803,9 @@ function renderRhyme(){
     '<div class="rhyme-lines">'+r.lines.map(ln=>'<div class="rhyme-line">'+
       [...ln.text].map(ch=>'<span class="rc">'+esc(ch)+'</span>').join('')+'</div>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
-      '<button class="m-btn pri-btn" type="button" data-action="r-play" style="--c:var(--pink);--cd:var(--pink-d)">'+icon('soundOn',20)+'播放跟唱</button>'+
+      '<button class="m-btn pri-btn deep" type="button" data-action="r-play" style="--cta:var(--pink-cta)">'+icon('soundOn',20)+'播放跟唱</button>'+
       '<div class="pri-sub">'+
-      '<button class="m-btn" type="button" data-action="r-song" hidden style="--c:var(--grape);--cd:#6B3FA8">'+icon('music',20)+'听演唱</button>'+
+      '<button class="m-btn deep" type="button" data-action="r-song" hidden style="--cta:var(--grape-d)">'+icon('music',20)+'听演唱</button>'+
       '<button class="m-btn" type="button" data-action="r-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('next',20)+'下一首</button>'+
       '<button class="m-btn" type="button" data-action="r-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
       '</div>'+

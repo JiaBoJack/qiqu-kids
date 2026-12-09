@@ -80,7 +80,9 @@
 
 - 云端也跑：`.github/workflows/check.yml` 在每次 push / 开 PR 时，用 GitHub 的 Linux 机把**同一道门**跑一遍
   （Node 24 + 官方 Chrome deb + `fonts-noto-cjk`），完整日志传成 Artifact `selfcheck-log`。
-  它**不新增任何判据**，只是不再依赖这台电脑开着；顺带还跑 `_edge` `_walk` `_math-check`，只留日志不判定
+  判据不写在流水线里，只写在脚本里：盖章门 20 项在 `_selfcheck.mjs` 的 `CHECKS`，另外三道**强制门**各在自己的脚本里
+  ——`_overlay-check`（弹窗主按钮可达）、`_save-roundtrip`（存档码导出→清空→导入逐项相等）、`_contrast-check`（文字对比度 WCAG AA 4.5:1）。
+  顺带还跑 `_edge` `_walk` `_math-check` `_fit-check` `_art-bounds` `_continue-check` `_repeat-check`，只留日志不判定
 - 脚本找浏览器统一按 `process.env.CHROME_BIN` → 常见安装位置逐个探 → PATH 里的 `chrome`。
   以前 112 个脚本写死 `C:/Program Files/Google/Chrome/Application/chrome.exe`，换台机器就全是 UNKNOWN
 - 分组：`node tools/_selfcheck.mjs D` 只跑 D 组。**只跑部分分组一律不盖章、退出码 2**（"没查"不等于"查过没问题"），

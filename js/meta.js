@@ -71,7 +71,7 @@ function frameCard(f){
   const btn = on
     ? '<button class="theme-btn using" type="button" data-frame="'+f.id+'">'+icon('check',16)+'在用</button>'
     : owned
-      ? '<button class="theme-btn" type="button" data-frame="'+f.id+'" style="--c:var(--pink);--cd:var(--pink-d)">换上</button>'
+      ? '<button class="theme-btn deep" type="button" data-frame="'+f.id+'" style="--cta:var(--pink-cta)">换上</button>'
       : '<button class="theme-btn locked" type="button" data-buy-frame="'+f.id+'" aria-label="花 '+f.cost+' 颗星星解锁'+f.name+'">'+icon('star',16)+f.cost+'</button>';
   return '<div class="theme-card'+(on?' on':'')+'" style="--cd:var(--pink)">'+
     '<span class="frame-prev frame-'+f.id+'">'+ART.star()+'</span>'+
@@ -116,7 +116,7 @@ function renderShop(){
     const btn = on
       ? '<button class="theme-btn using" type="button" data-theme="'+t.id+'">'+icon('check',16)+'在用</button>'
       : owned
-        ? '<button class="theme-btn" type="button" data-theme="'+t.id+'" style="--c:'+t.c+';--cd:'+t.cd+'">换上</button>'
+        ? '<button class="theme-btn'+(t.cta?' deep':'')+'" type="button" data-theme="'+t.id+'" style="'+(t.cta?'--cta:'+t.cta:'--c:'+t.c+';--cd:'+t.cd)+'">换上</button>'
         : '<button class="theme-btn locked" type="button" data-buy="'+t.id+'" aria-label="花 '+t.cost+' 颗星星解锁'+t.name+'">'+icon('star',16)+t.cost+'</button>';
     return '<div class="theme-card'+(on?' on':'')+'" style="--cd:'+t.cd+'">'+
       '<span class="theme-swatch">'+t.sw.map(c=>'<i style="background:'+c+'"></i>').join('')+'</span>'+
@@ -624,7 +624,7 @@ function backupSay(msg, ok){
   const el = $('#backupMsg');
   if(!el) return;
   el.textContent = msg;
-  el.style.color = ok ? 'var(--ink-soft)' : 'var(--danger)';
+  el.style.color = ok ? 'var(--ink-soft)' : 'var(--danger-d)';
 }
 async function backupExport(){
   AudioFX.click();
@@ -713,7 +713,7 @@ function renderParent(){
       '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
       '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
       '<div class="parent-actions">'+
-        '<button class="p-btn" type="button" data-action="rest-now" style="--c:var(--grape);--cd:var(--grape-d)">'+icon('moonI',18)+'立即休息</button>'+
+        '<button class="p-btn deep" type="button" data-action="rest-now" style="--cta:var(--grape-d)">'+icon('moonI',18)+'立即休息</button>'+
         '<button class="p-btn" type="button" data-action="back-home" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('home',18)+'返回乐园</button>'+
       '</div>'+
     '</div>'+
@@ -766,7 +766,7 @@ function renderParent(){
       '<div class="usage-note">跨天自动把当日记录存档（最多 90 天），这里能看到时长趋势；连续天数按有游戏记录的日子算。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('book',22)+'设计理念（本原型即规范）</h3>'+
-      DESIGN.map(d=>'<div class="design-card"><span class="di" style="--c:'+d.c+'">'+icon(d.i,22)+'</span><div><b>'+d.t+'</b><p>'+d.p+'</p></div></div>').join('')+
+      DESIGN.map(d=>'<div class="design-card"><span class="di" style="--c:'+d.c+';'+accentFg(d.c)+'">'+icon(d.i,22)+'</span><div><b>'+d.t+'</b><p>'+d.p+'</p></div></div>').join('')+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('rocket',22)+'落地路线（自家宝宝用）</h3>'+
       '<div class="roadmap">'+

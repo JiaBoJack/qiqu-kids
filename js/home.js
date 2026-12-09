@@ -85,7 +85,7 @@ function renderHome(){
       '<button class="learn-card'+(g.id===rec.id?' is-rec':'')+'" type="button" data-game="'+g.id+'" style="--c:'+g.c+';--cd:'+g.cd+'">'+
       (g.id===rec.id?'<span class="rec-badge">推荐</span>':'')+learnBadge(g)+
       '<span class="lc-art">'+g.art()+'</span><span class="lc-txt"><b>'+g.name+'</b><i>'+g.desc+'</i></span>'+
-      '<span class="lc-go">'+icon('replay',20)+'</span></button>'
+      '<span class="lc-go" style="'+accentFg(g.c)+'">'+icon('replay',20)+'</span></button>'
     ).join('')+
     '<button class="learn-card" type="button" data-game="stickers" style="--c:var(--sunny);--cd:var(--sunny-d)">'+
     '<span class="lc-art">'+ART.gift()+'</span><span class="lc-txt"><b>'+esc(nick())+'的收集册</b><i>贴纸 '+S.stickers.length+'/'+STICKERS.length+' 张 · 成就 '+achCount()+'/'+ACH.length+' 枚</i></span>'+

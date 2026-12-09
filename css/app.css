@@ -1,16 +1,22 @@
 /* 奇趣乐园样式 */
 :root{
   --sunny:#FFC53D; --sunny-d:#D99E1B;
-  --coral:#FF6B6B; --coral-d:#D94848;
+  --coral:#FF6B6B; --coral-d:#D94848; --coral-cta:#C13A3A;
   --sky:#4CC9F0;   --sky-d:#2BA3C9;
   --grass:#6BCB3D; --grass-d:#4E9C28;
   --grape:#9B5DE5; --grape-d:#7A3FC2;
-  --pink:#FF70A6;  --pink-d:#D94E82;
+  --pink:#FF70A6;  --pink-d:#D94E82; --pink-cta:#C94376;
   --orange:#FF9F1C;--orange-d:#D97F06;
   --info:#4361EE;
-  --success:#38B000; --warning:#FFB703; --danger:#E63946;
+  /* 三个后缀的分工：-d 是同色深一档（立体底边、渐变收尾）；-cta 只给「白字压在这个色上」
+     的按钮底用；写字时不要直接用亮色本体——--success #38B000 配白字只有 2.85:1，必须换
+     --success-d #2A8500（4.72:1）；--danger #E63946 当文字色只有 4.17:1，写文字用
+     --danger-d #C1121F（6.22:1），圆点、脉冲点仍用亮的那个。 */
+  --success:#38B000; --success-d:#2A8500; --warning:#FFB703; --danger:#E63946; --danger-d:#C1121F;
   --cream:#FFF6E3; --paper:#FFFDF7; --sand:#F3E7D3;
-  --ink:#4A3B32; --ink-soft:#7C6858;
+  /* --ink-soft 是全站说明文字的颜色：旧的 #7C6858 在 --sand 上只有 4.32:1、
+     在锁格 #E4D8C4 上 3.75:1，够不到 AA 的 4.5:1；#6B584A 后 sand 5.51 / 锁格 4.78。 */
+  --ink:#4A3B32; --ink-soft:#6B584A;
   --teal:#2EC4B6; --teal-d:#1F9C90;
   --shadow:0 10px 24px rgba(74,59,50,.16);
   --app-bg:linear-gradient(180deg,#FFFBF0 0%,#FFF3D9 100%);
@@ -238,7 +244,7 @@ svg{display:block}
 .hchip svg{width:15px;height:15px}
 button.hchip{font-family:inherit;cursor:pointer}
 .hchip-resume{background:#D9F2FF;color:var(--ink)}
-.hchip.done{background:var(--success);color:#fff}
+.hchip.done{background:var(--success-d);color:#fff}
 .time-chip svg{width:15px;height:15px}
 
 /* ---------- 游戏通用 ---------- */
@@ -368,7 +374,7 @@ button.hchip{font-family:inherit;cursor:pointer}
 .order-item svg{display:block;width:100%;height:100%}
 .order-item.done{opacity:.45}
 .order-item.done::after{content:'✓';position:absolute;top:-4px;right:-4px;width:28px;height:28px;
-  background:var(--success);color:#fff;border:3px solid var(--ink);border-radius:50%;
+  background:var(--success-d);color:#fff;border:3px solid var(--ink);border-radius:50%;
   font-size:17px;font-weight:900;display:grid;place-items:center}
 .order-item.wrong{animation:wiggle .4s}
 .order-item.hint{animation:hintGlow 1s ease-in-out infinite}
@@ -383,7 +389,7 @@ button.hchip{font-family:inherit;cursor:pointer}
 #wrap-listen .listen-opt .opt-label{font-size:13px}
 .listen-opt.done{border-color:var(--success);opacity:.5}
 .listen-opt.done::after{content:'✓';position:absolute;top:8px;right:8px;width:26px;height:26px;
-  background:var(--success);color:#fff;border:3px solid var(--ink);border-radius:50%;
+  background:var(--success-d);color:#fff;border:3px solid var(--ink);border-radius:50%;
   font-size:16px;font-weight:900;display:grid;place-items:center}
 .listen-opt{position:relative}
 
@@ -410,7 +416,7 @@ button.hchip{font-family:inherit;cursor:pointer}
 #wrap-sort .opt-grid{gap:10px}
 .sort-opt.done{border-color:var(--success);opacity:.45}
 .sort-opt.done::after{content:'✓';position:absolute;top:8px;right:8px;width:26px;height:26px;
-  background:var(--success);color:#fff;border:3px solid var(--ink);border-radius:50%;
+  background:var(--success-d);color:#fff;border:3px solid var(--ink);border-radius:50%;
   font-size:16px;font-weight:900;display:grid;place-items:center}
 
 /* ---------- 喂一喂 ---------- */
@@ -459,11 +465,13 @@ button.hchip{font-family:inherit;cursor:pointer}
   .music-banner .txt{flex:1 0 100%;font-size:13px;line-height:1.3;text-align:center}
   .music-banner .song-btn{flex:1;padding:7px 6px;font-size:13px}
 }
-.song-btn{border-radius:16px;background:var(--grape);color:#fff;border:3px solid var(--ink);
-  border-bottom-width:6px;border-bottom-color:var(--grape-d);padding:8px 13px;font-size:14px;font-weight:900;
+/* 白字压在 --grape 上只有 2.59:1，音乐页这三个开关换深一档紫底（6.33:1）；
+   选中态同理：白字压 --coral 2.78:1，换 --coral-cta #C13A3A（5.34:1）。 */
+.song-btn{border-radius:16px;background:var(--grape-d);color:#fff;border:3px solid var(--ink);
+  border-bottom-width:6px;border-bottom-color:#5E2B96;padding:8px 13px;font-size:14px;font-weight:900;
   transition:transform .08s,border-bottom-width .08s;flex:none}
 .song-btn:active{transform:translateY(3px);border-bottom-width:3px}
-.song-btn.on{background:var(--coral);border-bottom-color:var(--coral-d)}
+.song-btn.on{background:var(--coral-cta);border-bottom-color:#9E2B2B}
 .song-progress{display:flex;justify-content:center;gap:5px;flex-wrap:wrap;padding:2px 0}
 .song-progress i{width:13px;height:13px;border-radius:50%;border:2.5px solid var(--ink);background:var(--sand)}
 .song-pick{display:flex;justify-content:center;gap:7px;flex-wrap:wrap;padding:2px 0;
@@ -525,7 +533,9 @@ button.hchip{font-family:inherit;cursor:pointer}
 .stat-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .stat-card{border-radius:18px;border:3px solid var(--ink);padding:11px 12px;background:var(--c)}
 .stat-card .v{font-size:23px;font-weight:900;line-height:1.15}
-.stat-card .k{font-size:12.5px;font-weight:900;opacity:.75}
+/* 统计卡的小标题：原来用 opacity:.75 压淡，压完在 #FFD9D9 上只剩 4.34:1；
+   改成全站统一的次级色（实色 5.19-5.84:1），看起来一样轻，但不用靠透明度 */
+.stat-card .k{font-size:12.5px;font-weight:900;color:var(--ink-soft)}
 .chart-row{display:flex;align-items:center;gap:9px;margin-bottom:8px}
 .chart-row .cl{width:64px;flex:none;font-size:13px;font-weight:900;text-align:right}
 .chart-row .track{flex:1;height:20px;background:var(--sand);border-radius:999px;border:2px solid var(--ink);overflow:hidden}
@@ -580,11 +590,12 @@ button.hchip{font-family:inherit;cursor:pointer}
 .roadmap{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.8}
 .roadmap b{color:var(--ink)}
 .roadmap .step{display:flex;gap:8px;margin-bottom:6px}
-.roadmap .n{width:22px;height:22px;flex:none;border-radius:50%;background:var(--grape);color:#fff;
+.roadmap .n{width:22px;height:22px;flex:none;border-radius:50%;background:var(--grape-d);color:#fff;
   border:2px solid var(--ink);display:grid;place-items:center;font-size:12px;font-weight:900}
-.danger-link{font-size:12.5px;font-weight:900;color:var(--danger);text-decoration:underline dashed;padding:6px}
-/* 家长屏底部：装了哪个包要看得到，不然手机上几个 APK 分不清 */
-.ver-line{display:block;text-align:center;font-size:12px;font-weight:800;color:var(--ink-soft);opacity:.8;padding:4px 0 10px}
+.danger-link{font-size:12.5px;font-weight:900;color:var(--danger-d);text-decoration:underline dashed;padding:6px}
+/* 家长屏底部：装了哪个包要看得到，不然手机上几个 APK 分不清。
+   这里原先还压了 opacity:.8，叠在新 --ink-soft 上只剩 4.11:1，去掉。 */
+.ver-line{display:block;text-align:center;font-size:12px;font-weight:800;color:var(--ink-soft);padding:4px 0 10px}
 
 /* ---------- 覆盖层 ---------- */
 .overlay{position:absolute;inset:0;z-index:50;display:none;align-items:center;justify-content:center;
@@ -676,9 +687,10 @@ button.hchip{font-family:inherit;cursor:pointer}
 .learn-card .lc-txt i{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:var(--ink-soft);margin-top:2px;line-height:1.4}
 .learn-card .lc-go{width:40px;height:40px;flex:none;border-radius:50%;background:var(--c);border:3px solid var(--ink);display:grid;place-items:center}
 .learn-card .lc-go svg{width:20px;height:20px}
-.learn-badge{position:absolute;top:-10px;right:14px;background:var(--success);color:#fff;border:2.5px solid var(--ink);
+.learn-badge{position:absolute;top:-10px;right:14px;background:var(--success-d);color:#fff;border:2.5px solid var(--ink);
   border-radius:999px;font-size:11px;font-weight:900;padding:2px 10px;letter-spacing:1px}
-.rec-badge{position:absolute;top:-11px;left:12px;background:var(--orange);color:#fff;border:2.5px solid var(--ink);
+/* 「推荐」只有 11px，白字压在 --orange 上是 2.05:1；换墨字 5.21:1，底色不动 */
+.rec-badge{position:absolute;top:-11px;left:12px;background:var(--orange);color:var(--ink);border:2.5px solid var(--ink);
   border-radius:999px;font-size:11px;font-weight:900;padding:2px 10px;letter-spacing:1px;z-index:2}
 .today-box{grid-column:auto}
 .today-label{display:flex;align-items:center;gap:6px;margin:0 2px 8px;font-size:13px;font-weight:900;letter-spacing:1px;color:var(--ink-soft)}
@@ -808,7 +820,7 @@ button.hchip{font-family:inherit;cursor:pointer}
 .hanzi-cell .thumb svg{width:100%;height:100%}
 .hanzi-cell.done{border-color:var(--success);box-shadow:0 5px 0 rgba(56,176,0,.3)}
 .hanzi-cell.done::after{content:'✓';position:absolute;top:-9px;right:-6px;width:24px;height:24px;border-radius:50%;
-  background:var(--success);color:#fff;border:2.5px solid var(--ink);font-size:13px;font-weight:900;display:grid;place-items:center}
+  background:var(--success-d);color:#fff;border:2.5px solid var(--ink);font-size:13px;font-weight:900;display:grid;place-items:center}
 .hanzi-cell.hard::before{content:'';position:absolute;top:6px;left:6px;width:8px;height:8px;border-radius:50%;
   background:var(--grape);border:2px solid var(--ink)}
 .hz-stages{display:flex;align-items:stretch;justify-content:center;gap:5px}
@@ -931,8 +943,11 @@ button.hchip{font-family:inherit;cursor:pointer}
   transition:transform .08s,border-bottom-width .08s;min-height:46px}
 .theme-btn:active{transform:translateY(3px);border-bottom-width:3px}
 .theme-btn svg{width:16px;height:16px}
-.theme-btn.using{background:var(--success);color:#fff;border-bottom-color:#2A8500}
+.theme-btn.using{background:var(--success-d);color:#fff;border-bottom-color:#1E6300}
 .theme-btn.locked{background:var(--sand);color:var(--ink-soft);border-bottom-color:#D9C9AE}
+/* 紫、粉这类底色上写墨字够不到 4.5:1（--grape 2.59、--pink 4.14），加 .deep 换深底白字：
+   底色取 --cta（比 --c 深一档），底边沿用描边墨色，保持下面那条立体「厚度」。 */
+.theme-btn.deep,.p-btn.deep,.m-btn.deep{background:var(--cta,var(--cd));border-bottom-color:var(--ink);color:#fff}
 
 /* ---------- 成就徽章 ---------- */
 .ach-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
