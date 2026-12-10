@@ -44,9 +44,36 @@ jobs:
         run: node tools/_baseline-check.mjs
 
       - name: 装中文字体（探针要量文字宽度，没字体结果不可信）
+        # 2026-12-10 第三十二批收尾：云端 48647743935 这一步 exit=100，而它红得让人误判——
+        # `apt-get update` 只刷新了 packages.microsoft.com 四个索引就返回 0（Ubuntu 主源一条 Hit/Get 都没有），
+        # 随后的 install 报 "E: Unable to locate package fonts-noto-cjk"。同一份代码下一推（48647803306）
+        # 35 步全绿，所以是那台 runner 的 apt 索引没刷上，不是产品回归。
+        # 但这一步有两个洞，这里一起堵：① update 返回 0 ≠ 源真的在，必须当场断言包里找得到、装完真的能显示中文；
+        # ② 它一红，后面 26 步全 skipped、只有那条 if: always() 的探针步照跑，日志看着像一次正常体检。
         run: |
-          sudo apt-get update
+          set -euo pipefail
+          # update 失败或索引空了都重试：一次 apt 抽风不该烧掉整轮体检（一轮约十几分钟）
+          have() { apt-cache policy fonts-noto-cjk 2>/dev/null | grep -qE 'Candidate: [0-9]'; }
+          ok=0
+          for i in 1 2 3; do
+            sudo apt-get update || echo "apt-get update 第 ${i} 次返回非 0"
+            if have; then ok=1; break; fi
+            echo "第 ${i} 次刷完索引仍查不到 fonts-noto-cjk（Ubuntu 主源没刷上），10s 后重试"; sleep 10
+          done
+          if [ "$ok" != "1" ]; then
+            echo "::error::apt 索引里查不到 fonts-noto-cjk：Ubuntu 主源没刷上（不是包名写错，同一份 yml 上一轮装成功过）。这一步红是对的，但别把它当产品问题查判据"
+            exit 1
+          fi
           sudo apt-get install -y fonts-noto-cjk fonts-noto-color-emoji
+          # 装完必须真能显示中文：只看退出码不够——缓存没刷新时探针照样量出一堆零宽字，门会红得莫名其妙
+          if ! command -v fc-list > /dev/null; then echo "::error::runner 上没有 fc-list，无法断言中文字体是否可用"; exit 1; fi
+          fc-cache -f > /dev/null 2>&1 || true
+          ZH="$(fc-list :lang=zh | wc -l)"
+          echo "fc-list :lang=zh = ${ZH} 条：$(fc-list :lang=zh | head -2 | tr '\n' ' ')"
+          if [ "${ZH:-0}" -lt 1 ]; then
+            echo "::error::装完仍无中文字体（fc-list :lang=zh 为空）——探针量到的文字宽度不可信，后面的布局门别看了"
+            exit 1
+          fi
 
       - name: 装 Chrome（Google 官方 deb，不依赖第三方 action）
         run: |
@@ -98,6 +125,12 @@ jobs:
       - name: 跑深链路探针（只留日志，不新增判定）
         if: always()
         run: |
+          # 这一步是 if: always()：环境步一红它照样跑（上一轮 48647743935 就是字体没装上、Chrome 那步 skipped，
+          # 它还安静地吐了几十行「正常」读数）。日志要留，但必须写明这日志不作数。
+          if [ -z "${CHROME_BIN:-}" ]; then echo "::error::CHROME_BIN 未导出（装 Chrome 那步没跑成）——本步探针用的是镜像自带浏览器"; fi
+          if command -v fc-list > /dev/null && [ "$(fc-list :lang=zh | wc -l)" -lt 1 ]; then
+            echo "::error::环境里没有中文字体——本步量到的文字宽度/布局一律不可信，只作存档"
+          fi
           for s in _edge _walk _math-check _fit-check _art-bounds _continue-check _repeat-check; do
             [ -f "tools/$s.mjs" ] || continue
             echo "===== tools/$s.mjs ====="
