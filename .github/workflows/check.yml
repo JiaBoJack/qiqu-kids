@@ -2,7 +2,7 @@ name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
 # 判据都不在这个文件里：24 项盖章门在 tools/_selfcheck.mjs 的 CHECKS（数的是 `项目体检 · … · 24 项（全组）`
-# 那一行，别按上一次记的数字抄），另外二十二道强制门各在自己的
+# 那一行，别按上一次记的数字抄），另外二十三道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
@@ -11,7 +11,7 @@ name: 一键体检
 # _parent-check 家长中心写给家长的数字、_week-check 最近 7 天与打卡尺子、
 # _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径、
 # _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS、_design-check 设计理念那 9 张卡的
-# 触摸尺寸与分龄数字）。
+# 触摸尺寸与分龄数字、_hscroll-check 屏内「左右能晃」与强调态把元素撑出容器）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -330,6 +330,28 @@ jobs:
         # 判据 27 项（T0–T19，触摸那几项按三档视口各打一遍）与十六组证伪写在 tools/_design-check.mjs
         # 文件头与 docs/当前状态.md §3.32。
         run: node tools/_design-check.mjs
+
+      - name: 横向可滚体检（任何一屏都不许「左右能晃」，强调态不许把元素撑出容器）
+        # 审查第三十二批：此前管布局的只有 _fit-check 与盖章门 C 组，两者量的都是**整页**
+        # documentElement.scrollWidth，而本批三处缺陷全在**容器级**——整页不出界（.screen 自己裁住），
+        # 屏里那一块却能左右晃、高亮块压到邻居身上。关入场动画后的实测（CDP，320x568/390x844/844x390）：
+        # ① 音乐屏音名胶囊比键还宽：键 32/38/94 而 .sol 43/46/50（sol、do↑ 两颗超），八根键挤在一起胶囊互相叠压；
+        # ② 儿歌「正在唱这一句」用 transform:scale(1.04)（css/app.css:812），358px 的行撑到 372px，
+        #    而 .rhyme-lines 自己是 overflow-y:auto 的滚动容器 → 整块歌词能左右晃 7px；诗词堂 788 行同一条病；
+        # ③ 汉字岛 .hz-stage.now scale(1.06)（865 行）把格子撑大 6%，横向能晃 3px；
+        # ④ 横屏那几档 CSS 早把 transform:none 写掉了（1162 行），也就是这病只在竖屏犯，而竖屏最常见；
+        # ⑤ 此前没有任何一门在同一屏里真的把视口转过一次——补上竖↔横双向（H5），改前实测
+        #    「横→竖」后 .rhyme-lines 新增 7px 可滚容器。
+        # 判据两处不按常理：越界按「实测滚得动 + overflow-x 是 auto/scroll」算（只写 overflow-x:clip 时
+        # Chromium 在另一轴是 auto 会把它算成 hidden，差值照旧偏大却手指拖不动，光看差值会误报），
+        # 强调态量的是有没有超出父元素的**内边距盒**而不是内容盒（放大的边落在 padding 里不生横滚）。
+        # 修法：css 给 #wrap-poem .poem-lines/#wrap-rhyme .rhyme-lines 补 padding-inline:9px、
+        # .hz-stages 补 6px（留出放大的地方，高亮块完整露着），.key .sol 收到
+        # clamp(10.5px,2.9vw,13.5px)+padding:2px 3px（琴键宽度是 §5 定过的口径，只许收胶囊）。
+        # 不动任何和弦/拍手音色、不顶 AUDIO_CACHE。判据 22 项（H0–H10）与五组证伪写在
+        # tools/_hscroll-check.mjs 文件头与 docs/当前状态.md §3.33。
+        # （上面 812/788/865/1162 是**改前 HEAD** 的行号，补完内边距往下挪了几行；现行文件请搜类名。）
+        run: node tools/_hscroll-check.mjs
 
       - name: 上传完整日志
         if: always()

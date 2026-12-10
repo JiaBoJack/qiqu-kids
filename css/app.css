@@ -488,8 +488,11 @@ button.hchip{font-family:inherit;cursor:pointer}
   background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   padding:10px 2px 12px;gap:8px;transition:transform .07s,border-bottom-width .07s;min-width:0}
 .key svg{width:min(40px,9vw);height:min(40px,9vw);background:rgba(255,255,255,.9);border-radius:50%;padding:4px}
-.key .sol{font-size:clamp(12px,3.4vw,15px);font-weight:900;background:rgba(255,255,255,.92);
-  border-radius:999px;padding:3px 8px}
+.key .sol{font-size:clamp(10.5px,2.9vw,13.5px);font-weight:900;background:rgba(255,255,255,.92);
+  border-radius:999px;padding:2px 3px;white-space:nowrap}
+/* 原先是 clamp(12px,3.4vw,15px) + padding:3px 8px。关动画实测：320 宽那档琴键只有 32px，
+   而「sol」「do↑」这两颗胶囊宽 33/43px，比键本身还宽 —— 八根键挤在一起时胶囊互相叠压，
+   390 宽也一样（键 38、do↑ 46）。琴键宽度是 §5 定过的口径不许改大，只能收胶囊。 */
 .key:active,.key.pressed{transform:translateY(7px);border-bottom-width:4px}
 /* 该按的那个键整块翻白、外圈发光；其余键压暗。原来只有一圈半透明黄边，
    八根键挤在一起根本分不出哪根在闪，mi 那根本身就是黄色更是看不出来 */
@@ -774,6 +777,11 @@ button.hchip{font-family:inherit;cursor:pointer}
 .m-btn.is-on{box-shadow:0 0 0 3px var(--teal) inset}
 /* 竖屏：歌词/诗句这一坨可以被压小并自己滚动，这样下面那排按钮永远留在屏幕里（孩子不会翻页，按钮看不见就等于没有） */
 #wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines,#wrap-story .story-lines{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+/* 「正在读这一句」是把整句放大 4% 强调的（下面 .poem-line.on / .rhyme-line.on），而这两坨自己又是
+   竖向滚动容器：358px 的行撑到 372px 就比容器还宽，孩子手指能左右晃 7px，高亮块的圆角还会压到
+   屏幕边缘外。这里给滚动容器留出 9px 的左右内边距——放大的边落在 padding 里就不会生出横滚，
+   高亮块也完整露着（第三十二批实测，横向可滚门 H2/H5 钉住）*/
+#wrap-poem .poem-lines,#wrap-rhyme .rhyme-lines{padding-inline:9px}
 .read-title{text-align:center;font-size:clamp(20px,6vw,26px);font-weight:900;letter-spacing:3px}
 .read-author{text-align:center;font-size:13px;font-weight:700;color:var(--ink-soft);margin-top:-6px}
 .poem-lines{display:flex;flex-direction:column;gap:8px}
@@ -850,7 +858,9 @@ button.hchip{font-family:inherit;cursor:pointer}
   background:var(--success-d);color:#fff;border:2.5px solid var(--ink);font-size:13px;font-weight:900;display:grid;place-items:center}
 .hanzi-cell.hard::before{content:'';position:absolute;top:6px;left:6px;width:8px;height:8px;border-radius:50%;
   background:var(--grape);border:2px solid var(--ink)}
-.hz-stages{display:flex;align-items:stretch;justify-content:center;gap:5px}
+/* 同样给强调态留地方：.hz-stage.now 放大 6%，100px 的格子撑到 106px 就会比这一行还宽，
+   整个「变一变」三步能左右晃 3px，高亮格还会压到相邻格上（第三十二批实测，H2 钉住）*/
+.hz-stages{display:flex;align-items:stretch;justify-content:center;gap:5px;padding-inline:6px}
 .hz-stage{flex:1;min-width:0;max-width:116px;border-radius:20px;border:3.5px solid var(--ink);background:var(--paper);
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:9px 4px 7px;
   transition:transform .5s cubic-bezier(.34,1.4,.64,1),background .5s,box-shadow .5s,border-color .5s,opacity .5s}
