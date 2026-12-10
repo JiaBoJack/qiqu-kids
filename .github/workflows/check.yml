@@ -1,9 +1,10 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十三道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十五道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
-# _star-cap 每日给星上限、_clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
+# _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
+# _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
 # _contrast-check 文字对比度、_games-check 题库与内容分层、_audio-keys-check 音频键对账与陈旧、
 # _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止、_wipe-check 清空进度与换回）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
@@ -120,6 +121,23 @@ jobs:
         # 于是加了 DAILY_STAR_CAP=60，并让 award() 返回实际到账数。这条门保证以后
         # 谁改收益/改文案，面板和语音都不会报一个没入账的虚数。判据在脚本文件头。
         run: node tools/_star-cap-check.mjs
+
+      - name: 星星小铺购买体检（扣星、落盘、来路文案）
+        # 第二十四批：小铺是全站唯一会把星星扣掉的地方，此前十三道强制门一道都没走过 buy 这条路
+        # （_star-cap 管上限与庆祝面板、_ach 管徽章表，都不碰购买）。实测三个真问题：
+        # ① buyTheme/buyFrame/buyDecor/buyPattern 把 saveNow() 排在 checkAch() 之前 —— 扣星同步
+        #    落盘了，随之解锁的成就还压在 save() 的 200ms 防抖里；改前实测盘上星星 100、花纹
+        #    ["none","plaid"]，盘上 ach 却是 {}（写盘调用顺序 saveNow+save）。
+        # ② 家长中心那句写「星星有三个来源」，第三条「换一条没听过的内容 +3」在产品里根本不存在
+        #    （全站 award() 只有 7 处 award(1) 加 completeGame 的 1/3/5），家长照三条对账永远对不上。
+        # 判据 W1–W11 与证伪方式写在 tools/_shop-check.mjs 文件头。
+        run: node tools/_shop-check.mjs
+
+      - name: 成就徽章表体检（内容涨了老徽章不能变成死章）
+        # _ach-check 早在 6a7a045（2026-12-06）就入库，却始终没进 CI，而且当时根本没有判据：
+        # 探针崩了也照样退出 0。第二十四批给 A1–A6 每条配上 need()、末行打 PASS/FAIL 并按它给
+        # 退出码，再接成强制门（证伪：把 star50 门槛改成 99999 → A6 红、exit=1，见 §3.25）。
+        run: node tools/_ach-check.mjs
 
       - name: 时钟体检（改系统时间不能白拿当日额度，卡顿不能少算时长）
         # 审查第八批实测：页面开着把日期往后调一天（真实 12 秒里跳 5 次）→ 今日已用 601 秒清零、

@@ -12,6 +12,11 @@ const src = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const js = `
 const out = [];
 const say = (...a) => out.push(a.join(' '));
+// 第二十四批补上退出码：这道门 6a7a045（2026-12-06）就入库了，但从没写过判据 —— 探针崩了、
+// 徽章点不亮了，它照样打印一行读数然后退出 0，接进 CI 只会是一颗永远绿的灯。
+// 现在每条 A 都配一条 need()，任一不满足就在末行打 FAIL 并 exit 1
+const bad = [];
+const need = (cond, tag, got) => { if(!cond) bad.push(tag + '（实际 ' + got + '）'); return cond; };
 const sleep = ms => new Promise(r=>setTimeout(r,ms));
 let save0, now0, keep;
 (async function(){
@@ -31,11 +36,14 @@ try{
   say('A1 表  枚数=' + ACH.length + ' 重复id=' + (dup.length?dup.join(','):'0') +
       ' 重名=' + (dupName.length?dupName.join(','):'0') +
       ' 图标没定义=' + (noIcon.length?noIcon.join(','):'0') + ' 文案脏=' + (dirtyText.length?dirtyText.join(','):'0'));
+  need(ACH.length > 0 && !dup.length && !dupName.length && !noIcon.length && !dirtyText.length,
+    'A1 表', ACH.length + ' 枚/重复id ' + dup.length + '/重名 ' + dupName.length + '/缺图标 ' + noIcon.length + '/脏文案 ' + dirtyText.length);
 
   // ===== A2 空白档：刚开机一枚都不该点亮（点亮了就是白送，孩子没做也被告知「做到了」）
   S = defaults(); normalize();
   const freshGot = checkAch();
   say('A2 空白档  开机点亮=' + freshGot.length + '(应0) achCount=' + achCount() + '(应0)');
+  need(freshGot.length === 0 && achCount() === 0, 'A2 空白档白送', freshGot.length + ' 枚/' + achCount() + ' 枚');
 
   // ===== A3 满档可达：把状态灌满，逐个 test() 必须为真
   const errFresh = [], errMax = [];
@@ -63,14 +71,25 @@ try{
   const dead = ACH.filter(a=>!S.ach[a.id]).map(a=>a.id+'「'+a.name+'」'+a.desc);
   say('A3 满档  点亮=' + gotMax.length + '/' + ACH.length + ' 点不亮=' + (dead.length?dead.join(' ; '):'0') +
       ' test抛错(空/满)=' + errFresh.length + '/' + errMax.length + (errFresh.length+errMax.length?(' '+(errFresh.concat(errMax)).join(',')):''));
+  need(dead.length === 0 && gotMax.length === ACH.length && !errFresh.length && !errMax.length,
+    'A3 满档点不亮', dead.length + ' 枚死章/' + (errFresh.length+errMax.length) + ' 处 test 抛错');
 
-  // ===== A4 门槛相对内容量的余量（信息项）：门槛比内容总数还高就永远够不着
+  // ===== A4 门槛相对内容量的余量：门槛比内容总数还高就永远够不着（这一条从前只打印不判红）
   const ratio = ACH.map(a=>{
     const m = /(?:读完|学完|唱完|认识)\\s*(\\d+)/.exec(a.desc);
     return m ? a.id + '=' + m[1] : '';
   }).filter(Boolean);
+  const pool = {story:STORIES.length, poem:POEMS.length, rhyme:RHYMES.length, hanzi:HANZI.length};
+  const over = ACH.map(a=>{
+    const m = /(?:读完|学完|唱完|认识)\\s*(\\d+)/.exec(a.desc);
+    if(!m) return '';
+    const k = Object.keys(pool).find(k=>a.id.indexOf(k) === 0);
+    return k && +m[1] > pool[k] ? a.id+' 门槛'+m[1]+' > 内容'+pool[k] : '';
+  }).filter(Boolean);
   say('A4 文案门槛  ' + ratio.join(' ') + '  内容量 故事=' + STORIES.length + ' 诗=' + POEMS.length +
-      ' 儿歌=' + RHYMES.length + ' 汉字=' + HANZI.length + ' 贴纸=' + STICKERS.length + ' 主题=' + THEMES.length);
+      ' 儿歌=' + RHYMES.length + ' 汉字=' + HANZI.length + ' 贴纸=' + STICKERS.length + ' 主题=' + THEMES.length +
+      ' 门槛超出内容量=' + (over.length?over.join(' ; '):'0') + '(应0)');
+  need(!over.length, 'A4 门槛超出内容量', over.join(' ; ') || '0');
 
   // ===== A5 徽章墙：格子数要跟表长一致，多出来的枚数不能把最后一行裁掉
   // .screen.active 带 .45s 入场动画（from scale(.94) translateY(14px)），动画没跑完时量到的
@@ -94,6 +113,9 @@ try{
       '标签齐全=' + cells.every(c=>/已获得/.test(c.getAttribute('aria-label')||'')) +
       ' 横向出界格=' + (side.length?side.join(','):'0') + ' 滚到底仍被裁=' + (clipped.length?clipped.join(','):'0') +
       ' 格高差=' + hSpread + ' 内容高/视口高=' + scr.scrollHeight + '/' + scr.clientHeight);
+  need(cells.length === ACH.length && locked === 0 && cells.every(c=>/已获得/.test(c.getAttribute('aria-label')||'')) &&
+       !side.length && !clipped.length, 'A5 徽章墙',
+       '格子 ' + cells.length + '/' + ACH.length + '、未点亮 ' + locked + '、出界 ' + side.length + '、被裁 ' + clipped.length);
 
   // ===== A6 增量上报：checkAch 的返回值是「新成就」吐司和结算面板的唯一来源，只该报这一次新点亮的
   S = defaults(); normalize();
@@ -103,10 +125,14 @@ try{
   const second = checkAch();
   say('A6 增量上报  第一次=' + first.map(a=>a.id).join(',') + '(应first) 第二次=' + second.map(a=>a.id).join(',') + '(应star50)' +
       ' 重复报同一枚=' + (second.some(a=>first.indexOf(a)>=0)) + '(应false) 累计=' + achCount() + '(应2)');
+  need(first.map(a=>a.id).join(',') === 'first' && second.map(a=>a.id).join(',') === 'star50' &&
+       !second.some(a=>first.indexOf(a)>=0) && achCount() === 2, 'A6 增量上报',
+       first.map(a=>a.id).join(',') + ' / ' + second.map(a=>a.id).join(',') + ' / 累计 ' + achCount());
 
   go('home');
-}catch(e){ say('探针异常：' + e.message + ' @ ' + (e.stack||'').split('\\n')[1]); }
+}catch(e){ say('探针异常：' + e.message + ' @ ' + (e.stack||'').split('\\n')[1]); bad.push('探针抛错 ' + e.message); }
 finally{ if(save0){ save = save0; saveNow = now0; } }
+out.push((bad.length ? 'FAIL ' : 'PASS ') + '成就门：6 项，不合格 ' + bad.length + ' 个' + (bad.length ? '：' + bad.join(' | ') : ''));
 document.getElementById('geo').textContent = out.join('\\n');
 })();
 `;
@@ -117,5 +143,8 @@ const dom = execFileSync(CHROME, ['--headless=new', '--disable-gpu', '--no-sandb
   '--autoplay-policy=no-user-gesture-required', '--virtual-time-budget=180000', '--window-size=420,780',
   '--dump-dom', 'file:///' + file.replace(/\\/g, '/')], {maxBuffer: 1e8}).toString();
 const m = dom.match(/<pre id="geo"[^>]*>([\s\S]*?)<\/pre>/);
-console.log(m ? m[1].replace(/&amp;/g,'&').replace('&lt;','<').replace('&gt;','>').replace(/&quot;/g,'"') : 'UNKNOWN：探针没输出（页面可能崩了）');
+const text = m ? m[1].replace(/&amp;/g,'&').replace('&lt;','<').replace('&gt;','>').replace(/&quot;/g,'"') : '';
 if(!process.env.KEEP) fs.unlinkSync(file);
+if(!text){ console.log('UNKNOWN：探针没输出（页面可能崩了）'); process.exit(1); }
+console.log(text);
+process.exit(/PASS 成就门/.test(text) ? 0 : 1);

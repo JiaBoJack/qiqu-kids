@@ -171,10 +171,15 @@ function buyTheme(id){
     return;
   }
   S.stars -= t.cost; S.themes.push(id); S.theme = id;
-  saveNow(); updateStars(true); applyTheme();
+  updateStars(true); applyTheme();
   AudioFX.fanfare();
   FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
   const got = checkAch();
+  // 扣星和随之解锁的成就必须同一次写盘。以前 saveNow() 在 checkAch() 之前：盘上先记下
+  // 「星星已经扣了」，新成就还压在 checkAch 的 200ms 防抖里 —— 这 200ms 里安卓把进程杀掉
+  // （pagehide 不一定跑）就是钱花了、章没盖上；下次开机 app.js 的 checkAch 会补点亮，
+  // 但盖章日期记成补的那天了。同文件导入那条（backupImport）本来就是 checkAch 在前 saveNow 在后
+  saveNow();
   renderShop();
   toast('解锁「'+t.name+'」！');
   speak(nm('{n}换到')+t.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
@@ -198,10 +203,11 @@ function buyFrame(id){
     return;
   }
   S.stars -= f.cost; S.frames.push(id); S.frame = id;
-  saveNow(); updateStars(true);
+  updateStars(true);
   AudioFX.fanfare();
   FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
   const got = checkAch();
+  saveNow();          // 同 buyTheme：成就章跟着这笔一起落盘，别留给防抖
   renderShop();
   if(current==='stickers') renderStickers();
   toast('解锁「'+f.name+'」！');
@@ -227,10 +233,11 @@ function buyDecor(id){
     return;
   }
   S.stars -= d.cost; S.decors.push(id); S.decor = id;
-  saveNow(); updateStars(true);
+  updateStars(true);
   AudioFX.fanfare();
   FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
   const got = checkAch();
+  saveNow();          // 同 buyTheme：成就章跟着这笔一起落盘，别留给防抖
   renderShop(); renderHomeDecor();
   toast('解锁「'+d.name+'」！');
   speak(nm('{n}换上')+d.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
@@ -254,10 +261,11 @@ function buyPattern(id){
     return;
   }
   S.stars -= p.cost; S.patterns.push(id); S.pattern = id;
-  saveNow(); updateStars(true); applyPattern();
+  updateStars(true); applyPattern();
   AudioFX.fanfare();
   FX.burst(app.clientWidth/2, app.clientHeight*.35, 46, 1.4);
   const got = checkAch();
+  saveNow();          // 同 buyTheme：成就章跟着这笔一起落盘，别留给防抖
   renderShop();
   toast('解锁「'+p.name+'」！');
   speak(nm('{n}换上')+p.name+'啦！'+(got.length?'新成就，'+got[0].name+'。':''));
@@ -977,7 +985,7 @@ function renderParent(){
       '</div>'+
       // 上限要看得见：家长疑惑「今天怎么玩完不涨星了」时，这一行就是答案
       '<div class="chart-row"><span class="cl">今日攒星</span><span class="track"><span class="bar" style="--c:var(--sunny);width:'+Math.min(100,Math.round(S.today.earnedStars/DAILY_STAR_CAP*100))+'%"></span></span><span class="cv">'+S.today.earnedStars+'/'+DAILY_STAR_CAP+'</span></div>'+
-      '<div class="usage-note" style="margin:-2px 0 8px 73px">星星有三个来源：答对一题 1 颗、完成一局 3 颗（当天第 3 局给 5 颗）、换一条没听过的内容 3 颗。一天最多攒 '+DAILY_STAR_CAP+' 颗，到顶后照旧庆祝、照旧给贴纸，只是不再涨星，第二天重新计算。</div>'+
+      '<div class="usage-note" style="margin:-2px 0 8px 73px">星星有两个来源：答对一题 1 颗、完成一局 3 颗（当天第 3 局达成每日目标给 5 颗，同一个内容当天重复只给 1 颗）。一天最多攒 '+DAILY_STAR_CAP+' 颗，到顶后照旧庆祝、照旧给贴纸，只是不再涨星，第二天重新计算。</div>'+
       '<div style="height:12px"></div>'+
       [['贴纸',S.stickers.length,STICKERS.length,'var(--sunny)'],['成就',achCount(),ACH.length,'var(--grass)'],['乐园主题',S.themes.length,THEMES.length,'var(--teal)'],['贴纸相框',S.frames.length-1,FRAMES.length-1,'var(--pink)'],['小熊装扮',S.decors.length-1,DECORS.length-1,'var(--sky)'],['乐园花纹',S.patterns.length-1,PATTERNS.length-1,'var(--orange)']].map(r=>
         '<div class="chart-row"><span class="cl">'+r[0]+'</span><span class="track"><span class="bar" style="--c:'+r[3]+';width:'+Math.round(r[1]/r[2]*100)+'%"></span></span><span class="cv">'+r[1]+'/'+r[2]+'</span></div>').join('')+
