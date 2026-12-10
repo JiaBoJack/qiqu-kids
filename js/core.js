@@ -222,10 +222,12 @@ function streakMark(day){
   const n = (st && st.day===prevDay(day)) ? Math.floor(num(st.n)) + 1 : 1;
   S.streak = {day: day, n: n};
 }
-// 老存档里没有计数器时的补法：还是原来那套「从 history 往回数」。注意这条路最多只能数到
+// 老存档里没有计数器时的补法：还是原来那套「从 history 往回数」，但尺子必须和实时打卡路是同一把
+// （第二十六批）：这里原先数的是 sec>0，等于「老存档、手改的码、导入码」那一路点开一眼也算一天，
+// 跟第二十一批「当天累计满 STREAK_MIN 秒才算玩过一天」的承诺直接打架。注意这条路最多只能数到
 // 归档窗口的尽头（90 天 + 今天 = 91），更早的那段已经被 slice(-90) 裁掉，认不回来
 function legacyStreak(){
-  const days = new Set(S.history.filter(h=>h.sec>0).map(h=>h.date));
+  const days = new Set(S.history.filter(h=>h.sec>=STREAK_MIN).map(h=>h.date));
   const d = new Date();
   if(S.today.seconds>=STREAK_MIN) days.add(ymd(d));
   if(!days.has(ymd(d))) d.setDate(d.getDate()-1);

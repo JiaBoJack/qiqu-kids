@@ -248,6 +248,14 @@ jobs:
         # 判据 P1–P9 与四组证伪写在 tools/_parent-check.mjs 文件头。
         run: node tools/_parent-check.mjs
 
+      - name: 最近 7 天与打卡口径体检（写给家长的那把尺子，代码里每一条路都得是同一把）
+        # 审查第二十六批：第二十一批把打卡收紧成「当天满 60 秒才算一天」，只改了实时那一路，
+        # legacyStreak()（老存档、手改的码、导入码进来的路）仍按 sec>0 数——实测每天玩 3 秒连玩 5 天
+        # 补出 streak=5，和每天 61 秒同分；家长中心那句还写着「连续天数按有游戏记录的日子算」，
+        # 等于把洞讲成设计。趋势图又无条件追加今天，归档里残留今天时画出同日两根柱（12/10 7分0秒 + 5分0秒）。
+        # 判据 W1–W8 与五组证伪写在 tools/_week-check.mjs 文件头与 docs/当前状态.md §3.27。
+        run: node tools/_week-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7

@@ -875,8 +875,11 @@ function renderParent(){
   const doneHTML = '<div class="usage-note">'+(doneToday.length
     ? '今天完成：'+doneToday.map(x=>x.label+'《'+esc(x.title)+'》').join('、')
     : '今天还没有完成新的听读内容；听完一篇并答对题，就会记在这里。')+'</div>';
-  // 比今天还晚的日子不画（设备改过时间时会留下这种归档），否则末尾 6 格里会出现「未来那天」
-  const recent = S.history.filter(h=>h.date <= S.today.date).slice(-6).concat([{date:S.today.date, sec:S.today.seconds}]);
+  // 比今天还晚的日子不画（设备改过时间时会留下这种归档），否则末尾 6 格里会出现「未来那天」；
+  // 等于今天的那格也不画，下面另挂今天的实时值 —— 归档里残留的今天（改过系统时间会留下）
+  // 和屏幕上当前的今天是两个数，两个都画就出现同一日期两根柱子（第二十六批实测：12/10 7分0秒 + 12/10 5分0秒）
+  const recent = mergeHistory(S.history.filter(h=>h.date < S.today.date)).slice(-6)
+    .concat([{date:S.today.date, sec:S.today.seconds}]);
   const maxR = Math.max(1, ...recent.map(d=>d.sec));
   const trendHTML = recent.map(d=>'<div class="chart-row"><span class="cl">'+esc(String(d.date||'').slice(5).replace('-','/'))+'</span><span class="track"><span class="bar" style="--c:var(--sky);width:'+Math.max(d.sec>0?6:0, d.sec/maxR*100)+'%"></span></span><span class="cv">'+fmtTime(d.sec)+'</span></div>').join('');
   // 存不上 / 读坏了必须说出来（审查第六批）。以前 writeSave 的 catch 是空的，家长只会觉得
@@ -935,9 +938,13 @@ function renderParent(){
       '</div>'+
       '<div class="usage-note">这一档决定给孩子的内容：2-3 岁只给简单的、语音放慢，长篇和进阶汉字先收起来；4-5 岁全给。开关原来挂在首页，孩子随手就能切，现在收进家长中心 —— 这是大人定的事。换档后今天的推荐、「接着听」和语音速度都跟着新档走。</div>'+
     '</div>'+
+    // 这张卡显的是 t.seconds —— `js/app.js:162` 对**所有**界面累加（首页、家长中心、小铺都算），
+    // 只有 per[current] 那一行限 GAME_IDS。所以它不能叫「游戏时长」：家长在这屏读报告 3 分钟，
+    // 屏上就多 3 分钟「游戏时长」（第二十六批）。同一屏下面那句 pUsageNote 本来就叫它「今日已用」，
+    // 一个数两个名字，改成同一个
     '<div class="parent-sec"><h3>'+icon('chart',22)+'今日陪伴报告</h3>'+
       '<div class="stat-grid">'+
-        '<div class="stat-card" style="--c:#FFE9B8"><div class="v" id="pTime">'+fmtTime(t.seconds)+'</div><div class="k">游戏时长</div></div>'+
+        '<div class="stat-card" style="--c:#FFE9B8"><div class="v" id="pTime">'+fmtTime(t.seconds)+'</div><div class="k">今日使用时长</div></div>'+
         '<div class="stat-card" style="--c:#FFD9D9"><div class="v">'+S.earned+'</div><div class="k">累计星星</div></div>'+
         '<div class="stat-card" style="--c:#D9F2FF"><div class="v">'+t.correct+'</div><div class="k">今日答对</div></div>'+
         '<div class="stat-card" style="--c:#E2F5D3"><div class="v">'+t.completions+'</div><div class="k">完成挑战</div></div>'+
@@ -1016,7 +1023,8 @@ function renderParent(){
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('chart',22)+'最近 7 天 · 已连续 '+streakDays()+' 天</h3>'+
       trendHTML+
-      '<div class="usage-note">跨天自动把当日记录存档（最多 90 天），这里能看到时长趋势；连续天数按有游戏记录的日子算。</div>'+
+      '<div class="usage-note">跨天自动把当日记录存档（最多 90 天），这里能看到时长趋势；连续天数按「当天累计玩满 '+
+        (STREAK_MIN % 60 === 0 ? (STREAK_MIN/60)+' 分钟' : STREAK_MIN+' 秒')+'」算，只点开看一眼不算一天。图里只画有记录的日期，最多 7 根。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('book',22)+'设计理念（本原型即规范）</h3>'+
       DESIGN.map(d=>'<div class="design-card"><span class="di" style="--c:'+d.c+';'+accentFg(d.c)+'">'+icon(d.i,22)+'</span><div><b>'+d.t+'</b><p>'+d.p+'</p></div></div>').join('')+
