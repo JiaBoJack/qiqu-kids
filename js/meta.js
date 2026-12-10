@@ -134,6 +134,12 @@ function renderShop(){
       shopTabBtn('decor','装扮',ownDecors,DECORS.length-1)+
       shopTabBtn('pattern','花纹',ownPatterns,PATTERNS.length-1)+
     '</div>'+
+    // 相框只画在「已解锁」的贴纸上（css/app.css 的 .sticker-cell:not(.locked).frame-*），
+    // 贴纸册空着时买完相框整屏一个像素都不变——小铺页脚原先只讲星星怎么攒，没讲这件事。
+    (shopTab==='frame' ? '<div class="chart-empty shop-hint">'+icon('heart',16)+
+      (S.stickers.length
+        ? '相框是贴纸的衣裳：册里现在有 '+S.stickers.length+'/'+STICKERS.length+' 张，换相框这 '+S.stickers.length+' 张一起变；还没集到的那些照旧是灰底问号。'
+        : '相框是贴纸的衣裳：册里现在 0/'+STICKERS.length+' 张，一张都还没有时买相框屏幕上看不见变化 —— 先去玩几局领贴纸，再回来换上。')+'</div>' : '')+
     cards+
     '<div class="chart-empty">答对一题 1 颗、完成一局 3 颗（一天里第 3 局达成每日目标、给 5 颗），同一天重复玩同一个只给 1 颗；一天最多攒 '+DAILY_STAR_CAP+' 颗，今天还能攒 '+starRoom()+' 颗。主题、相框、装扮、花纹都只买一次，买过的随时换上。</div>';
   wrap.onclick = e=>{

@@ -10,8 +10,8 @@ const INK = '#4A3B32';
 // 装了哪个包一眼要能认出来：家长屏底部显示 APP_VER；改了这里，sw.js 的 CACHE 也要跟着加一号
 // （android 的 gradle 会自动读这里）。APP_BUILD 是安装序号，只增不减，和 APP_VER 解耦：
 // 0.1.42 按老的 major*10000+... 只算出 142，比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。
-const APP_VER = '0.1.59';
-const APP_BUILD = 10419;
+const APP_VER = '0.1.60';
+const APP_BUILD = 10420;
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -105,7 +105,7 @@ const THEMES = [
   {id:'forest',name:'森林小屋', desc:'绿绿的树叶和草地', cost:100,sw:['#E6F4D6','#6BCB3D','#B07B4F'], c:'var(--grass)', cd:'var(--grass-d)'},
   {id:'mint',  name:'薄荷乐园', desc:'凉凉的薄荷汽水',   cost:130,sw:['#E8FAF4','#2EC4B6','#8FD3FF'], c:'var(--teal)',  cd:'var(--teal-d)'},
   {id:'grape', name:'葡萄夜空', desc:'紫紫的星星和月亮', cost:160,sw:['#E9DDF9','#9B5DE5','#FF70A6'], c:'var(--grape)', cd:'var(--grape-d)', cta:'var(--grape-d)'},
-  {id:'sunset',name:'晚霞海岸', desc:'橘红的晚霞和海浪', cost:200,sw:['#FFF0E2','#FF9F1C','#FF6B6B'], c:'var(--orange)',cd:'var(--orange-d)'},
+  {id:'sunset',name:'晚霞海岸', desc:'橘红的晚霞和海浪', cost:200,sw:['#FFD3A8','#FF9F1C','#FF6B6B'], c:'var(--orange)',cd:'var(--orange-d)'},
   {id:'snow',  name:'雪国列车', desc:'白白的雪蓝蓝的天', cost:240,sw:['#F2F8FF','#8FD3FF','#C9D6E8'], c:'var(--sky)',   cd:'var(--sky-d)'}
 ];
 // 贴纸相框与首页挂饰：买一次一直用，换着戴不花钱；none 是默认的「不装扮」

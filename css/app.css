@@ -65,8 +65,12 @@ html[data-palette="mint"]{
   --body-bg:linear-gradient(180deg,#7FE0CB 0%,#C6F3E8 45%,#F2FFFB 100%);
 }
 html[data-palette="sunset"]{
-  --cream:#FFF1E5; --paper:#FFF9F4; --sand:#F8E0CC;
-  --app-bg:linear-gradient(180deg,#FFF9F3 0%,#FFE8D6 100%);
+  /* 最贵的一档（200★）原先 --cream #FFF1E5 和默认奶油 #FFF6E3 每个通道只差 0/5/2，
+     逐像素量整屏只有 4.95% 变了（其余六档 24%~33%）——孩子花完星星首页几乎没变。
+     下面三个值对比度 ink/cream 8.46、ink/paper 9.66、soft/cream 5.32、ink/sand 7.67、
+     soft/sand 4.82，全过 4.5；cream 与默认底拉开到 0/23/31。 */
+  --cream:#FFDFC4; --paper:#FFF1E4; --sand:#FBD3B0;
+  --app-bg:linear-gradient(180deg,#FFEEDC 0%,#FFD3A8 100%);
   --body-bg:linear-gradient(180deg,#FF9B7A 0%,#FFC9A8 45%,#FFF1E4 100%);
 }
 html[data-palette="snow"]{
@@ -549,6 +553,10 @@ button.hchip{font-family:inherit;cursor:pointer}
 .chart-row .bar{display:block;height:100%;border-radius:999px;background:var(--c);min-width:0}
 .chart-row .cv{width:52px;flex:none;font-size:12.5px;font-weight:900;color:var(--ink-soft)}
 .chart-empty{font-size:13.5px;font-weight:700;color:var(--ink-soft);text-align:center;padding:6px 0}
+/* 小铺相框页的「买回去看不看得见」提示：相框只画在已解锁的贴纸上，册子空着时整屏不变 */
+.shop-hint{display:flex;align-items:center;justify-content:center;gap:6px;text-align:left;
+  margin:2px 0 4px;padding:8px 10px;background:var(--paper);border:2px dashed var(--ink);border-radius:16px}
+.shop-hint svg{flex:none}
 .list-sep{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;color:var(--ink-soft);
   margin:4px 2px 2px;letter-spacing:.5px}
 .list-sep::before,.list-sep::after{content:'';flex:1;height:2px;border-radius:2px;background:rgba(70,60,50,.13)}

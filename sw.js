@@ -1,4 +1,4 @@
-const CACHE = 'qiqu-v65';
+const CACHE = 'qiqu-v66';
 // 音频单独一个缓存，且不跟版本号走：1296 条旁白 + 14 条动物叫声一共 27MB，
 // 每次发版把 CACHE 顶一号就整批删掉，PWA 用户听过的每一句都要重新下。
 const AUDIO_CACHE = 'qiqu-audio-v1';
