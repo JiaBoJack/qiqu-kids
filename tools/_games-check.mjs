@@ -12,7 +12,8 @@
 //   C 汉字「考考我」走真实函数路径抓选项，只差一两笔的近形字不许同框
 //     （判据读门内金标准 12 对，不读产品表——产品表删空时判据不能跟着瞎；C5 再单独比对两张表）
 //   D 内容分层表自检：HARD 里的 id 必须还存在、内容 id 不许重复、
-//     宝宝档数量必须等于 README 里写给家长的那四个数（40/60/37/15）
+//     宝宝档数量必须等于 README 里写给家长的那四个数（当前 40/51/37/15；
+//     第二十五批起 D3 真的去读 README.md 那句，不再拿手抄常量比 —— 改 README 不改分层表也会红）
 //   E 每条判据都带一段「必须命中」的注入样本自我证伪，判据写坏了这门会立刻变红，不会假装绿
 // 全过退出 0，有不过退出 1；它参与 check.yml 的强制门。
 import fs from 'fs';
@@ -26,6 +27,20 @@ const CHROME_BIN = process.env.CHROME_BIN || (typeof process.getBuiltinModule ==
      '/usr/bin/chromium', '/usr/bin/google-chrome', '/snap/bin/chromium'].find((p) => process.getBuiltinModule('fs').existsSync(p))
   : 'chromium') || 'chromium';
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+
+// D3 从前拿一个手抄常量当「README 里的数」，README 正文怎么改都不会红 —— 那是假对账。
+// 现在真的去读 README.md 那句「2-3 岁只列简单的那部分（故事 40 / 诗词 51 / 儿歌 37 / 字 15」，
+// 读不到就当场 exit 1（宁可门哑在明处，不许它默默比一个自己写的数）
+const readme = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+const rm = readme.match(/2-3\s*岁只列简单的那部分（故事\s*(\d+)\s*\/\s*诗词\s*(\d+)\s*\/\s*儿歌\s*(\d+)\s*\/\s*字\s*(\d+)/);
+if (!rm) {
+  console.log('UNKNOWN：README.md 里那句「2-3 岁只列简单的那部分（故事 … / 诗词 … / 儿歌 … / 字 …）」没找到' +
+              '——D3 靠它做对账，改文案要连着改这道门（见文件头）');
+  process.exit(1);
+}
+const README_N = { story: +rm[1], poem: +rm[2], rhyme: +rm[3], hanzi: +rm[4] };
+console.log('D3 读到的 README 文案  故事=' + README_N.story + ' 诗词=' + README_N.poem +
+            ' 儿歌=' + README_N.rhyme + ' 字=' + README_N.hanzi + '（直接从 README.md 解析，非手抄）');
 
 const probe = `<script>
 window.__err = [];
@@ -331,10 +346,10 @@ async function run(){
   });
   ck('D1 HARD 里的 id 都还存在（改名不会悄悄失效）', dead.length === 0, dead.join(','));
   ck('D2 内容 id 不重复', dup.length === 0, dup.join(','));
-  var README_N = { story:40, poem:51, rhyme:37, hanzi:15 };   // 词牌一律进阶（第二十一批），宝宝档诗词 = 117 - 66
+  var README_N = ${JSON.stringify(README_N)};   // 由 node 侧从 README.md 当场解析注入（第二十五批：从前这里是手抄的）
   var mismatch = Object.keys(README_N).filter(function(k){ return easyN[k] !== README_N[k]; })
-    .map(function(k){ return k+' 实际 '+easyN[k]+' / README 写 '+README_N[k]; });
-  ck('D3 宝宝档数量等于 README 写给家长的数', mismatch.length === 0, mismatch.join(' · ') || JSON.stringify(easyN));
+    .map(function(k){ return k+' 产品实际 '+easyN[k]+' / README 写给家长 '+README_N[k]; });
+  ck('D3 宝宝档数量等于 README 写给家长的数（真读 README.md）', mismatch.length === 0, mismatch.join(' · ') || JSON.stringify(easyN));
 
   // ================= E 判据自我证伪 =================
   // E1 把 duck/goose 从 SAME 里删掉：B1 必须报（不报说明判据是哑的）

@@ -971,11 +971,19 @@ function renderParent(){
       '<div class="usage-note">麦克风只在本机开着，声音不录音、不落盘、不上传，离线只判节奏和有没有出声，不评价发音准不准。退出诗词页、点暂停或静音都会立刻松开。安卓第一次用会弹一次录音授权。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('book',22)+'学习进度（听过的内容）</h3>'+
+      // 分母跟着当前年龄档走：这一屏那几枚「学完适龄全部」的章就是按 ageList 判的。
+      // 从前这里用全库当分母，实测小龄档把适龄 40 个故事全听完、章已点亮，这一行却写
+      // 「40/64 · 62.5%」——同一屏自相矛盾，那 24 个还是这一档根本不显示的进阶内容。
       [{t:'story',label:'故事',all:STORIES},{t:'poem',label:'诗词',all:POEMS},{t:'rhyme',label:'儿歌',all:RHYMES},{t:'hanzi',label:'汉字',all:HANZI}].map(row=>{
-        const done = row.all.filter(x=>S.learned[row.t].includes(x.id));
-        const pct = done.length/row.all.length*100;
-        return '<div class="chart-row"><span class="cl">'+row.label+'</span><span class="track"><span class="bar" style="--c:var(--grass);width:'+pct+'%"></span></span><span class="cv">'+done.length+'/'+row.all.length+'</span></div>'+
-          '<div class="usage-note" style="margin:-2px 0 8px 73px">'+(done.length?done.map(x=>x.title||x.char).join('、'):'还没有完整听过')+'</div>';
+        const pool = ageList(row.all, row.t);
+        const inAge = pool.filter(x=>S.learned[row.t].includes(x.id));
+        const off = S.learned[row.t].length - inAge.length;   // 别的档位学过、这一档列表里没有
+        const pct = pool.length ? Math.round(inAge.length/pool.length*100) : 0;
+        return '<div class="chart-row"><span class="cl">'+row.label+'</span><span class="track"><span class="bar" style="--c:var(--grass);width:'+pct+'%"></span></span><span class="cv">'+inAge.length+'/'+pool.length+'</span></div>'+
+          // 只列这一档真能找到的标题：从前把档位外的也念出来，家长照名字去列表里翻，翻不到
+          '<div class="usage-note" style="margin:-2px 0 8px 73px">'+(inAge.length?inAge.map(x=>x.title||x.char).join('、'):'还没有完整听过')+'</div>'+
+            (off>0?'<div class="usage-note" style="margin:-2px 0 8px 73px">另有 '+off+' 个是 4-5 岁档的内容，这一档不显示（切回 4-5 岁 就能看到）；含它们一共听过 '+S.learned[row.t].length+'/'+row.all.length+'。</div>':'')+
+          '';
       }).join('')+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('star',22)+'星星与奖励</h3>'+

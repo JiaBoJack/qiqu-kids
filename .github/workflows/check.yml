@@ -1,7 +1,7 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十五道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十六道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
@@ -240,6 +240,13 @@ jobs:
         # 副本用完即删、换回不 reload、再清只覆盖同一份、空档清空不留「换回空白档」、全程无脚本错误）。
         # 清空走产品自己的 location.reload()，判据攒在 localStorage 里跟着 reload 存活，最后一趟出结论。
         run: node tools/_wipe-check.mjs
+
+      - name: 家长中心口径体检（写给家长的数字，必须等于孩子真做得到的）
+        # 审查第二十五批：家长中心「学习进度（听过的内容）」那四行原先拿全库当分母，
+        # 同屏的封顶章、内容页的「共 40 个」、README 都按适龄算。实测小龄档听完适龄 40 个故事、
+        # 徽章已点亮，这一行还写「40/64 · 62.5%」；切过大档再切回来，标题串里 21 条在这档列表根本搜不到。
+        # 判据 P1–P9 与四组证伪写在 tools/_parent-check.mjs 文件头。
+        run: node tools/_parent-check.mjs
 
       - name: 上传完整日志
         if: always()
