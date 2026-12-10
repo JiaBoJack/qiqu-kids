@@ -440,11 +440,14 @@ function hideRest(){ restActive=false; $('#rest').classList.remove('show'); }
 function leaveParent(){
   const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
   if(limit>0 && S.today.seconds>=limit){
-    // 硬顶（第二十一批）：限额+延长合计不许越过 LIMIT_MAX，反算 5 分钟时先掐到「还能延长多少」
+    // 硬顶（第二十一批）：限额+延长合计不许越过 LIMIT_MAX，反算 LIMIT_STEP 分钟时先掐到「还能延长多少」
     const room = LIMIT_MAX - S.limitMin;
-    const need = Math.min(Math.ceil((S.today.seconds+300)/60) - S.limitMin, room);
-    if(need>S.extraMin){ S.extraMin=need; save(); toast('已延长 5 分钟'); }
-    else if(S.extraMin>=room) toast('今日 2 小时已用完');   // 已封顶：回乐园下一拍就弹休息屏，跟家长说清楚
+    const need = Math.min(Math.ceil((S.today.seconds+LIMIT_STEP*60)/60) - S.limitMin, room);
+    // 报的是真的加上去几分钟：家长把限额往下拨过（30→25 而她已经玩了 30 分钟）时，need 会比 LIMIT_STEP 大得多，
+    // 而家长中心那行紧跟着就写「含延长 need 分钟」——从前这两处一个说 5、一个说 25（第二十九批实测）
+    const add = need - S.extraMin;
+    if(add>0){ S.extraMin=need; save(); toast('已延长 '+add+' 分钟，从现在起还能玩约 '+LIMIT_STEP+' 分钟'); }
+    else if(S.extraMin>=room) toast('今日 '+limitMaxLabel()+'已用完');   // 已封顶：回乐园下一拍就弹休息屏，跟家长说清楚
   }
   go('home');
 }
@@ -503,13 +506,16 @@ $('#restUnlock').addEventListener('click', ()=>{
     const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
     const room = LIMIT_MAX - S.limitMin;
     const atLimit = limit>0 && S.today.seconds>=limit;
-    if(atLimit && S.extraMin>=room){ toast('今天最多 2 小时，明天再来'); return; }
-    if(atLimit) S.extraMin = Math.min(S.extraMin + 5, room);
+    if(atLimit && S.extraMin>=room){ toast('今天最多 '+limitMaxLabel()+'，明天再来'); return; }
+    const beforeExtra = S.extraMin;
+    if(atLimit) S.extraMin = Math.min(S.extraMin + LIMIT_STEP, room);
     hideRest();
     save();
     resumeAfterRest();
     // 不再另外播「再继续玩 5 分钟吧」：接回去的那一屏自己会开口，两句叠在一起孩子分不清在听哪个
-    toast(atLimit?'已延长 5 分钟，回到刚才的内容':'已解锁，回到刚才的内容');
+    // 「已延长 N 分钟」报的是盘上真加上去的那个数：顶格前一格（limitMin=118）只能再给 2 分钟，
+    // 从前这里照样说「已延长 5 分钟」——答应 5 只给 2（第二十九批实测）
+    toast(atLimit?'已延长 '+(S.extraMin-beforeExtra)+' 分钟，回到刚才的内容':'已解锁，回到刚才的内容');
   });
 });
 $('#restParent').addEventListener('click', ()=>{
@@ -534,7 +540,7 @@ const DESIGN = [
   {c:'var(--coral)', i:'hand', t:'大目标 · 容错交互', p:'点击目标最小 53px（在安卓 48dp 建议底线之上），喂一喂同时支持拖拽和点选（点食物再点动物），不让精细动作成为障碍。答错没有惩罚，只有鼓励；错两次后自动高亮提示。'},
   {c:'var(--sky)', i:'eye', t:'不只是选择题 · 六种新玩法', p:'找影子（图形恒常）、看仔细（颜色+形状双条件）、排排队（大小排序）、听指令（两步/三步听觉记忆）、喂一喂（常识配对+拖拽）、拼一拼（2×2 / 3×3 空间拼图）。每种玩法锻炼的能力不同，家长中心按能力分组看掌握度。'},
   {c:'var(--grass)', i:'star', t:'即时正向反馈', p:'每答对一题：星星飞入计数器 + 彩带 + 音效 + 语音夸奖。每局 4-7 题短闭环（按掌握度自动加减），完成有庆祝页、贴纸奖励，攒下的星星还能在星星小铺换主题，形成「玩→奖→再玩」循环。'},
-  {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认15分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长5分钟；从家长中心退回乐园时若已到点，也会补5分钟。'},
+  {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认'+defaults().limitMin+'分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长'+LIMIT_STEP+'分钟；从家长中心退回乐园时若已到点，也会补'+LIMIT_STEP+'分钟。'},
   {c:'var(--orange)', i:'shield', t:'无广告 · 无外链 · 无内购', p:'幼儿界面没有任何跳转、外部链接和真实付费；星星只在本地记账、只能换主题/相框/装扮/花纹，没有真实付费。所有出口都经过家长门，孩子不可能误触到浏览器或商店。'},
   {c:'var(--pink)', i:'wifiOff', t:'离线优先 · 隐私本地', p:'资源全部本地化，无网络也能玩；学习数据只存本机，不收集任何个人信息，符合《未成年人网络保护条例》与 GDPR-K 精神。'},
   {c:'var(--info)', i:'music', t:'声音与内容安全', p:'柔和音效与真实动物录音（来自 Wikimedia Commons，已逐条署名），一键全局静音。内容只含动物、颜色、数字、形状、音乐等安全主题，无任何恐怖/暴力元素。'}
@@ -543,8 +549,10 @@ function fmtTime(sec){
   const m = Math.floor(sec/60), s = sec%60;
   return m>0 ? m+'分'+s+'秒' : s+'秒';
 }
-// 屏幕时间的显示口径：0＝不限、120＝2 小时，中间用分钟（第十六批，加减号 ±5）
-function limitLabel(m){ return m===0?'不限':(m>=LIMIT_MAX?'2 小时':m+' 分钟'); }
+// 屏幕时间的显示口径：0＝不限、LIMIT_MAX＝整小时报「N 小时」，中间用分钟（第十六批，加减号 ±LIMIT_STEP）
+// 那个「2 小时」从前是写死在五句话里的（第二十九批）：改 LIMIT_MAX 就等于全线说谎，同第二十七批「12/18 个百分点」那一形状
+function limitMaxLabel(){ return LIMIT_MAX%60===0 ? (LIMIT_MAX/60)+' 小时' : LIMIT_MAX+' 分钟'; }
+function limitLabel(m){ return m===0?'不限':(m>=LIMIT_MAX?limitMaxLabel():m+' 分钟'); }
 // 家长中心改称呼：只留汉字/字母/数字，空着退回默认名
 function applyName(){
   const el = $('#nameInput');
@@ -957,10 +965,10 @@ function renderParent(){
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('clock',22)+'屏幕时间管理</h3>'+
       '<div class="limit-step">'+
-        '<button type="button" data-limit-step="-1" aria-label="减少 5 分钟">−</button>'+
+        '<button type="button" data-limit-step="-1" aria-label="减少 '+LIMIT_STEP+' 分钟">−</button>'+
         '<span class="limit-val">'+limitLabel(S.limitMin)+'</span>'+
-        '<button type="button" data-limit-step="1" aria-label="增加 5 分钟">＋</button>'+
-        '<span class="limit-hint">加减号每次调 5 分钟 · 0 分钟＝不限 · 最多 2 小时</span>'+
+        '<button type="button" data-limit-step="1" aria-label="增加 '+LIMIT_STEP+' 分钟">＋</button>'+
+        '<span class="limit-hint">加减号每次调 '+LIMIT_STEP+' 分钟 · 0 分钟＝不限 · 最多 '+limitMaxLabel()+'</span>'+
       '</div>'+
       '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
       '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
@@ -1129,7 +1137,7 @@ $('#wrap-parent').addEventListener('click', e=>{
     const next = Math.min(LIMIT_MAX, Math.max(0, S.limitMin + dir*LIMIT_STEP));
     if(next===S.limitMin){
       AudioFX.click();
-      toast(next===0?'已经是「不限」了':'最多 2 小时');
+      toast(next===0?'已经是「不限」了':'最多 '+limitMaxLabel());
       return;
     }
     S.limitMin = next; S.extraMin=0; save();

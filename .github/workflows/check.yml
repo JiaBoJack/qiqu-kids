@@ -278,6 +278,17 @@ jobs:
         # 那四行、js/hanzi.js 页头全部改走它。判据 L1–L10 与证伪写在 tools/_learn-check.mjs 文件头与 docs/当前状态.md §3.29。
         run: node tools/_learn-check.mjs
 
+      - name: 屏幕时间延长口径体检（说出口的分钟数=盘上加的分钟数）
+        # 审查第二十九批：家长中心那行写「限额X分钟（含延长N分钟）」，N 是状态 S.extraMin；
+        # 而休息屏/退回乐园那两句 toast 报的是字面量 5。实测三条路径全说谎——
+        # 已玩 30分01秒、家长把限额 30 拨到 25 再退回乐园：盘上 extraMin=11、那行写「含延长11分钟」，toast 说 5；
+        # 已玩满 45 分钟、家长拨回 25：盘上 extraMin=25、放开到 50 分钟，toast 还是说 5；
+        # 顶格前一格（limitMin=118）只能再给 2 分钟，toast 照旧「已延长 5 分钟」——答应 5 只给 2。
+        # 另外「5 分钟 / 2 小时」写死在六处屏上话术里，与 js/core.js 的 LIMIT_STEP/LIMIT_MAX 无关联。
+        # 修法：两处 toast 改报 extraMin 的真增量，新增 limitMaxLabel()，六处话术全部由常量拼出。
+        # 判据 U1–U15 与十组证伪写在 tools/_rest-check.mjs 文件头与 docs/当前状态.md §3.30。
+        run: node tools/_rest-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7
