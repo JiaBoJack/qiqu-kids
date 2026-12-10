@@ -891,6 +891,19 @@ function renderParent(){
       +'关掉这一屏或重开应用就没了，要长期留着请点上面的「导出存档码」复制走。'+
       '<button class="undo-btn" type="button" data-action="backup-undo">换回原来那份</button></div>'
     : '';
+  // 清空的那一份也留一次退路（审查第二十二批）。清空要 reload，内存那份活不下来，
+  // 所以只能单独落一个键 —— 第七批「不落第二条 localStorage」那条权衡在这里要让一步：
+  // 副本只在「清掉之后、换回或再清一次之前」存在（实测一份 3.4KB，_wipe-check 当场打出字符数），换到的是一次误清能救回来
+  const wipeUndoHTML = (()=>{
+    let raw = ''; try{ raw = localStorage.getItem(WIPE_UNDO_KEY) || ''; }catch(e){ return ''; }
+    if(!raw) return '';
+    let d = null; try{ d = JSON.parse(raw); }catch(e){ return ''; }
+    if(!d || typeof d !== 'object' || !(d.stars>0 || (d.history||[]).length || (d.stickers||[]).length)) return '';
+    return '<div class="undo-row">'+icon('back',16)+'刚才清掉的进度还留在这台手机上（星星 '+Math.floor(num(d.stars))
+      +' · 贴纸 '+(d.stickers||[]).length+' · 归档 '+(d.history||[]).length+' 天）。点一下整份换回；'
+      +'副本只留这一份，换回后即删除，清空之后又新玩的那一点会被盖掉。'+
+      '<button class="undo-btn" type="button" data-action="wipe-undo">换回刚才清掉的进度</button></div>';
+  })();
   $('#wrap-parent').innerHTML =
     '<div class="parent-sec"><h3>'+icon('heart',22)+'宝宝的名字</h3>'+
       '<div class="name-row">'+
@@ -1027,7 +1040,12 @@ function renderParent(){
         '<div class="usage-note">以上文件均可在 commons.wikimedia.org 用文件名检索到原始页面。</div>'+
       '</details>'+
     '</div>'+
-    '<div style="text-align:center;padding:2px 0 8px"><button class="danger-link" type="button" data-action="wipe" id="wipeBtn">清空演示数据</button></div>'+    '<div class="ver-line">奇趣乐园 v'+APP_VER+' · 离线内容：故事 '+STORIES.length+' · 诗词 '+POEMS.length+' · 儿歌 '+RHYMES.length+' · 汉字 '+HANZI.length+' · 游戏 '+GAMES.length+'</div>';
+    wipeUndoHTML+
+    // 这颗按钮以前叫「清空演示数据」（审查第二十二批改名）：全站没有任何造演示数据的代码，
+    // 它清的是孩子攒下的全部进度，实测两下点完星星 800→0、成就 7→0、连击 23→0、归档 30 天→0
+    '<div class="usage-note" style="text-align:center">下面这行清的是<b>孩子在本机攒下的全部进度</b>：星星、贴纸、成就徽章、连续天数、已学内容与装扮，连家长中心的设置（名字、年龄档、限额）也一起回到出厂。离线内容（故事 '+STORIES.length+' · 诗词 '+POEMS.length+' · 儿歌 '+RHYMES.length+' · 汉字 '+HANZI.length+'）是随包带的，删不掉 —— 这里没有「演示数据」这回事。清掉的那一份单独留在这台手机上，回到这一屏能换回一次；要长期备份请点上面的「导出存档码」。</div>'+
+    '<div style="text-align:center;padding:2px 0 8px"><button class="danger-link" type="button" data-action="wipe" id="wipeBtn">'+WIPE_LABEL+'</button></div>'+
+    '<div class="ver-line">奇趣乐园 v'+APP_VER+' · 离线内容：故事 '+STORIES.length+' · 诗词 '+POEMS.length+' · 儿歌 '+RHYMES.length+' · 汉字 '+HANZI.length+' · 游戏 '+GAMES.length+'</div>';
 }
 function updateParentLive(){
   const t = S.today;
@@ -1045,6 +1063,9 @@ function updateParentLive(){
   });
   if($('#wrap-parent .chart-empty') && GAME_IDS.some(id=>t.per[id].sec>0)) renderParent();
 }
+// 清空这颗按钮的两段话只写在这里一处：模板要显示它、2.5 秒后复位也要还原成它，
+// 抄两遍迟早脱钩（第十二批音频键名那个坑同一个形状）。第二十二批：旧文案「清空演示数据」骗人
+const WIPE_UNDO_KEY = 'qiqu-v1-undo', WIPE_LABEL = '清空全部进度', WIPE_ARMED = '再点一次确认清空';
 let wipeArmed = false;
 $('#wrap-parent').addEventListener('click', e=>{
   const ageBtn = e.target.closest('#wrap-parent [data-age]');
@@ -1095,8 +1116,33 @@ $('#wrap-parent').addEventListener('click', e=>{
   if(a==='wipe'){
     // 不能只看 wipeArmed：第一次点完再改个限额，renderParent 会把按钮文字和页面一起重建，
     // 而标记还留着，下一次点就跳过「再点一次确认」直接清空。按钮自己没写确认字样就重新武装
-    if(!wipeArmed || act.textContent.indexOf('确认')<0){ wipeArmed=true; act.textContent='再点一次确认清空'; setTimeout(()=>{wipeArmed=false; const b=$('#wipeBtn'); if(b)b.textContent='清空演示数据';},2500); }
-    else{ saveBlocked=true; clearTimeout(saveTimer); saveTimer=0; try{localStorage.removeItem('qiqu-v1');}catch(err){} location.reload(); }
+    if(!wipeArmed || act.textContent.indexOf('确认')<0){ wipeArmed=true; act.textContent=WIPE_ARMED; setTimeout(()=>{wipeArmed=false; const b=$('#wipeBtn'); if(b)b.textContent=WIPE_LABEL;},2500); }
+    else{
+      saveBlocked=true; clearTimeout(saveTimer); saveTimer=0;
+      // 清掉的那一份先单独留一份（第二十二批）：清空接着就 reload，第七批那种「留在内存里」的
+      // 反悔份活不下来。取内存这份而不是盘上那份 —— 防抖还没落盘的几十秒也在里面
+      let raw = ''; try{ raw = JSON.stringify(S); }catch(err){ raw = ''; }
+      if(!raw){ try{ raw = localStorage.getItem('qiqu-v1') || ''; }catch(err){} }
+      try{ if(raw && hasProgress()) localStorage.setItem(WIPE_UNDO_KEY, raw); else localStorage.removeItem(WIPE_UNDO_KEY); }catch(err){}
+      try{ localStorage.removeItem('qiqu-v1'); }catch(err){}
+      wipeArmed = false;
+      location.reload();
+    }
+  }
+  if(a==='wipe-undo'){
+    AudioFX.click();
+    let raw = ''; try{ raw = localStorage.getItem(WIPE_UNDO_KEY) || ''; }catch(e){}
+    if(!raw){ toast('这台手机上没有留下刚才清掉的那一份'); return; }
+    let d = null;
+    try{ d = JSON.parse(raw); }catch(e){}
+    try{ localStorage.removeItem(WIPE_UNDO_KEY); }catch(e){}
+    if(!d || typeof d!=='object'){ toast('留下那份副本读不出来了，请改用存档码恢复'); renderParent(); return; }
+    // 整份换回走第七批那条路（applySaveData 里已经带上 syncDiskBaseline，
+    // 免得第九批的多窗口接管把刚换回来的这份当成「别的窗口写的旧份」退回去）
+    try{ applySaveData(d); }
+    catch(e){ toast('换回失败：'+((e && e.message) || e)); renderParent(); return; }
+    toast('已换回：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 归档 '+S.history.length+' 天');
+    renderParent();
   }
 });
 $('#wrap-parent').addEventListener('keydown', e=>{

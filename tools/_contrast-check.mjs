@@ -119,6 +119,13 @@ try{ undoRaw=JSON.stringify(S); undoPrev={stars:800,stickers:14,history:90}; go(
 try{ S.clockJump=2; go('parent'); renderParent(); cover('parent:改表提示','#wrap-parent .clock-note'); scan('parent:改表提示'); S.clockJump=0; renderParent(); }catch(e){}
 // 「这台浏览器上还有一个窗口也在用这份存档」那条（第九批新增）只在真接管过才渲染，同样摆出来量一次
 try{ multiTab=2; go('parent'); renderParent(); cover('parent:多窗口提示','#wrap-parent .clock-note'); scan('parent:多窗口提示'); multiTab=0; renderParent(); }catch(e){}
+// 「刚才清掉的进度还留着」那条（第二十二批新增）只在盘上真留下副本时才渲染。
+// 必须写 localStorage 的 qiqu-v1-undo —— wipeUndoHTML 读的是那个键，不是内存变量，置内存会扫不到
+try{ localStorage.setItem('qiqu-v1-undo', JSON.stringify({stars:800, earned:900, stickers:['cat','dog','duck'],
+    history:[{date:'2026-12-01',sec:600,correct:1,done:2}], ach:{first:'2026-12-01'}}));
+  go('parent'); renderParent();
+  cover('parent:清空换回条','#wrap-parent [data-action="wipe-undo"]'); scan('parent:清空换回条');
+  localStorage.removeItem('qiqu-v1-undo'); renderParent(); }catch(e){}
 ${GAMES.map(id=>'try{ enterGame("'+id+'"); scan("game:'+id+'"); }catch(e){}').join('\n')}
 ${['music','memory','feed','puzzle'].map(id=>{
   const setup=id==='music'?'go("music"); renderMusic();':(id==='memory'?'enterMemory();':(id==='feed'?'enterFeed();':'enterPuzzle();'));
@@ -161,7 +168,7 @@ bad.sort((a,b)=>a.cr-b.cr);
 for(const r of bad) console.log('不合格 '+String(r.cr).padEnd(6)+'（门槛 '+r.need+'） '+r.档+' '+r.scr.padEnd(12)+r.sel.padEnd(30)+
   ' 字'+r.fg+' 底'+r.bg+' '+r.px+' '+r.t);
 for(const r of soft) console.log('豁免（被 opacity 压到 '+r.淡+'%） '+r.档+' '+r.scr+' '+r.sel+' '+String(r.cr).padEnd(6)+' '+r.t);
-const expect=['parent:存档告警','parent:换回条','parent:改表提示','parent:多窗口提示'];
+const expect=['parent:存档告警','parent:换回条','parent:改表提示','parent:多窗口提示','parent:清空换回条'];
 const missing=expect.filter(k=>!seenCov.has(k)&&!holes.some(h=>h.indexOf(k)===0));
 for(const h of [...new Set(holes)]) console.log('门自身盲区：'+h+'，这条扫描等于没量到东西');
 for(const k of missing) console.log('门自身盲区：'+k+' 这个手工渲染的扫描点一次都没跑到');

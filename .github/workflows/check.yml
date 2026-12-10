@@ -1,11 +1,11 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十二道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十三道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
 # _contrast-check 文字对比度、_games-check 题库与内容分层、_audio-keys-check 音频键对账与陈旧、
-# _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止）。
+# _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止、_wipe-check 清空进度与换回）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -204,6 +204,19 @@ jobs:
         # · F 证伪（不补休止 / 退回硬空档 / 拍长 .2 / 秒制时值四种坏法必须被抓，且门全程只读）。
         run: node tools/_rhythm-check.mjs
 
+      - name: 清空进度体检（按钮不许骗人，误清当场能换回一次）
+        # 审查第二十二批：这颗按钮自首提交起就叫「清空演示数据」，而全站没有任何造演示数据的代码
+        # （本门 N1 当场扫：进度只能玩出来）。实测两下点完不可恢复：星星 800→0、成就 7→0、连击 23→0、
+        # 归档 30 天→0、学过的 9 条→0，家长页那句「长期备份请用导出存档码」也没在这块出现。
+        # 现在的口径：文案改「清空全部进度」+ 按钮上方写清清的是全部进度、离线内容删不掉、能换回一次；
+        # 清空前把这一份单独留进 qiqu-v1-undo，回家长中心点「换回刚才清掉的进度」整份换回（走 applySaveData）。
+        # 26 条判据：N 静态 6 条（无造数据代码、按钮与 2.5 秒复位共用同一常量、反悔键只定义一处、
+        # 先写副本再删主档、换回走 applySaveData）· P/Q/R 页内 20 条（真点两下 → 跟着 reload 跑四趟：
+        # 诚实文案、清前无副本、武装那一下不清、重画后仍要再确认、清完副本在、换回逐项等于清掉前、
+        # 副本用完即删、换回不 reload、再清只覆盖同一份、空档清空不留「换回空白档」、全程无脚本错误）。
+        # 清空走产品自己的 location.reload()，判据攒在 localStorage 里跟着 reload 存活，最后一趟出结论。
+        run: node tools/_wipe-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7
@@ -216,4 +229,5 @@ jobs:
             tools/_edge.log
             _swcheck.txt
             _rhythm.txt
+            _wipecheck.txt
           if-no-files-found: warn

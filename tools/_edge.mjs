@@ -790,6 +790,11 @@ const scen = {
   setTimeout(function(){
     var b3=document.querySelector('#wipeBtn');
     out.push('第二次点后 文字='+(b3?b3.textContent:'（页面已重载）')+' 存档还在='+(localStorage.getItem('qiqu-v1')==='SENTINEL'));
+    // 第二十二批：清空真发生时先写一份副本再删主档。副本没出现＝没清（另一条独立证据，
+    // 单看 SENTINEL 会被「清了但没落盘」糊过去）
+    out.push('副本键='+(localStorage.getItem('qiqu-v1-undo')===null?'没写（没清空）':'写了！已误清'));
+    out.push('按钮文案取自常量='+(typeof WIPE_LABEL==='string'&&typeof WIPE_ARMED==='string'
+      ? WIPE_LABEL+'/'+WIPE_ARMED : '常量读不到')+' 不含「演示」='+(b3?b3.textContent.indexOf('演示')<0:'页面已重载'));
     done(out);
   },120);
   </script>`,
