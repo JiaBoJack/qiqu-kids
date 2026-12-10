@@ -371,7 +371,7 @@ const scen = {
   speakTts('左边有 3 个，右边有 2 个，3 比 2 大，左边更多！');
   speakTts('从 1 数到 10，一共 10 条。');
   speakTts('还差 '+(60-35)+' 颗星。');
-  speakTts('拼好啦！这是房子，2 行 2 列，一共 4 块。');
+  speakTts('拼好啦！4 块拼成房子！');
   speakTts('2 秒，105 秒，第 2 个，12 号，二比三大。');
   speakCn('数一数，有 5 条鱼。');
   speechSynthesis.speak = realSpeak;

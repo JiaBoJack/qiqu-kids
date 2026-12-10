@@ -1415,7 +1415,7 @@ function puzzleClick(e){
     const grid = $('#puzzleGrid');
     if(grid) grid.classList.add('solved');
     AudioFX.success(); FX.burstAt(grid || $('#wrap-puzzle'), 34, 1.2);
-    const say = '拼好啦！这是'+PUZZLE_PICS[Puzzle.kind].name+'，'+Puzzle.n+' 行 '+Puzzle.n+' 列，一共 '+(Puzzle.n*Puzzle.n)+' 块。';
+    const say = '拼好啦！'+(Puzzle.n*Puzzle.n)+' 块拼成'+PUZZLE_PICS[Puzzle.kind].name+'！';
     speakCn(say);
     S.today.correct++; S.today.per.puzzle.correct++;
     recordSkill('puzzle', true); award(1, grid); save();

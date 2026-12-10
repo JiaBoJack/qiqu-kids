@@ -139,6 +139,34 @@ try{
   const still120 = S.limitMin;
   say('C12c 限额加减号  10→15='+(at15===15)+' 显示='+v15+' →3下到不限='+(at0===0)+' 显示='+v0
       +' 下限按住='+(still0===0)+'（值='+w0+'） →24下到2小时='+(at120===120)+' 显示='+v120+' 上限按住='+(still120===120));
+
+  // C13 拼一拼完成等待（第十八批）：语音是串行的（新 speak 会 cancel 旧句），「拼完→下一轮」的等待
+  // 就是 later() 的调度延时 ≈ sayMs(完成句)。旧句「这是X，N 行 N 列，一共 M 块。」25~26 字要念 ~8 秒，
+  // 孩子每轮拼完都得干等；改成「拼好啦！N 块拼成X！」13~14 字砍一半。真的解开一轮拼图，
+  // 抓完成句与调度延时：短模板 ≤14 字、延时 ≤5300ms（小档最坏 5106；旧句最小 7579，一退回就红）
+  const sched = [];
+  const realLater = later;
+  later = (fn, ms) => { sched.push(ms); return realLater(fn, ms); };
+  const heardCn = [];
+  const realCn = speakCn;
+  speakCn = (t) => { heardCn.push(t); return realCn(t); };
+  S.age='small';
+  enterPuzzle();
+  let guard13 = 0;
+  while(Puzzle.slots.some((v,i)=>v!==i) && guard13 < 40){
+    const mis = Puzzle.slots.findIndex((v,i)=>v!==i);
+    const at13 = Puzzle.slots.indexOf(mis);
+    document.querySelector('#puzzleGrid [data-pos="'+mis+'"]').click();
+    document.querySelector('#puzzleGrid [data-pos="'+at13+'"]').click();
+    guard13++;
+  }
+  const solvedOK = Puzzle.slots.every((v,i)=>v===i);
+  const say13 = heardCn[heardCn.length-1] || '';
+  const d13 = sched[sched.length-1] || 0;
+  const shortOK = /^拼好啦！\\d+ 块拼成.+！$/.test(say13) && say13.length <= 14;
+  later = realLater; speakCn = realCn;
+  say('C13 拼一拼完成等待  解开=' + solvedOK + ' 句=「' + say13 + '」 字数=' + say13.length + ' 短模板=' + shortOK
+      + ' 调度延时=' + d13 + 'ms ≤5300=' + (d13 <= 5300));
 }catch(e){ say('探针异常: ' + e.message + '\\n' + (e.stack||'').split('\\n').slice(0,3).join(' | ')); }
 const pre = document.createElement('pre'); pre.id='geo'; pre.textContent = out.join('\\n');
 document.body.appendChild(pre);

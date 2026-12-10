@@ -96,4 +96,14 @@ const oldChips = (metaT.match(/data-limit="/g) || []).length + (metaT.match(/\bL
 say('限额加减号：步进器与上限钳制 ' + (stepOK ? '都在' : '★ 不见了') + ' · 旧预设档残留 ' + oldChips + ' 处（应 0）');
 if (!stepOK) say('★ 限额加减号没了：meta.js 应有 data-limit-step="-1"/"1" 模板、[data-limit-step] 分支和 Math.min(LIMIT_MAX,…) 钳制');
 if (oldChips) say('★ 旧的限额预设档回来了（data-limit="/LIMITS）：家长中心应是加减号步进器（第十六批）');
+
+// 11) 拼一拼完成句（第十八批）：语音是串行的（新 speak 会 cancel 旧句），所以「拼完→下一轮」的等待≈语音时长。
+//     旧句「拼好啦！这是X，N 行 N 列，一共 M 块。」24 字要念 ~8 秒，孩子每轮拼完都得干等；改成 12 字短句砍一半。
+//     完成句只念不显示，退回旧长句=等待立刻涨回 8 秒，这里盯死。
+const gamesT = src['js/games.js'];
+const pzSay = /'拼好啦！'\+\(Puzzle\.n\*Puzzle\.n\)\+' 块拼成'\+PUZZLE_PICS\[Puzzle\.kind\]\.name\+'！'/.test(gamesT);
+const oldTail = (gamesT.match(/' 行 '|' 列，一共 '/g) || []).length;
+say('拼一拼完成句：短模板 ' + (pzSay ? '在' : '★ 不见了') + ' · 旧长句残留 ' + oldTail + ' 处（应 0）');
+if (!pzSay) say('★ 拼一拼完成句没了短模板：games.js 应是 \'拼好啦！\'+(Puzzle.n*Puzzle.n)+\' 块拼成\'+名字+\'！\'（等待≈语音时长，长句=长干等）');
+if (oldTail) say('★ 旧长句残留 ' + oldTail + ' 处（\' 行 \' / \' 列，一共 \'）：拼一拼完成句退回旧写法，又要念 ~8 秒');
 console.log(out.join('\n'));

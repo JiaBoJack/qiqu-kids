@@ -132,7 +132,7 @@ function syntaxScan() {
   return { text: "文件数:" + n + "\n语法错:" + bad.length + "\n" + bad.map((l) => "  " + l).join("\n"), code: 0 };
 }
 
-const AUDIT_EXPECT = ["图标", "data-action", "DOM id", "重复 id", "ART 键", "预缓存"];
+const AUDIT_EXPECT = ["图标", "data-action", "DOM id", "重复 id", "ART 键", "预缓存", "拼一拼完成句"];
 // 动画名写错不会报错，只是那条 CSS 静默失效。提示光圈 hintGlow 就这么丢过一整版：
 // 五处 .hint 都指着它，keyframes 却从没定义，答错两次屏幕上一点反应都没有
 function animScan() {
@@ -178,8 +178,8 @@ const CHECKS = [
       if (/★/.test(t)) return { fail: "有 ★：" + t.split("\n").filter((l) => /★/.test(l)).slice(0, 2).join(" | ") };
       const susp = t.split("\n").filter((l) => /可疑赋值/.test(l));
       if (susp.length) return { fail: "可疑赋值 " + susp.length + " 处：" + susp.slice(0, 2).map((l) => l.trim().slice(0, 70)).join(" / ") };
-      const bad = [...t.matchAll(/(?:缺失|没有分支处理的|两处都找不到的|重复 id：|磁盘上不存在|首页残留|旧预设档残留)\s*(\d+)/g)].filter((m) => +m[1]);
-      return bad.length ? { fail: bad.map((m) => m[0].trim()).join(" / ") } : { ok: "8 项计数全 0" };
+      const bad = [...t.matchAll(/(?:缺失|没有分支处理的|两处都找不到的|重复 id：|磁盘上不存在|首页残留|旧预设档残留|旧长句残留)\s*(\d+)/g)].filter((m) => +m[1]);
+      return bad.length ? { fail: bad.map((m) => m[0].trim()).join(" / ") } : { ok: "9 项计数全 0" };
     },
   },
   {
@@ -440,6 +440,25 @@ const CHECKS = [
       is(L.T10, /末格没被裁掉=(\S+)/, "末格没被裁掉", "true");
       is(L.T10, /滚到底最后一格完整可见=(\S+)/, "滚到底末格可见", "true");
       return bad.length ? { fail: bad.slice(0, 6).join(" ; ") } : { ok: "6 个新字从数据到点三格/变一变/考考我全通" };
+    },
+  },
+  {
+    id: "puzzle-wait", g: "D", name: "拼一拼完成等待（C13）", file: "_continue-check.mjs", ms: 240000,
+    judge: (t) => {
+      const threw = probeThrew(t);
+      if (threw) return { unknown: "探针没输出：" + threw };
+      const line = t.split("\n").find((l) => /C13 拼一拼完成等待/.test(l));
+      if (!line) return { unknown: "没打印 C13 结论行（探针在前面就断了，判据没下场）" };
+      const g = (s, re) => { const m = s.match(re); return m ? m[1] : null; };
+      const solved = g(line, /解开=(\S+)/), len = g(line, /字数=(\d+)/), d = g(line, /调度延时=(\d+)ms/);
+      const say = (line.match(/句=「([^」]*)」/) || [])[1] || "";
+      if (solved == null || len == null || d == null) return { unknown: "C13 行字段不全：" + line.trim() };
+      const bad = [];
+      if (solved !== "true") bad.push("拼图没解开（探针点块逻辑失效，结论不算数）");
+      if (!/^拼好啦！\d+ 块拼成.+！$/.test(say) || +len > 14)
+        bad.push("完成句退回旧长句：句=「" + say + "」字数=" + len + "（应 ≤14 且是「拼好啦！N 块拼成X！」）");
+      if (+d > 5300) bad.push("调度延时 " + d + "ms > 5300（等待≈语音时长，句子长了孩子就干等）");
+      return bad.length ? { fail: bad.join(" ; ") } : { ok: "完成句「" + say + "」" + len + " 字、调度延时 " + d + "ms ≤5300" };
     },
   },
   {
