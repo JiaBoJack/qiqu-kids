@@ -1,7 +1,8 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外二十二道强制门各在自己的
+# 判据都不在这个文件里：24 项盖章门在 tools/_selfcheck.mjs 的 CHECKS（数的是 `项目体检 · … · 24 项（全组）`
+# 那一行，别按上一次记的数字抄），另外二十二道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
