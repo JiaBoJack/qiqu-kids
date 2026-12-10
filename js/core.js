@@ -155,6 +155,9 @@ const GAME_IDS = ['animals','colors','counting','shapes','pattern','compare','so
 function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,earnedStars:0,capSaid:false,items:[],per,picks:{},rec:''}; }
 // 屏幕时间：加减号调整，每次 ±5 分钟，0=不限、上限 2 小时（第十六批；老的预设档 10/15/20/30/不限 换成了加减号）
 const LIMIT_STEP = 5, LIMIT_MAX = 120;
+// 打卡口径（第二十一批）：当天累计满 STREAK_MIN 秒才算「玩过一天」，点开看一眼不再涨连击；
+// 补卡、补基数走同一把尺子。已经打过的章不回收——计数器只会往前走
+const STREAK_MIN = 60;
 function defaults(){ return {
   stars:0, earned:0, stickers:[], age:'small', sound:true, limitMin:15, extraMin:0, orient:'auto-landscape',
   repeatOn:false,
@@ -221,7 +224,7 @@ function streakMark(day){
 function legacyStreak(){
   const days = new Set(S.history.filter(h=>h.sec>0).map(h=>h.date));
   const d = new Date();
-  if(S.today.seconds>0) days.add(ymd(d));
+  if(S.today.seconds>=STREAK_MIN) days.add(ymd(d));
   if(!days.has(ymd(d))) d.setDate(d.getDate()-1);
   let n = 0, day = '';
   while(days.has(ymd(d))){ if(!n) day = ymd(d); n++; d.setDate(d.getDate()-1); }
@@ -241,6 +244,9 @@ function normalize(){
   S.clockJump = Math.floor(num(S.clockJump));
   // 只挡垃圾值；老版本可能存过 5/25/60 这种不在快捷按钮里的分钟数，别偷偷给人改掉
   if(typeof S.limitMin!=='number' || !isFinite(S.limitMin) || S.limitMin<0) S.limitMin = 15;
+  // 延长分钟封顶（第二十一批）：限额+延长合计不许越过 LIMIT_MAX。手改的码 / 旧存档里
+  // extraMin 可能已经是 999，收的时候按「还能延长多少」掐掉（limitMin=0 即不限时，延长也到 120 为止）
+  S.extraMin = Math.min(num(S.extraMin), Math.max(0, LIMIT_MAX - S.limitMin));
   if(!Array.isArray(S.stickers)) S.stickers = [];
   S.stickers = S.stickers.filter(k=>typeof k==='string');
   if(S.age!=='big' && S.age!=='small') S.age = 'small';
@@ -284,7 +290,7 @@ function normalize(){
   const stk = (S.streak && typeof S.streak==='object' && !Array.isArray(S.streak)) ? S.streak : {};
   const stkN = Math.floor(num(stk.n)), stkD = DATE_RE.test(String(stk.day)) ? String(stk.day) : '';
   S.streak = (stkN > 0 && stkD) ? {day: stkD, n: stkN} : legacyStreak();
-  if(S.today.seconds > 0 && !suspectRoll) streakMark(todayStr());   // 今天已经玩过了，把卡补上（上一局留下的档）
+  if(S.today.seconds >= STREAK_MIN && !suspectRoll) streakMark(todayStr());   // 今天已满 60 秒，把卡补上（上一局留下的档）
   // learned/skill/ach 都按对象读写；写成 [] 时属性挂在数组上，JSON.stringify 只序列化数字下标，
   // 下一次启动这些进度会整块消失。同一类坑在 today.per / today.picks 上已经各修过一次
   if(!S.learned || typeof S.learned!=='object' || Array.isArray(S.learned)) S.learned = {story:[],poem:[],rhyme:[],hanzi:[]};

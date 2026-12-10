@@ -158,9 +158,10 @@ setInterval(()=>{
   const add = Math.floor(realAcc / 1000);
   if(add <= 0) return;
   realAcc -= add * 1000;
-  const firstSec = S.today.seconds === 0;
+  const preSec = S.today.seconds;
   S.today.seconds += add;
-  if(firstSec) streakMark(todayStr());   // 当天第一次有使用就打卡，连击天数不再靠数归档
+  // 满 60 秒那一刻才打卡（第二十一批）：点开看一眼不再涨连击，当天累计满 STREAK_MIN 才算「玩过一天」
+  if(preSec < STREAK_MIN && S.today.seconds >= STREAK_MIN) streakMark(todayStr());
   if(GAME_IDS.includes(current)) S.today.per[current].sec += add;
   if(current==='home') renderHomeTime();
   saveAcc += add;

@@ -175,10 +175,25 @@ const DRIVE = `(async function(){
     'seconds=' + S.today.seconds + ' · history=' + S.history.length + ' · date=' + S.today.date);
   ck('C16 正常跨天不算改表', S.clockJump === 0, 'clockJump=' + S.clockJump);
   ck('C17 连击还接着（昨天打过卡）', streakDays() === 11, '连击=' + streakDays());
+  // 第二十一批口径：当天累计满 60 秒才打卡，点开看一眼不再涨连击。把秒数放到 59，
+  // 让主 tick 自己跨过 60 —— 主 tick 一秒一拍，不用真等一分钟
+  S.today.seconds = 59;
+  ck('C18 满 60 秒前不打卡', S.today.seconds === 59 && streakDays() === 11,
+    'seconds=' + S.today.seconds + ' · 连击=' + streakDays());
   go('home');
-  var w18 = await until(function(){ return S.today.seconds >= 1; }, 6000);
-  ck('C18 新的一天玩了就打卡', S.today.seconds >= 1 && streakDays() === 12,
+  var w18 = await until(function(){ return S.today.seconds >= 60; }, 6000);
+  ck('C19 跨过 60 秒那一刻打卡', S.today.seconds >= 60 && streakDays() === 12,
     'seconds=' + S.today.seconds + ' · 连击=' + streakDays() + ' · 等了 ' + w18 + 'ms');
+  // 补卡与补基数走同一把尺子：上一局留下的档不满 60 秒，重开既不补卡（改前 seconds>0 就补）、
+  // 计数器丢了时补基数也不把今天算进去（改前 {day:今天, n:昨天+1}，等于白送一天连击）
+  S.today.seconds = 45; S.streak = {day: prevDay(todayStr()), n: 11}; normalize();
+  var bk1n = streakDays();
+  var bk1 = bk1n === 11 && S.streak.day === prevDay(todayStr());
+  delete S.streak; S.history = [{date: prevDay(todayStr()), sec: 600, correct: 1, done: 1}]; normalize();
+  var bk2 = S.streak.day === prevDay(todayStr()) && S.streak.n === 1;
+  ck('C20 不满 60 秒的旧档不补卡、也不把今天算进连击', bk1 && bk2,
+    '补卡：45 秒重开连击仍 ' + bk1n + '（应为 11） · 补基数：' + JSON.stringify(S.streak)
+    + '（应为 ' + prevDay(todayStr()) + ' 起算 1 天，不含今天）');
 
   // ⑤ 冷启动往回退一天（拦不住的那条见下面的 note，不算断言）
   __off(0);
@@ -190,9 +205,9 @@ const DRIVE = `(async function(){
   __off(0);
   build({secs: 600, earned: 50, streak: {day: todayStr(), n: 12}, hist: [[dayAgo(1), 100]]});
   reopen(-1);
-  ck('C19 日期倒退也判为改表', S.today.seconds === 600 && S.clockJump === 1, 'seconds=' + S.today.seconds + ' · clockJump=' + S.clockJump);
-  ck('C20 倒退不抹掉既有连击', streakDays() === 12, '连击=' + streakDays() + ' · streak=' + JSON.stringify(S.streak));
-  ck('C21 倒退不会写出未来日期的归档', S.history.every(function(h){ return h.date <= todayStr(); }),
+  ck('C21 日期倒退也判为改表', S.today.seconds === 600 && S.clockJump === 1, 'seconds=' + S.today.seconds + ' · clockJump=' + S.clockJump);
+  ck('C22 倒退不抹掉既有连击', streakDays() === 12, '连击=' + streakDays() + ' · streak=' + JSON.stringify(S.streak));
+  ck('C23 倒退不会写出未来日期的归档', S.history.every(function(h){ return h.date <= todayStr(); }),
     S.history.map(function(h){ return h.date; }).join(','));
 
   // ⑥ 没改表的时候不许产生误报
@@ -202,7 +217,7 @@ const DRIVE = `(async function(){
   go('home');
   var c22 = S.today.seconds;   // build 已经给了 120 秒，所以「玩过一拍」只能看它有没有往前走
   var w22 = await until(function(){ return S.today.seconds > c22; }, 6000);   // 真的要玩过一拍才算「零误报」，否则这条是空跑
-  ck('C22 正常游玩零误报', S.today.seconds > c22 && S.clockJump === j0 && dayRollSuspect() === '' && Math.abs(clockSkew()) < CLOCK_SLACK,
+  ck('C24 正常游玩零误报', S.today.seconds > c22 && S.clockJump === j0 && dayRollSuspect() === '' && Math.abs(clockSkew()) < CLOCK_SLACK,
     'seconds ' + c22 + '→' + S.today.seconds + ' · 等了 ' + w22 + 'ms · clockJump=' + S.clockJump + ' · skew=' + Math.round(clockSkew()) + 'ms');
 
   // ⑦ 格式与老存档：clockJump 是设备本地状态，不进存档码（换机恢复不该带过去）
@@ -210,13 +225,13 @@ const DRIVE = `(async function(){
   build({secs: 60, earned: 5, streak: {day: todayStr(), n: 2}});
   S.clockJump = 4; saveNow();
   var peek = await decodeSaveCode(await encodeSaveCode());
-  ck('C23 clockJump 不进存档码', peek.clockJump === undefined && S.clockJump === 4,
+  ck('C25 clockJump 不进存档码', peek.clockJump === undefined && S.clockJump === 4,
     '码里 clockJump=' + peek.clockJump + ' · 本机 ' + S.clockJump);
   var old = {stars: 5, today: {date: dayAgo(1), seconds: 40, correct: 0, completions: 0, per: {}, picks: {}, items: []}, history: []};
   S = Object.assign(defaults(), old); delete S.clockJump; normalize();
-  ck('C24 老存档缺这个字段不炸', S.clockJump === 0 && S.today.seconds === 0 && S.history.length === 1,
+  ck('C26 老存档缺这个字段不炸', S.clockJump === 0 && S.today.seconds === 0 && S.history.length === 1,
     'clockJump=' + S.clockJump + ' · history=' + S.history.length);
-  ck('C25 缺字段那次跨天按正常归档（不判改表、不吞时长）',
+  ck('C27 缺字段那次跨天按正常归档（不判改表、不吞时长）',
     S.clockJump === 0 && S.today.seconds === 0 && S.history.length === 1 && S.history[0].sec === 40,
     'clockJump=' + S.clockJump + ' · seconds=' + S.today.seconds + ' · 归档 ' + JSON.stringify(S.history));
 
@@ -244,43 +259,84 @@ const DRIVE = `(async function(){
     return r;
   }
   var g1 = await wrongOnce(0, 2500);
-  ck('C26 答错后真实过 2.5 秒键盘恢复（锁定不是永久）', g1.lockedNow === false && g1.after === true,
+  ck('C28 答错后真实过 2.5 秒键盘恢复（锁定不是永久）', g1.lockedNow === false && g1.after === true,
     '锁定期内能按=' + g1.lockedNow + ' · 2.5 秒后能按=' + g1.after);
   var g2 = await wrongOnce(30000, 0);
-  ck('C27 时间前调 30 秒不能提前解锁（2 秒防爆破站得住）', g2.lockedNow === false && g2.after === false,
+  ck('C29 时间前调 30 秒不能提前解锁（2 秒防爆破站得住）', g2.lockedNow === false && g2.after === false,
     '前调 30 秒后立刻能按=' + g2.after + ' · 提示「' + g2.hint + '」');
   var g3 = await wrongOnce(-3600000, 2500);
-  ck('C28 时间倒拨 1 小时不能把键盘锁死', g3.after === true,
+  ck('C30 时间倒拨 1 小时不能把键盘锁死', g3.after === true,
     '倒拨后真实 2.5 秒能按=' + g3.after + ' · 提示「' + g3.hint + '」');
-  ck('C29 锁定值来自单调时钟而不是 epoch 毫秒', g1.lockVal < 1e12, 'gateLockUntil=' + Math.round(g1.lockVal));
+  ck('C31 锁定值来自单调时钟而不是 epoch 毫秒', g1.lockVal < 1e12, 'gateLockUntil=' + Math.round(g1.lockVal));
 
   __off(0);
   lastSay = ''; lastSayAt = 0;
   var d1 = dupSay('对啦');
   __off(3600000);
   var d2 = dupSay('对啦');
-  ck('C30 墙钟前调 1 小时，同一句仍然只念一遍', d1 === false && d2 === true,
+  ck('C32 墙钟前调 1 小时，同一句仍然只念一遍', d1 === false && d2 === true,
     '第一句出声=' + (d1 === false) + ' · 前调后第二句被去重=' + d2);
   __off(-3600000); await sl(1200);
   var d3 = dupSay('对啦');
-  ck('C31 墙钟倒拨后真实过 1.2 秒，重复句还能出声', d3 === false, '这一句被吞=' + d3);
+  ck('C33 墙钟倒拨后真实过 1.2 秒，重复句还能出声', d3 === false, '这一句被吞=' + d3);
   __off(0);
   var bkw = {};
   var w1 = noteWrong(bkw, 'colors');
   __off(-7200000); await sl(1200);
   var w2 = noteWrong(bkw, 'colors');
-  ck('C32 墙钟倒拨后真实过 1.2 秒，答错的鼓励语还能出声', w1 === true && w2 === true,
+  ck('C34 墙钟倒拨后真实过 1.2 秒，答错的鼓励语还能出声', w1 === true && w2 === true,
     '第一下出声=' + w1 + ' · 倒拨后 1.2 秒那下出声=' + w2);
   var bkw2 = {};
   __off(0);
   noteWrong(bkw2, 'colors');
   __off(7200000);
   var w4 = noteWrong(bkw2, 'colors');
-  ck('C33 墙钟前调 2 小时，紧接着的第二下答错不会两句叠着念', w4 === false, '第二下又出声=' + w4);
+  ck('C35 墙钟前调 2 小时，紧接着的第二下答错不会两句叠着念', w4 === false, '第二下又出声=' + w4);
   __off(0); clockAnchor();
 
+  // ===== 延长封顶（第二十一批）：限额+延长合计不许越过 2 小时 =====
+  // 存档入口：手改的码里 extraMin=999，normalize 按「还能延长多少」收回来（limitMin=120 时直接归 0）
+  S.limitMin = 10; S.extraMin = 999; normalize();
+  var cl1 = S.extraMin;
+  S.limitMin = 120; S.extraMin = 999; normalize();
+  var cl2 = S.extraMin;
+  ck('C36 存档入口把超额延长收回到封顶内', cl1 === 110 && cl2 === 0,
+    'limitMin=10: 999→' + cl1 + '（应为 110） · limitMin=120: 999→' + cl2 + '（应为 0）');
+  // 解锁路径（真链路，复用家长门的数字键盘）：合计已封顶时「家长解锁」不再延长、也不收休息屏；
+  // 对照组没到顶时照旧 +5 收屏 —— 证明上一条不是「解锁按钮坏了」
+  function tapAns(){
+    var bs = document.querySelectorAll('#gatePad [data-k]');
+    for(var i=0;i<bs.length;i++){ if(bs[i].dataset.k === gateAns[0]){ bs[i].click(); break; } }
+    for(var j=0;j<bs.length;j++){ if(bs[j].dataset.k === gateAns[1]){ bs[j].click(); break; } }
+  }
+  S.limitMin = 10; S.extraMin = 110; S.today = freshToday(); S.today.seconds = 7200;
+  showRest();
+  var preExt = S.extraMin;
+  $('#restUnlock').click(); tapAns();
+  var cappedOk = S.extraMin === preExt && document.getElementById('rest').classList.contains('show')
+    && $('#toast').textContent === '今天最多 2 小时，明天再来';
+  var cappedNote = '封顶：延长 ' + preExt + '→' + S.extraMin + ' · 休息屏还开着='
+    + document.getElementById('rest').classList.contains('show') + ' · 提示「' + $('#toast').textContent + '」';
+  S.limitMin = 10; S.extraMin = 0; S.today = freshToday(); S.today.seconds = 600;
+  showRest();
+  $('#restUnlock').click(); tapAns();
+  var freeOk = S.extraMin === 5 && !document.getElementById('rest').classList.contains('show');
+  ck('C37 硬顶上解锁不再延长（没到顶的对照组照旧 +5 并收屏）', cappedOk && freeOk,
+    cappedNote + ' · 对照：延长 0→' + S.extraMin + ' · 休息屏收了='
+    + !document.getElementById('rest').classList.contains('show') + ' · 提示「' + $('#toast').textContent + '」');
+  // 从家长中心退出走的是 leaveParent 的「反算再玩 5 分钟」：不掐 room 的话，limitMin=120 时
+  // 反算出 need=5 又把 extraMin 顶出硬顶。真链路：家长中心的左上角返回（backStep → leaveParent）
+  S.limitMin = 120; S.extraMin = 0; S.today = freshToday(); S.today.seconds = 7200;
+  go('parent');
+  $('#backBtn').click();
+  var lpExt = S.extraMin, lpToast = $('#toast').textContent;
+  var wlp = await until(function(){ return document.getElementById('rest').classList.contains('show'); }, 4000);
+  ck('C39 从家长中心退出也守硬顶', lpExt === 0 && lpToast === '今日 2 小时已用完'
+    && document.getElementById('rest').classList.contains('show'),
+    '延长保持 ' + lpExt + '（改前反算成 5 就破顶） · 提示「' + lpToast + '」 · 回乐园 ' + wlp + 'ms 内重新弹休息屏');
+
   out.errors = window.__err;
-  ck('C34 页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
+  ck('C40 页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
   var keys = Object.keys(out.checks);
   out.total = keys.length;
   out.ok = keys.every(function(k){ return out.checks[k]; });

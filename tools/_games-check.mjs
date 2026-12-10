@@ -331,7 +331,7 @@ async function run(){
   });
   ck('D1 HARD 里的 id 都还存在（改名不会悄悄失效）', dead.length === 0, dead.join(','));
   ck('D2 内容 id 不重复', dup.length === 0, dup.join(','));
-  var README_N = { story:40, poem:60, rhyme:37, hanzi:15 };
+  var README_N = { story:40, poem:51, rhyme:37, hanzi:15 };   // 词牌一律进阶（第二十一批），宝宝档诗词 = 117 - 66
   var mismatch = Object.keys(README_N).filter(function(k){ return easyN[k] !== README_N[k]; })
     .map(function(k){ return k+' 实际 '+easyN[k]+' / README 写 '+README_N[k]; });
   ck('D3 宝宝档数量等于 README 写给家长的数', mismatch.length === 0, mismatch.join(' · ') || JSON.stringify(easyN));

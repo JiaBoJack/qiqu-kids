@@ -428,8 +428,11 @@ function hideRest(){ restActive=false; $('#rest').classList.remove('show'); }
 function leaveParent(){
   const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
   if(limit>0 && S.today.seconds>=limit){
-    const need = Math.ceil((S.today.seconds+300)/60) - S.limitMin;
+    // 硬顶（第二十一批）：限额+延长合计不许越过 LIMIT_MAX，反算 5 分钟时先掐到「还能延长多少」
+    const room = LIMIT_MAX - S.limitMin;
+    const need = Math.min(Math.ceil((S.today.seconds+300)/60) - S.limitMin, room);
     if(need>S.extraMin){ S.extraMin=need; save(); toast('已延长 5 分钟'); }
+    else if(S.extraMin>=room) toast('今日 2 小时已用完');   // 已封顶：回乐园下一拍就弹休息屏，跟家长说清楚
   }
   go('home');
 }
@@ -482,12 +485,15 @@ function resumeAfterRest(){
 $('#restUnlock').addEventListener('click', ()=>{
   AudioFX.click();
   openGate(()=>{
-    hideRest();
     // 只有真的到点才记这 5 分钟：家长中心的「立即休息」只是提前锁屏，
-    // 孩子本来还有时间，解锁后不该把当天的限额悄悄加长
+    // 孩子本来还有时间，解锁后不该把当天的限额悄悄加长。
+    // 硬顶（第二十一批）：到顶就不再解锁——不然孩子刚回屋，下一拍 tick 又把他按回休息屏，来回闪
     const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+    const room = LIMIT_MAX - S.limitMin;
     const atLimit = limit>0 && S.today.seconds>=limit;
-    if(atLimit) S.extraMin += 5;
+    if(atLimit && S.extraMin>=room){ toast('今天最多 2 小时，明天再来'); return; }
+    if(atLimit) S.extraMin = Math.min(S.extraMin + 5, room);
+    hideRest();
     save();
     resumeAfterRest();
     // 不再另外播「再继续玩 5 分钟吧」：接回去的那一屏自己会开口，两句叠在一起孩子分不清在听哪个
