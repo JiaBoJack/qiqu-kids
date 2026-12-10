@@ -272,6 +272,21 @@ const CHECKS = [
     },
   },
   {
+    id: "poly-tts", g: "B", name: "TTS 多音字表全覆盖", file: "_poly-tts-check.mjs",
+    judge: (t) => {
+      if (/FAIL: sound\.js 里找不到/.test(t)) return { unknown: "sound.js 结构改了，_poly-tts-check 抓不到 TTS_POLY，等于没查" };
+      const cov = t.match(/语料 (\d+) 窗、盯 (\d+) 个字、规则命中 (\d+) 字、白名单 (\d+) 字、未覆盖 (\d+) 处、功能探针 (\d+)\/(\d+) 过/);
+      if (!cov) return { unknown: "没打印覆盖行，工具结构改了" };
+      const win = +cov[1], cand = +cov[2], rule = +cov[3], wl = +cov[4], miss = +cov[5], pOk = +cov[6], pAll = +cov[7];
+      if (cand < 90) return { unknown: "只盯 " + cand + " 个字（应 ≥90），候选清单缩水＝门瞎了" };
+      if (win < 2000) return { unknown: "语料只有 " + win + " 窗（应 ≥2000），抽取口径缩水" };
+      const missLines = t.split("\n").filter((l) => /^  /.test(l));
+      if (miss) return { fail: "有 " + miss + " 处多音字上下文没审过（没规则也没白名单理由）：" + missLines.slice(0, 3).map((l) => l.trim()).join(" / ") };
+      if (pOk !== pAll) return { fail: "功能探针只过 " + pOk + "/" + pAll + "（投诉句必须被改对、安全词不许误伤）" };
+      return { ok: cand + " 字全审过（规则命中 " + rule + " 字、白名单 " + wl + " 字、探针 " + pAll + " 过）" };
+    },
+  },
+  {
     id: "scene", g: "C", name: "正文点名物 vs 画面图形", file: "_scene-check.mjs",
     judge: (t) => {
       const total = num(t, /诗\/词共\s*(\d+)\s*首/), n = num(t, /图文对不上的\s*(\d+)\s*首/);
