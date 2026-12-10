@@ -858,6 +858,46 @@ function backupUndo(){
 }
 
 
+// 每条真实录音的原文件与作者——CC BY / CC BY-SA 的许可要求署名，这份清单就是署的地方。
+// 第一列是动物键：从前只有四列，靠「数组顺序 == js/sound.js 的 CALL_FILE 键顺序」对齐磁盘文件，
+// 谁调一次顺序就会把作者署到别的动物名下，屏上看不出来、也没有任何体检发现得了（审查第三十批）。
+// 现在逐条带键，由 tools/_sound-credit-check.mjs V2/V3 拿键对账 audio/z_<键>.mp3 与 README 那张表。
+const SOUND_CREDITS = [
+  ['cat','猫','Meow of a pleading cat.oga','Heismark','公有领域'],
+  ['dog','狗','Dog barking.webm','Dr. Nono YesMaybe','CC BY-SA 4.0'],
+  ['duck','鸭','Pekin duck &amp; mallard.ogg','WaderClub','CC BY-SA 4.0'],
+  ['cow','牛','Cow in Vezo.ogg','Gasybeaugosse2020','CC0'],
+  ['frog','青蛙','Single Frog Croak.oga','MichaeltheFox8621','CC BY-SA 4.0'],
+  ['lion','狮子','Lion sound effect.wav','Zagzav12','CC0'],
+  ['bear','熊','Bear growl.ogg','Shizhao','CC BY 3.0'],
+  ['rabbit','兔子','Rabbit oinks and squeaks.wav','kessir','CC0'],
+  ['tiger','老虎','Tiger sound effect.wav','Zagzav12','CC0'],
+  ['bird','小鸟','Birdsong mild sunny day.ogg','stephan','公有领域'],
+  ['goose','鹅','Greylag Goose (Anser anser) - Bærum, Norway 2021-04-03.mp3','Ryan Hodnett','CC BY-SA 4.0'],
+  ['monkey','猴子','Vervet Monkey (Chlorocebus pygerythrus) (W CERCOPITHECUS AETHIOPS R2 C2).ogg','British Library','CC BY 4.0'],
+  ['horse','马','Wiehern.ogg','Hü.','公有领域'],
+  ['pig','猪','Pig grunt - Erdie.ogg','erdie','CC BY 3.0']
+];
+// 下面三个数是「声音来源」那句要报给家长的，全部从 js/sound.js 的两张表现算（审查第三十批）：
+// 从前写的是「剪到 2 秒上下、峰值统一到 −4dBFS」，而逐条解码实测最短 0.67 秒（小猪）、最长 2.29 秒（马），
+// 峰值最响 −3.47dBFS（还是小猪）、14 条之间散开 1.27dB——家长照着「2 秒 / −4」核，条都对不上。
+function callSpanLabel(){
+  const s = Object.keys(AudioFX.callStats().seconds).map(k=>AudioFX.callStats().seconds[k]);
+  return Math.min.apply(null,s).toFixed(1)+'~'+Math.max.apply(null,s).toFixed(1);
+}
+// 峰值上限往「响」的方向取整（−3.47 → −3），屏上说的是「不高于」，取反方向就成了假话
+function callPeakLabel(){
+  const p = Object.keys(AudioFX.callStats().peakDb).map(k=>AudioFX.callStats().peakDb[k]);
+  return '−'+Math.abs(Math.ceil(Math.max.apply(null,p)));
+}
+// 「哪几样动物还没有现成录音」：拿游戏里那些带叫声的动物与 CALL_SECONDS 对差，不写死名字
+function callMissingSay(){
+  const s = AudioFX.callStats().seconds;
+  const miss = [];
+  ANIMALS.concat(FEED_PAIRS).forEach(a=>{ if(a.sound && !(a.sound in s) && miss.indexOf(a.name)<0) miss.push(a.name); });
+  return miss.length ? '只有'+miss.join('、')+'没有现成录音，仍用现场合成的叫声兜底' : '每一种动物都有现成录音';
+}
+
 function renderParent(){
   importArmed = false;   // 这一屏整块重建，「再点一次确认覆盖」的按钮文字会回到默认，标记必须跟着清
   const t = S.today;
@@ -1070,24 +1110,9 @@ function renderParent(){
       '<div class="usage-note" id="backupMsg" role="status" style="min-height:20px"></div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('music',22)+'声音来源与许可</h3>'+
-      '<div class="usage-note">动物叫声用的是 Wikimedia Commons 上的真实录音，剪到 2 秒上下、峰值统一到 −4dBFS 后随包离线播放；只有小鱼没有现成录音，仍用现场合成的叫声兜底。下列录音按各自许可署名（CC0 / 公有领域 / CC BY / CC BY-SA），改造方式为剪裁、高通滤波、淡入淡出和响度归一化。</div>'+
-      '<details class="sound-credit"><summary>展开 14 条录音的原文件与作者</summary>'+
-        [
-          ['猫','Meow of a pleading cat.oga','Heismark','公有领域'],
-          ['狗','Dog barking.webm','Dr. Nono YesMaybe','CC BY-SA 4.0'],
-          ['鸭','Pekin duck &amp; mallard.ogg','WaderClub','CC BY-SA 4.0'],
-          ['牛','Cow in Vezo.ogg','Gasybeaugosse2020','CC0'],
-          ['青蛙','Single Frog Croak.oga','MichaeltheFox8621','CC BY-SA 4.0'],
-          ['狮子','Lion sound effect.wav','Zagzav12','CC0'],
-          ['熊','Bear growl.ogg','Shizhao','CC BY 3.0'],
-          ['兔子','Rabbit oinks and squeaks.wav','kessir','CC0'],
-          ['老虎','Tiger sound effect.wav','Zagzav12','CC0'],
-          ['小鸟','Birdsong mild sunny day.ogg','stephan','公有领域'],
-          ['鹅','Greylag Goose (Anser anser) - Bærum, Norway 2021-04-03.mp3','Ryan Hodnett','CC BY-SA 4.0'],
-          ['猴子','Vervet Monkey (Chlorocebus pygerythrus) (W CERCOPITHECUS AETHIOPS R2 C2).ogg','British Library','CC BY 4.0'],
-          ['马','Wiehern.ogg','Hü.','公有领域'],
-          ['猪','Pig grunt - Erdie.ogg','erdie','CC BY 3.0']
-        ].map(x=>'<div class="usage-note" style="margin:2px 0 6px">'+x[0]+' · 《'+x[1]+'》 · '+x[2]+' · '+x[3]+'</div>').join('')+
+      '<div class="usage-note">动物叫声用的是 Wikimedia Commons 上的真实录音，剪到 '+callSpanLabel()+' 秒、峰值不高于 '+callPeakLabel()+'dBFS，随包离线播放；'+callMissingSay()+'。下列录音按各自许可署名（CC0 / 公有领域 / CC BY / CC BY-SA），改造方式为剪裁、高通滤波、淡入淡出和峰值归一化。</div>'+
+      '<details class="sound-credit"><summary>展开 '+SOUND_CREDITS.length+' 条录音的原文件与作者</summary>'+
+        SOUND_CREDITS.map(x=>'<div class="usage-note" style="margin:2px 0 6px">'+x[1]+' · 《'+x[2]+'》 · '+x[3]+' · '+x[4]+'</div>').join('')+
         '<div class="usage-note">以上文件均可在 commons.wikimedia.org 用文件名检索到原始页面。</div>'+
       '</details>'+
     '</div>'+

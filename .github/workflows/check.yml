@@ -1,14 +1,15 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外二十道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外二十一道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
 # _contrast-check 文字对比度、_games-check 题库与内容分层、_audio-keys-check 音频键对账与陈旧、
 # _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止、_wipe-check 清空进度与换回、
 # _parent-check 家长中心写给家长的数字、_week-check 最近 7 天与打卡尺子、
-# _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径）。
+# _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径、
+# _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -288,6 +289,20 @@ jobs:
         # 修法：两处 toast 改报 extraMin 的真增量，新增 limitMaxLabel()，六处话术全部由常量拼出。
         # 判据 U1–U15 与十组证伪写在 tools/_rest-check.mjs 文件头与 docs/当前状态.md §3.30。
         run: node tools/_rest-check.mjs
+
+      - name: 声音来源口径体检（家长面前那句剪几秒、峰值多少 dBFS，必须是磁盘上那个字节）
+        # 审查第三十批：家长中心「声音来源与许可」那一节对家长承诺了四件事，改前一条都不成立，
+        # 且此前二十道门一道都没看过这段话（grep -rln 'Heismark|署名' tools/*.mjs 为空）——
+        # ①「剪到 2 秒上下」：headless Chrome 逐条 decodeAudioData 实测 0.67~2.29 秒；
+        # ②「峰值统一到 −4dBFS」：实测 −4.74…−3.47，猪 −3.47 高出承诺 0.53dB，且根本没「统一」；
+        # ③「改造方式为…响度归一化」：只做过峰值归一化，14 条综合响度 −13.9…−24.9 LUFS 散 11 LU；
+        # ④「展开 14 条」是写死的字面量，署名清单少一行标题照旧说 14；
+        # 另两处结构问题：署名清单没有动物键（靠数组顺序 == CALL_FILE 键顺序对齐磁盘文件，换序即错位）、
+        # README 那 14 行与屏上清单无人对账。
+        # 修法：js/sound.js 加 CALL_PEAK_DB 与 callStats()，js/meta.js 加 SOUND_CREDITS（第一列改成动物键）
+        # 与 callSpanLabel()/callPeakLabel()/callMissingSay()，屏上那句与两处条数全部由表现算，README 同步。
+        # 判据 V1–V15 与十一组证伪写在 tools/_sound-credit-check.mjs 文件头与 docs/当前状态.md §3.31。
+        run: node tools/_sound-credit-check.mjs
 
       - name: 上传完整日志
         if: always()

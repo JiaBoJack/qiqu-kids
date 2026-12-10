@@ -201,6 +201,10 @@ const AudioFX = (() => {
   const CALL_FILE = {cat:1,dog:1,duck:1,cow:1,frog:1,lion:1,bear:1,rabbit:1,tiger:1,bird:1,goose:1,monkey:1,horse:1,pig:1};
   // 每条录音剪好的实际时长（秒）：元数据还没到时用它，夸奖才不会被叫声压住
   const CALL_SECONDS = {cat:1.93,dog:1.93,duck:1.93,cow:1.25,frog:1.83,lion:2.04,bear:2.04,rabbit:2.04,tiger:2.04,bird:2.04,goose:1.83,monkey:2.04,horse:2.32,pig:.71};
+  // 每条录音解出来量到的实际峰值（dBFS，越负越轻）：家长中心「声音来源」那句拿它向家长
+  // 承诺峰值上限，所以重录/换文件必须连同这张表一起复核（tools/_sound-credit-check.mjs V13/V14
+  // 逐条把它对回 audio/z_*.mp3 的真实字节，说假话或随手放宽都当场红）。
+  const CALL_PEAK_DB = {cat:-4.47,dog:-4.12,duck:-4.36,cow:-4.37,frog:-4.45,lion:-4.22,bear:-4.45,rabbit:-4.74,tiger:-4.07,bird:-4.54,goose:-4.29,monkey:-4.36,horse:-4.42,pig:-3.47};
   const callEls = {}, callDur = {};
   function callEl(name){
     if(callEls[name] !== undefined) return callEls[name] || null;
@@ -225,6 +229,8 @@ const AudioFX = (() => {
   return {
     unlock(){ ensure(); preloadCalls(); },
     arrange, endSong, stopCalls, hasReal(name){ return !!CALL_FILE[name]; },
+    // 家长中心「声音来源与许可」那一句要照着这两张表说话（不是 hasReal：那一张会在文件读坏时被删条目）
+    callStats(){ return {seconds: CALL_SECONDS, peakDb: CALL_PEAK_DB}; },
     click(){ tone({f:620,f2:840,type:'triangle',dur:.07,vol:.25}); },
     pop(){ tone({f:420,f2:920,type:'sine',dur:.09,vol:.4}); noise({dur:.05,vol:.12,f:2400}); },
     success(){ [523.25,659.25,783.99,1046.5].forEach((f,i)=>tone({f,type:'triangle',dur:.22,vol:.32,delay:i*.09})); },
