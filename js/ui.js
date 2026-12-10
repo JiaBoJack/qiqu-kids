@@ -155,3 +155,14 @@ function award(n, fromEl){
 }
 // 今天还剩多少星可攒，给家长中心和小铺页脚用
 function starRoom(){ return Math.max(0, DAILY_STAR_CAP - S.today.earnedStars); }
+// 「答对一题」是一件事实，不是一串要各自记得写的赋值：总数 +1、这一项的分项 +1、再给 1 颗星。
+// 第二十七批实测之前它散在 7 个答题点各写各的 —— 7 处 award(1 给星、其中只有 5 处顺手写
+// S.today.correct、只有 4 处写分项（per[Round.game]、per[id]、per.feed、per.puzzle）：
+// 记忆翻牌那两处配成一对只给星（实测配 3 对 → 星星 +3、家长屏「今日答对」还是 0），
+// 故事屋/诗词堂/汉字那处只写总数不写分项（家长看到的各游戏分项之和永远比「今日答对」少）。
+// 全部收成这一个入口，_skill-check 的 S3/S4 就按「Σ分项 === 总数、award(1) 只此一处」钉住
+function rightAnswer(id, el){
+  S.today.correct++;
+  if(S.today.per[id]) S.today.per[id].correct++;
+  return award(1, el);
+}

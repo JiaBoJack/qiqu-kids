@@ -143,8 +143,8 @@ function applyPattern(){
 }
 
 /* ================= 状态 ================= */
-// 每天最多攒这么多颗星。收益只有两条路：答对一题 +1（全站 7 处 award(1)，藏在各游戏的
-// 答对事件里）、完成一局 +3（当天第 3 局达成每日目标给 5，同一内容当天重复只给 1）
+// 每天最多攒这么多颗星。收益只有两条路：答对一题 +1（各游戏的答对事件统一走 ui.js 的
+// rightAnswer()，第二十七批起全站只有那一个写入口）、完成一局 +3（当天第 3 局达成每日目标给 5，同一内容当天重复只给 1）
 // —— 全玩一遍实测约 143 颗/天（12 个选择题游戏就是 69+36），
 // 光把 48 首儿歌点一遍就有 146 颗，同一天重复玩一个游戏也是 20 次给 22 颗。
 // 所以按「一局 3 颗」定的价格根本兜不住：小铺四类 2100 颗，放开玩一两天就买齐了。
@@ -430,8 +430,15 @@ function revealNextLine(cur, box){
 }
 const PRAISE = ['{n}真棒！','对啦！','{n}厉害！','找到了！'];
 const ENCOURAGE = ['再试试。','再找找。','{n}再看看。'];
-function skillOf(id){ return S.skill[id]==null ? .6 : S.skill[id]; }
-function recordSkill(id, ok){ S.skill[id] = Math.round((skillOf(id)*.7 + (ok?1:0)*.3)*1000)/1000; }
+// 掌握度就这四个数：没玩过的起点、最近这一次占多大比重、「已掌握 / 需陪伴」两条线。
+// 家长中心那句「答对涨几个百分点、答错降几个百分点」是拿这几个数算出来的（第二十七批），
+// 所以改这里一定会让 _skill-check 的 S1 红 —— 不能再出现「写给家长的话与代码不是同一把尺子」
+const SKILL_BASE = .6, SKILL_STEP = .3, SKILL_HI = .8, SKILL_LO = .45;
+// 家长中心那句要打的两个数：从「没玩过」那个起点出发，答对/答错一次各挪几个百分点。
+// 写成常量是为了屏上的话、代码里的算法、门里的判据三方是同一个来源（_skill-check S1 对账）
+const SKILL_UP_PP = Math.round(SKILL_STEP*(1-SKILL_BASE)*100), SKILL_DOWN_PP = Math.round(SKILL_STEP*SKILL_BASE*100);
+function skillOf(id){ return S.skill[id]==null ? SKILL_BASE : S.skill[id]; }
+function recordSkill(id, ok){ S.skill[id] = Math.round((skillOf(id)*(1-SKILL_STEP) + (ok?1:0)*SKILL_STEP)*1000)/1000; }
 // 一局里只把第一次错答记进技能值：孩子乱点时每一下都算失败，0.6 连点四次就掉到 0.14，
 // 后面的内容会突然降级。返回 true 才出声，免得第二下把上一句鼓励当场掐断。
 function noteWrong(bucket, id){
@@ -442,7 +449,7 @@ function noteWrong(bucket, id){
   bucket.wrongAt = now;
   return !quiet;
 }
-function levelOf(id){ const v = skillOf(id); return v>=.8 ? 2 : (v<=.45 ? 0 : 1); }
+function levelOf(id){ const v = skillOf(id); return v>=SKILL_HI ? 2 : (v<=SKILL_LO ? 0 : 1); }
 function adapt(id){
   const lv = levelOf(id), small = S.age==='small';
   return {

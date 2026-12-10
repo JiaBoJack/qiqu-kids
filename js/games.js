@@ -669,9 +669,8 @@ function handleAnswer(btn){
   if(correct){
     Round.locked=true;
     btn.classList.add('correct');
-    S.today.correct++; S.today.per[Round.game].correct++;
     recordSkill(Round.game, true);
-    award(1, btn);
+    rightAnswer(Round.game, btn);
     const cfg = GAME_CFG[Round.game];
     if(cfg.onCorrect) cfg.onCorrect(btn, Round.data, nextRound);
     else{ AudioFX.success(); FX.burstAt(btn,26,1); const w = nm(pick(PRAISE)); speak(w); sayNext(nextRound, w, 950); }
@@ -713,8 +712,7 @@ function bindGameWrap(id){
 GAME_IDS.filter(id=>GAME_CFG[id]).forEach(bindGameWrap);
 function finishCustom(id, el, say){
   Round.locked = true;
-  S.today.correct++; S.today.per[id].correct++;
-  recordSkill(id, true); award(1, el); save();
+  recordSkill(id, true); rightAnswer(id, el); save();
   AudioFX.success(); FX.burstAt(el, 30, 1.1);
   if(say) speakCn(say);
   later(nextRound, Math.max(1250, say ? sayMs(say) : 0));
@@ -1176,7 +1174,7 @@ function memClick(idx){
         document.querySelector('#wrap-memory [data-midx="'+b.i+'"]').classList.add('done');
         Memory.matched++; Memory.open=[]; Memory.lock=false;
         recordSkill('memory', true); save();
-        award(1, el); AudioFX.success(); FX.burstAt(el,18,1);
+        rightAnswer('memory', el); AudioFX.success(); FX.burstAt(el,18,1);
         speak('这两张都是'+(MEM_NAMES[a.k]||a.k)+'，配成一对。');
         if(Memory.matched>=Memory.pairs) later(()=>completeGame('memory'), 800);
       }, 380);
@@ -1334,8 +1332,7 @@ function feedTry(key){
     const say = Feed.pair.name+'吃'+FOODS[key].name+'。'+Feed.pair.why;
     const wait = howl ? howl+60 : 520;
     later(()=>speakCn(say), wait);
-    S.today.correct++; S.today.per.feed.correct++;
-    recordSkill('feed', true); award(1, drop); save();
+    recordSkill('feed', true); rightAnswer('feed', drop); save();
     later(()=>{
       Feed.round++;
       if(Feed.round >= Feed.total) completeGame('feed');
@@ -1418,8 +1415,7 @@ function puzzleClick(e){
     AudioFX.success(); FX.burstAt(grid || $('#wrap-puzzle'), 34, 1.2);
     const say = '拼好啦！'+(Puzzle.n*Puzzle.n)+' 块拼成'+PUZZLE_PICS[Puzzle.kind].name+'！';
     speakCn(say);
-    S.today.correct++; S.today.per.puzzle.correct++;
-    recordSkill('puzzle', true); award(1, grid); save();
+    recordSkill('puzzle', true); rightAnswer('puzzle', grid); save();
     later(()=>{
       Puzzle.round++;
       if(Puzzle.round >= Puzzle.total) completeGame('puzzle');

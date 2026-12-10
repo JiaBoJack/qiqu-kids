@@ -467,7 +467,7 @@ function resumeAfterRest(){
     if(!Memory.pairs || !Memory.cards.length) return;   // 没真正开局就别重画，否则 matched(0)>=pairs(0) 会白送一次完成
     if(Memory.open.length===2){
       const a=Memory.open[0], b=Memory.open[1];
-      if(a.k===b.k){ a.done=b.done=true; Memory.matched++; recordSkill('memory',true); award(1,null); }
+      if(a.k===b.k){ a.done=b.done=true; Memory.matched++; recordSkill('memory',true); rightAnswer('memory',null); }
       a.up=b.up=false; Memory.open=[];
     }
     // 休息把「先看一眼」的倒计时掐了：回来时若还在看牌阶段，牌得先全翻起来，
@@ -1014,12 +1014,20 @@ function renderParent(){
         '<div class="usage-note" style="margin:10px 0 4px;font-weight:900;color:var(--ink)">'+grp[0]+'</div>'+
         grp[1].map(id=>{
           const g = GAMES.find(x=>x.id===id);
+          // 没玩过的游戏在存档里根本没有键，skillOf() 给的 0.6 只是「算难度用的起点」，
+          // 不是「孩子已经会了 60%」。从前这里把起点直接画给家长（第二十七批实测：全新存档
+          // 20 行全是「60% · 练习中」，一条记录都没有），改成显「还没玩」+ 空条
+          const played = Object.prototype.hasOwnProperty.call(S.skill, id);
           const v = skillOf(id), lv = levelOf(id);
-          const tag = lv===2?'已掌握':(lv===0?'需陪伴':'练习中');
-          return '<div class="chart-row"><span class="cl">'+g.name+'</span><span class="track"><span class="bar" style="--c:'+g.c+';width:'+Math.round(v*100)+'%"></span></span><span class="cv">'+tag+'</span></div>';
+          const tag = !played ? '还没玩' : (lv===2?'已掌握':(lv===0?'需陪伴':'练习中'));
+          return '<div class="chart-row"><span class="cl">'+g.name+'</span><span class="track"><span class="bar" style="--c:'+g.c+';width:'+(played?Math.round(v*100):0)+'%"></span></span><span class="cv">'+tag+'</span></div>';
         }).join('')
       ).join('')+
-      '<div class="usage-note">答得顺就自动加选项、加数量；连续答错会自动放慢、减少干扰并给提示。掌握度按最近表现平滑更新，不会因一次失误骤降。</div>'+
+      // 「自动放慢」「不会因一次失误骤降」是写没了的：语速只跟年龄档走（js/sound.js 的 u.rate），
+      // 一次答错实测从 60% 掉到 42%、标签当场翻一档。现在这句里的两个数从常量算
+      '<div class="usage-note">掌握度看的是最近表现：答对一次约涨 '+SKILL_UP_PP+' 个百分点，答错一次约降 '+SKILL_DOWN_PP+
+        ' 个（降得比涨得快，要连着答对几遍才回得来）；一局里连点好几下只算第一次答错。答得顺会自动加选项、加数量，'+
+        '答错会减掉干扰项、把该点的亮起来提示。没玩过的标「还没玩」，不算进掌握度。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('chart',22)+'最近 7 天 · 已连续 '+streakDays()+' 天</h3>'+
       trendHTML+

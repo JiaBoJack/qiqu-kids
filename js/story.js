@@ -24,8 +24,8 @@ function showQuiz(wrap, quiz, cb){
     if(!b || locked) return;
     if(b.dataset.correct==='1'){
       locked=true; b.classList.add('correct');
-      AudioFX.success(); FX.burstAt(b,26,1); award(1,b);
-      S.today.correct++; recordSkill(skillId, true); save();
+      AudioFX.success(); FX.burstAt(b,26,1); rightAnswer(skillId, b);
+      recordSkill(skillId, true); save();
       quizPending = ()=>{ locked=false; cb(); };
       later(()=>{ quizPending=null; cb(); }, 950);
     }else{

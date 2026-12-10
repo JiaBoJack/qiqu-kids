@@ -256,6 +256,17 @@ jobs:
         # 判据 W1–W8 与五组证伪写在 tools/_week-check.mjs 文件头与 docs/当前状态.md §3.27。
         run: node tools/_week-check.mjs
 
+      - name: 掌握度与「今日答对」口径体检（答对一题全站只能有一个写入口）
+        # 审查第二十七批：「答对一题」这件事原先散在 7 个答题点各写各的——7 处 award(1 给星、其中只有 5 处
+        # 顺手写 S.today.correct、只有 4 处写分项（per[Round.game]、per[id]、per.feed、per.puzzle）。实测家长中心真进「找一找记忆」配成 3 对：星星 +3、
+        # 「今日攒星 3/60」，可那张「今日答对」卡照旧 0、分项也没动；故事屋/诗词堂/汉字只写总数不写分项。
+        # 从没玩过的游戏显「60% · 练习中」（skillOf 的 .6 是算难度的起点，不是成绩）；写给家长那句
+        # 「连续答错会自动放慢」产品里根本没有（语速只跟 S.age 走）、「不会因一次失误骤降」实测一次答错 60%→42%。
+        # 修法：js/ui.js 的 rightAnswer() 成为全站唯一写入口，js/core.js 把掌握度四个数提成常量、
+        # 屏上那两个百分点数从常量算，掌握度行按「有没有这个键」显「还没玩」。
+        # 判据 S1–S10 与七组证伪写在 tools/_skill-check.mjs 文件头与 docs/当前状态.md §3.28。
+        run: node tools/_skill-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7
