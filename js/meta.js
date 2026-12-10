@@ -534,12 +534,20 @@ $('#restParent').addEventListener('click', ()=>{
 })();
 
 /* ================= 家长中心 ================= */
+// 家长中心「掌握度」那 20 行按能力分成几组。这份表既渲染家长屏那张卡，也是设计理念卡 4
+// 那句「按能力分组」的数字来源（_design-check T14 逐组核对真的上了屏、20 个游戏一个不多一个不少）
+const GROUPS = [
+  ['认知基础',['animals','colors','counting','shapes','pattern','compare','sort','math']],
+  ['观察与思维',['shadow','mix','order','puzzle']],
+  ['听记与自理',['listen','feed','memory','music']],
+  ['听读学堂',['story','poem','rhyme','hanzi']]
+];
 const DESIGN = [
-  {c:'var(--sunny)', i:'sprout', t:'分龄适配（2-3 / 4-5 岁）', p:'2-3岁：2-3选1、数到3-4、3-4种形状、语速更慢；4-5岁：3-4选1、数到5-10、4-5种形状、加入跟弹旋律。同一套内容，两种难度。'},
-  {c:'var(--sky)', i:'soundOn', t:'语音优先，不识字也能玩', p:'每个指令都有语音朗读 + 图形提示，可一键重听。文字只是辅助，界面靠图标和颜色即可导航。'},
-  {c:'var(--coral)', i:'hand', t:'大目标 · 容错交互', p:'点击目标最小 53px（在安卓 48dp 建议底线之上），喂一喂同时支持拖拽和点选（点食物再点动物），不让精细动作成为障碍。答错没有惩罚，只有鼓励；错两次后自动高亮提示。'},
-  {c:'var(--sky)', i:'eye', t:'不只是选择题 · 六种新玩法', p:'找影子（图形恒常）、看仔细（颜色+形状双条件）、排排队（大小排序）、听指令（两步/三步听觉记忆）、喂一喂（常识配对+拖拽）、拼一拼（2×2 / 3×3 空间拼图）。每种玩法锻炼的能力不同，家长中心按能力分组看掌握度。'},
-  {c:'var(--grass)', i:'star', t:'即时正向反馈', p:'每答对一题：星星飞入计数器 + 彩带 + 音效 + 语音夸奖。每局 4-7 题短闭环（按掌握度自动加减），完成有庆祝页、贴纸奖励，攒下的星星还能在星星小铺换主题，形成「玩→奖→再玩」循环。'},
+  {c:'var(--sunny)', i:'sprout', t:'分龄适配（2-3 / 4-5 岁）', p:'2-3岁：'+adaptSpan('small','opts')+'选1、数到'+adaptSpan('small','countMax')+'、'+adaptSpan('small','shapePool')+'个形状，朗读压到 '+TTS_RATE.small+' 倍速；4-5岁：'+adaptSpan('big','opts')+'选1、数到'+adaptSpan('big','countMax')+'、'+adaptSpan('big','shapePool')+'个形状，朗读 '+TTS_RATE.big+' 倍速。同一套内容，两种难度。音乐琴键不分年龄档：两档进来的琴键、能选的歌、跟弹全都一样。'},
+  {c:'var(--sky)', i:'soundOn', t:'语音优先，不识字也能玩', p:'每个指令都有语音朗读 + 图形提示，'+REPLAY_SCREENS.length+'/'+GAME_IDS.length+' 个内容屏自带「再听一遍」键（'+Object.keys(GAME_CFG).length+' 个选择题屏、喂一喂、拼一拼、记忆翻牌）。音乐和诗词/儿歌/汉字/故事四个列表页只在进去时念一句，屏上没有重听键，想再听只能退出去，再进一次。文字只是辅助，界面靠图标和颜色即可导航。'},
+  {c:'var(--coral)', i:'hand', t:'大目标 · 容错交互', p:'可点目标的短边不小于 '+TAP_FLOOR+'px，全站只有 '+TAP_EXCEPTIONS.length+' 条例外：'+TAP_EXCEPTIONS.map(e=>e.name+'—'+e.why).join('；')+'。喂一喂同时支持拖拽和点选（点食物再点动物），不让精细动作成为障碍。答错没有惩罚，只有鼓励；错 '+HINT_AFTER+' 次后自动高亮提示。'},
+  {c:'var(--sky)', i:'eye', t:'不只是选择题 · 六种新玩法', p:'找影子（图形恒常）、看仔细（颜色+形状双条件）、排排队（大小排序）、听指令（两步/三步听觉记忆）、喂一喂（常识配对+拖拽）、拼一拼（2×2 / 3×3 空间拼图）。每种玩法锻炼的能力不同，家长中心把 '+GAME_IDS.length+' 个游戏按 '+GROUPS.length+' 组能力分开看掌握度（'+GROUPS.map(function(g){return g[0];}).join('、')+'）。'},
+  {c:'var(--grass)', i:'star', t:'即时正向反馈', p:'每答对一题：星星飞入计数器 + 彩带 + 音效 + 语音夸奖。一局做几轮按掌握度自动加减：选择题 '+quizSpan()+' 题、喂一喂 '+feedSpan()+' 口、拼一拼 '+spanOf(['small','big'].map(puzzleTotal))+' 幅。完成有庆祝页、贴纸奖励，攒下的星星还能在星星小铺换主题，形成「玩→奖→再玩」循环。'},
   {c:'var(--grape)', i:'lock', t:'家长门 + 时间管理', p:'进入家长区要算一道两位数乘法，孩子无法模仿。默认'+defaults().limitMin+'分钟屏幕时间，到点进入温和的休息屏（夜空+睡觉小熊），家长解锁可延长'+LIMIT_STEP+'分钟；从家长中心退回乐园时若已到点，也会补'+LIMIT_STEP+'分钟。'},
   {c:'var(--orange)', i:'shield', t:'无广告 · 无外链 · 无内购', p:'幼儿界面没有任何跳转、外部链接和真实付费；星星只在本地记账、只能换主题/相框/装扮/花纹，没有真实付费。所有出口都经过家长门，孩子不可能误触到浏览器或商店。'},
   {c:'var(--pink)', i:'wifiOff', t:'离线优先 · 隐私本地', p:'资源全部本地化，无网络也能玩；学习数据只存本机，不收集任何个人信息，符合《未成年人网络保护条例》与 GDPR-K 精神。'},
@@ -1058,10 +1066,7 @@ function renderParent(){
       '<div class="usage-note">星星只存在本机，不能充值、没有真实货币；买主题、相框、装扮、花纹会扣星星，但不会丢贴纸和成就，买过的可以随时换着用。数星星本身就是给 2-5 岁孩子的口算素材。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('chart',22)+'掌握度 · 难度自适应</h3>'+
-      [['认知基础',['animals','colors','counting','shapes','pattern','compare','sort','math']],
-       ['观察与思维',['shadow','mix','order','puzzle']],
-       ['听记与自理',['listen','feed','memory','music']],
-       ['听读学堂',['story','poem','rhyme','hanzi']]].map(grp=>
+      GROUPS.map(grp=>
         '<div class="usage-note" style="margin:10px 0 4px;font-weight:900;color:var(--ink)">'+grp[0]+'</div>'+
         grp[1].map(id=>{
           const g = GAMES.find(x=>x.id===id);

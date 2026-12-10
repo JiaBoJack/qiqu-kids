@@ -450,8 +450,9 @@ function noteWrong(bucket, id){
   return !quiet;
 }
 function levelOf(id){ const v = skillOf(id); return v>=SKILL_HI ? 2 : (v<=SKILL_LO ? 0 : 1); }
-function adapt(id){
-  const lv = levelOf(id), small = S.age==='small';
+// 难度只由「年龄档 + 掌握度档」决定，抽成纯函数：家长中心「分龄适配」那六个数字由它现算
+// （_design-check T5 对账）。原先那六个数是手抄在文案里的，adapt 里改一个数文案就假一次。
+function adaptAt(small, lv){
   return {
     opts: small ? (lv===2?3:2) : (lv===0?3:4),
     countMax: small ? (lv===2?4:3) : (lv===0?5:10),
@@ -459,3 +460,27 @@ function adapt(id){
     pairs: small ? (lv===2?4:3) : (lv===0?3:(lv===2?5:4))
   };
 }
+// 某一档年龄里三个掌握度档会把某个参数拉到几到几 —— 屏上那句「数到 3-4」就是这个区间
+function adaptSpan(ageKey, field){
+  const a = [0,1,2].map(lv => adaptAt(ageKey==='small', lv)[field]);
+  const lo = Math.min(...a), hi = Math.max(...a);
+  return lo===hi ? String(lo) : lo+'-'+hi;
+}
+function adapt(id){ return adaptAt(S.age==='small', levelOf(id)); }
+// 可点目标的短边底线（自家定的线，比安卓建议的 48dp 略低）。_design-check T1 在 320/390 两个
+// 视口逐屏实测：越过这条线、又不在下面那份例外清单里的，门直接红。
+const TAP_FLOOR = 40;
+// 全站刻意留在底线之下的可点目标，一共三条。id 给门认，name/why 给家长看（家长中心那张卡
+// 的例外条数与名字都由这份清单现算，_design-check T3/T4 对账）：改这里文案跟着改，反过来
+// 往清单里塞新例外而不改产品，门直接红。
+const TAP_EXCEPTIONS = [
+  {id:'musicKey', name:'音乐琴键', why:'窄屏上 8 个白键排不下，只能压窄'},
+  {id:'wipeBtn', name:'「清空全部进度」那颗按钮', why:'危险操作，故意做小、再点一次才生效，防误触'},
+  {id:'readLine', name:'逐句点读的那几行', why:'横屏时整篇要一屏摊开，一句的高度只能让给「整篇都在同一屏里」'}
+];
+// 一局里连错几次就把该点的亮起来：两处提示代码（选项题、排排队）与给家长看的那句话同源
+const HINT_AFTER = 2;
+// 自带「再听一遍」的内容屏清单。音乐和诗词/儿歌/汉字/故事四个列表页不在里面——它们只在进去时
+// 念一句、屏上没有重听键（_design-check T7 逐屏实测，与这份清单不符就红，将来补键要一起改）
+const REPLAY_SCREENS = ['animals','colors','counting','shapes','pattern','compare','sort','math',
+  'shadow','mix','order','listen','feed','puzzle','memory'];

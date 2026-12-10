@@ -364,7 +364,7 @@ function speakTts(text){
     speechSynthesis.cancel();
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
-    u.rate = S.age==='small' ? .85 : .95; u.pitch = 1.25; u.volume = 1;
+    u.rate = ttsRate(); u.pitch = 1.25; u.volume = 1;
     speechSynthesis.speak(u);
   }catch(e){}
 }
@@ -380,14 +380,14 @@ function speakSeq(text){
   try{
     const u = new SpeechSynthesisUtterance(text);
     u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
-    u.rate = S.age==='small' ? .85 : .95; u.pitch = 1.25; u.volume = 1;
+    u.rate = ttsRate(); u.pitch = 1.25; u.volume = 1;
     speechSynthesis.speak(u);   // 不 cancel，浏览器自己会排着念完
   }catch(e){}
 }
 // 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够。
 // 引擎是按年龄压过速的（small .85 / big .95），估时得同样除回来：不补偿的话 2-3 岁档
 // 每句都短估约 18%，下一句正好压在上一句的尾巴上，「一条、两条」就念成「一条、两」
-function sayMsTts(text){ return Math.round(sayMsBase(text) / (S.age==='small' ? .85 : .95)); }
+function sayMsTts(text){ return Math.round(sayMsBase(text) / (ttsRate())); }
 // 合成录音是按 Edge 的 -12% 做的，跟 S.age 那个倍速没关系。仓库里 PD 表实测 291 条正文句：
 // 真实时长和 sayMsBase 的平均差 0.5%，除上倍速就多算 17.6%，静音档会让每页多站两秒
 function sayMsBase(text){ return 700 + text.length*260; }
@@ -498,8 +498,13 @@ function hush(){
 }
 // 壳子里 onPause 时 JS 马上就被冻住，得留个入口让原生先把声音收掉
 window.hush = hush;
+// 朗读语速只跟年龄档走：这四个数原先散写在四处（两次 u.rate、一次估时、一次原生 setRate），
+// 改一处漏三处。家长中心那张「分龄适配」卡写的 0.85 / 0.95 现在引 TTS_RATE 现算，
+// _design-check T9 对账（并禁止这四处再散写字面量）、_skill-check S9 钉住「语速只跟年龄档走」
+const TTS_RATE = {small:.85, big:.95};
+function ttsRate(){ return S.age==='small' ? TTS_RATE.small : TTS_RATE.big; }
 function syncTtsRate(){
-  try{ if(window.AndroidTts && window.AndroidTts.setRate) window.AndroidTts.setRate(S.age==='small' ? 0.85 : 0.95); }catch(e){}
+  try{ if(window.AndroidTts && window.AndroidTts.setRate) window.AndroidTts.setRate(ttsRate()); }catch(e){}
 }
 const ORIENTS = [
   {id:'landscape', name:'固定横屏', hint:'转手机也不会竖过来，放在桌上或支架上玩最稳。'},

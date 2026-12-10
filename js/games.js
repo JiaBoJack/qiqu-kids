@@ -615,11 +615,28 @@ const GAME_CFG = {
     }
   }
 };
+// 一局做几轮，三处各有算法，全部收在这三个函数里：家长中心「一局 4-7 题」那句由它们现算
+// （_design-check T8 对账）。原先那串数字是手抄的，改这里不改文案就等于骗家长。
+function quizTotal(id, lv){
+  // 分一分只有三个筐，局数排太多就是同一筐反复，孩子会开始乱点
+  return (id==='order'||id==='listen'||id==='sort') ? (lv===0?4:5) : (lv===0?5:(lv===2?7:6));
+}
+function feedTotal(ageKey, lv){ return ageKey==='small' ? 4 : (lv===2?6:5); }
+function puzzleTotal(ageKey){ return ageKey==='small' ? 2 : 3; }
+// 拼一拼的格子边长：卡 4 那句「2×2 / 3×3」由它现算（_design-check T14）
+function puzzleGrid(ageKey, lv){ return (ageKey!=='small' && lv===2) ? 3 : 2; }
+function puzzleGridSet(){ const a=[]; ['small','big'].forEach(k=>[0,1,2].forEach(lv=>a.push(puzzleGrid(k,lv)))); return [...new Set(a)].sort(); }
+function spanOf(arr){ return Math.min.apply(null,arr)+'-'+Math.max.apply(null,arr); }
+// 选择题屏（GAME_CFG 里那 12 个）在三个掌握度档下的题数区间
+function quizSpan(){
+  const a=[]; Object.keys(GAME_CFG).forEach(id=>[0,1,2].forEach(lv=>a.push(quizTotal(id,lv))));
+  return spanOf(a);
+}
+function feedSpan(){ const a=[]; ['small','big'].forEach(k=>[0,1,2].forEach(lv=>a.push(feedTotal(k,lv)))); return spanOf(a); }
 function enterGame(id){
   const lv = levelOf(id);
   Round.game=id; Round.i=0;
-  // 分一分只有三个筐，局数排太多就是同一筐反复，孩子会开始乱点
-  Round.total = (id==='order'||id==='listen'||id==='sort') ? (lv===0?4:5) : (lv===0?5:(lv===2?7:6));
+  Round.total = quizTotal(id, lv);
   Round.locked=false; Round.attempts=0; Round.wrongSkill=false; Round.wrongAt=0;
   go(id);
   renderRound();
@@ -683,7 +700,7 @@ function handleAnswer(btn){
     const cfg = GAME_CFG[Round.game];
     if(cfg && cfg.onWrong){ if(talk) cfg.onWrong(btn, Round.data); }
     else if(talk) speak(nm(pick(ENCOURAGE)));
-    if(Round.attempts>=2){
+    if(Round.attempts>=HINT_AFTER){
       const wrap = $('#wrap-'+Round.game);
       const right = wrap.querySelector('[data-correct="1"]');
       if(right) right.classList.add('hint');
@@ -733,7 +750,7 @@ function orderTap(btn){
     AudioFX.gentle();
     // 已经点掉几个后说"先找最小的"会被当成"刚点的那个错了"，改成指方向
     if(talk) speak(rank > r.order[r.step] ? '要小一点的。' : '要大一点的。');
-    if(Round.attempts >= 2){
+    if(Round.attempts >= HINT_AFTER){
       $('#wrap-order').querySelectorAll('.order-item').forEach(b=>{
         if(!b.classList.contains('done') && +b.dataset.rank === r.order[r.step]) b.classList.add('hint');
       });
@@ -756,7 +773,7 @@ function listenTap(btn){
     btn.classList.remove('wrong'); void btn.offsetWidth; btn.classList.add('wrong');
     AudioFX.gentle();
     if(talk) speak((r.step?'再点':'先点')+r.labels[r.step]+'。');
-    if(Round.attempts >= 2){
+    if(Round.attempts >= HINT_AFTER){
       const right = $('#wrap-listen').querySelector('[data-listen="'+r.seq[r.step]+'"]');
       if(right) right.classList.add('hint');
     }
@@ -808,7 +825,7 @@ function sortTap(btn){
     // 光说「不对」孩子不知道错在哪，得说清这东西真正的归属
     if(talk) speak(r.cat.neg ? it.name+r.cat.neg+'，筐里要放'+r.cat.name+'。'
                     : it.name+'是'+it.cat+'，筐里要放'+r.cat.name+'。');
-    if(Round.attempts >= 2){
+    if(Round.attempts >= HINT_AFTER){
       $('#wrap-sort').querySelectorAll('.sort-opt').forEach(b=>{
         const x = r.items.find(i=>i.key===b.dataset.sort);
         if(x && x.belong && !r.got[x.key]) b.classList.add('hint');
@@ -1232,7 +1249,7 @@ const FEED_PAIRS = [
 const Feed = {round:0, total:4, pair:null, foods:[], locked:true, sel:null, wrongSkill:false, wrongAt:0};
 function enterFeed(){
   Feed.round = 0;
-  Feed.total = S.age==='small' ? 4 : (levelOf('feed')===2 ? 6 : 5);
+  Feed.total = feedTotal(S.age, levelOf('feed'));
   go('feed');
   feedRound();
 }
@@ -1359,12 +1376,12 @@ $('#wrap-feed').addEventListener('click', e=>{
 const Puzzle = {kind:'house', n:2, slots:[], sel:-1, round:0, total:2, locked:false};
 function enterPuzzle(){
   Puzzle.round = 0;
-  Puzzle.total = S.age==='small' ? 2 : 3;
+  Puzzle.total = puzzleTotal(S.age);
   go('puzzle');
   puzzleRound();
 }
 function puzzleRound(){
-  Puzzle.n = (S.age!=='small' && levelOf('puzzle')===2) ? 3 : 2;
+  Puzzle.n = puzzleGrid(S.age, levelOf('puzzle'));
   const kinds = Object.keys(PUZZLE_PICS).filter(k=>k!==Puzzle.kind);
   Puzzle.kind = bagPick('puzzle', kinds.length ? kinds : Object.keys(PUZZLE_PICS));
   const total = Puzzle.n*Puzzle.n;

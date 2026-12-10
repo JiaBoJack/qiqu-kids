@@ -260,13 +260,22 @@ async function run(){
 
     /* S9 那句不许承诺产品里没有的机制：语速只跟年龄走；句子要写清「只算第一次」「还没玩」 */
     var rateLines = ST.RATE_LINES;
-    var rateOnlyAge = rateLines.length > 0 && rateLines.every(function(l){
-      return /S\\.age/.test(l) && !/levelOf|skillOf|adapt\\(/.test(l); });
+    // 第三十一批：语速那四处字面量收成 ttsRate()（_design-check T9 从此禁止再散写），
+    // 所以这一条不再要求 u.rate 那一行里出现 S.age 字样，改查三件更硬的事实：
+    // ① 每一行 u.rate 都是 ttsRate()；② ttsRate() 自己只读 S.age，不碰 levelOf/skillOf/adapt；
+    // ③ TTS_RATE 只有 small/big 两档。谁再往语速里塞掌握度，这一样照样红。
+    var ttsDef = (typeof ttsRate==='function') ? String(ttsRate) : '';
+    var rateKeys = (typeof TTS_RATE!=='undefined') ? Object.keys(TTS_RATE).slice().sort().join(',') : '(没有 TTS_RATE)';
+    var rateAllTts = rateLines.length > 0 && rateLines.every(function(l){ return /ttsRate\\(\\)/.test(l); });
+    var defAge = !!ttsDef && /S\\.age/.test(ttsDef) && !/levelOf|skillOf|adapt\\(/.test(ttsDef);
+    var rateOnlyAge = rateAllTts && defAge && rateKeys === 'big,small';
     var n9 = lastNote();
     ck('S9 屏上那句话不承诺没有的机制（放慢），并写明「还没玩」「只算第一次」',
       rateOnlyAge && n9.indexOf('放慢') < 0 && n9.indexOf('还没玩') >= 0 &&
       n9.indexOf('只算第一次') >= 0 && n9.indexOf('骤降') < 0,
-      'sound.js 里 u.rate 共 '+rateLines.length+' 行、只跟 S.age 走='+rateOnlyAge+
+      'sound.js 里 u.rate 共 '+rateLines.length+' 行、全走 ttsRate()='+rateAllTts+
+      ' · ttsRate 只读 S.age 不碰掌握度='+defAge+' · TTS_RATE 键=['+rateKeys+'] 值='+
+      ((typeof TTS_RATE!=='undefined')?(TTS_RATE.small+'/'+TTS_RATE.big):'(没有)')+
       ' 屏上那句含「放慢」='+(n9.indexOf('放慢')>=0)+' 含「还没玩」='+(n9.indexOf('还没玩')>=0)+
       ' 含「只算第一次」='+(n9.indexOf('只算第一次')>=0)+' 含「骤降」='+(n9.indexOf('骤降')>=0));
 

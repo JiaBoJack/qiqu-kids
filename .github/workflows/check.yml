@@ -1,7 +1,7 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外二十一道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外二十二道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
@@ -9,7 +9,8 @@ name: 一键体检
 # _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止、_wipe-check 清空进度与换回、
 # _parent-check 家长中心写给家长的数字、_week-check 最近 7 天与打卡尺子、
 # _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径、
-# _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS）。
+# _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS、_design-check 设计理念那 9 张卡的
+# 触摸尺寸与分龄数字）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -303,6 +304,31 @@ jobs:
         # 与 callSpanLabel()/callPeakLabel()/callMissingSay()，屏上那句与两处条数全部由表现算，README 同步。
         # 判据 V1–V15 与十一组证伪写在 tools/_sound-credit-check.mjs 文件头与 docs/当前状态.md §3.31。
         run: node tools/_sound-credit-check.mjs
+
+      - name: 设计理念体检（家长中心那 9 张卡的触摸尺寸、分龄数字、重听覆盖率，逐屏实测对账）
+        # 审查第三十一批：家长中心「设计理念」9 张卡此前只有 _rest-check U15 看过第 6 张卡里的三个数，
+        # 其余整屏家长话术一道门都没碰过。改前实测（CDP，320x568 / 390x844 / 844x390 三档视口）：
+        # ① 卡 3 写「点击目标最小 53px（在安卓 48dp 建议底线之上）」——53 这个数全站只出现在这一行；
+        #    关入场动画实测诗词堂筛选键 84/70/61×39px、音乐琴键 32/38px、清空按钮 87×31px，
+        #    首页家长入口 108×40 恰好卡在线上（第一版探针没关动画把它读成 38，本批已更正）；
+        # ② 为什么没被拦住：_fit-check 的触摸断言只量 12 个选择题屏里
+        #    [data-correct],[data-action],[data-listen],[data-sort],[data-key] 五种属性，
+        #    筛选键挂 [data-kind]，首页/家长页/小铺根本不在它的屏清单里；
+        # ③ 卡 1 写「4-5岁…加入跟弹旋律」是假差异：renderMusic() 全文不读 S.age，两档指纹逐个相同；
+        # ④ 卡 2 写「每个指令…可一键重听」是夸大：20 个内容屏只有 15 个屏内有重听键；
+        # ⑤ 另有四处数字抄在文案里：分龄那六个数、语速 .85/.95（散写四遍）、「错两次」的 2（散写四遍）、
+        #    局数 4-7，卡 4 的「按能力分组」连分组表本身都没有名字；
+        # ⑥ 门自己踩出来的洞：可点口径原本只认 closest('[data-..]')，儿歌逐句点读行是
+        #    <div class="rhyme-line">（js/rhyme.js:828），16 行「点哪句从哪句唱」一行都没被量到；
+        #    补上 closest('.类名') 这一路后横屏 844x390 量到 34px，本批作为第三条例外（readLine）
+        #    写进 TAP_EXCEPTIONS，且只赦横屏——竖屏同样这些行 43/47px 照 TAP_FLOOR 量。
+        # 修法：css 给 .kind-btn/.parent-entry 补 min-height:44px（补的是项目自己早已立的线）；core.js 加 TAP_FLOOR/TAP_EXCEPTIONS/
+        # HINT_AFTER/REPLAY_SCREENS 与 adaptAt()/adaptSpan()；sound.js 加 TTS_RATE()；games.js 把三处
+        # 局数抽成 quizTotal/feedTotal/puzzleTotal/puzzleGrid；meta.js 把分组表提成 GROUPS，9 张卡里
+        # 的数字全部由这些真值现算。不动任何和弦/拍手音色、不顶 AUDIO_CACHE。
+        # 判据 27 项（T0–T19，触摸那几项按三档视口各打一遍）与十六组证伪写在 tools/_design-check.mjs
+        # 文件头与 docs/当前状态.md §3.32。
+        run: node tools/_design-check.mjs
 
       - name: 上传完整日志
         if: always()

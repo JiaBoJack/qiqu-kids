@@ -234,8 +234,10 @@ svg{display:block}
   border-radius:999px;padding:4px 14px;letter-spacing:1px}
 @keyframes popIn{from{opacity:0;transform:scale(.6) translateY(20px)}to{opacity:1;transform:none}}
 .home-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:14px}
+/* 关掉入场动画实测 108×40：正卡在 TAP_FLOOR 那条线上（本批第一版探针没关动画，把它读成 104×38，
+   记在 §3.32）。min-height:44px 不是补漏，是把它对齐到项目里其它 chip 的 44dp 口径 */
 .parent-entry{display:flex;align-items:center;gap:6px;font-size:13.5px;font-weight:900;color:var(--ink-soft);
-  border:2.5px dashed var(--ink-soft);border-radius:999px;padding:8px 14px;background:rgba(255,255,255,.6)}
+  border:2.5px dashed var(--ink-soft);border-radius:999px;padding:8px 14px;min-height:44px;background:rgba(255,255,255,.6)}
 .parent-entry svg{width:16px;height:16px}
 .time-chip{display:flex;align-items:center;gap:5px;font-size:12.5px;font-weight:900;color:var(--ink-soft)}
 .home-chips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:0 0 10px}
@@ -782,8 +784,11 @@ button.hchip{font-family:inherit;cursor:pointer}
 .poem-line.done{background:#E2F5D3}
 /* 诗词堂：诗/词筛选 + 讲解面板 */
 .kind-row{display:flex;justify-content:center;gap:8px;margin:2px 0 6px}
+/* min-height 与 .hchip/.limit-chips button 同口径：第三十一批关掉入场动画实测这三颗筛选键
+   只有 84/70/61 × 39px（竖屏两档都是 39），低于产品常量 TAP_FLOOR=40，而 _fit-check 的选择器
+   清单里没有 [data-kind]，一直没被看见 */
 .kind-btn{border:3px solid var(--ink);border-bottom-width:6px;border-radius:999px;background:var(--paper);
-  padding:5px 15px;font-size:14px;font-weight:900;color:var(--ink);font-family:inherit;cursor:pointer;box-shadow:var(--shadow)}
+  padding:5px 15px;min-height:44px;font-size:14px;font-weight:900;color:var(--ink);font-family:inherit;cursor:pointer;box-shadow:var(--shadow)}
 .kind-btn.on{background:var(--sky);box-shadow:0 0 0 var(--sky-d)}
 .kind-btn:active{transform:translateY(3px);border-bottom-width:3px}
 /* 赏析：不再塞在诗词右栏最下面把整页顶长，改成覆盖式卡片，横竖屏都不挤动诗句 */
