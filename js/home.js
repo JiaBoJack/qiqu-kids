@@ -93,7 +93,6 @@ function renderHome(){
     '<button class="learn-card" type="button" data-game="shop" style="--c:var(--teal);--cd:var(--teal-d)">'+
     '<span class="lc-art">'+ART.rainbow()+'</span><span class="lc-txt"><b>星星小铺</b><i>'+esc(nick())+'有 '+S.stars+' 颗星星，换主题、装扮和花纹</i></span>'+
     '<span class="lc-go">'+icon('gear',20)+'</span></button>';
-  renderAgePill();
   renderHomeDecor();
 }
 // 首页「接着听」：只认当前年龄档里还在的内容，内容和位置对不上就当没有
@@ -116,11 +115,6 @@ function renderHomeChips(){
     '<span class="hchip">'+icon('sprout',15)+(st>0?'连续 '+st+' 天':'今天开玩')+'</span>'+
     '<span class="hchip'+(goal>=3?' done':'')+'">'+icon('star',15)+'今日目标 '+goal+'/3'+(goal>=3?' 达成':'')+'</span>'+
     (rt?'<button class="hchip hchip-resume" type="button" data-resume="'+rt.kind+':'+rt.id+'">'+icon('replay',15)+'接着听《'+esc(rt.title)+'》</button>':'');
-}
-function renderAgePill(){
-  $('#agePill').innerHTML =
-    '<button type="button" data-age="small" class="'+(S.age==='small'?'on':'')+'">'+icon('sprout',16)+'2-3岁</button>'+
-    '<button type="button" data-age="big" class="'+(S.age==='big'?'on':'')+'">'+icon('rocket',16)+'4-5岁</button>';
 }
 // 小铺买来的挂饰挂在小熊头顶、帽子直接戴在头上；都在小熊外层，点小熊换表情时不会被 innerHTML 一起清掉
 function renderHomeDecor(){

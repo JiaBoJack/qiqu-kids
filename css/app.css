@@ -205,9 +205,7 @@ svg{display:block}
 .hero-bubble:active{transform:translateY(2px) scale(.985)}
 .hero-bubble .hero-go{display:inline-block;margin-left:6px;padding:1px 9px;border-radius:999px;
   background:var(--sunny);border:2px solid var(--ink);font-size:12px;font-style:normal;vertical-align:2px}
-.age-row{display:flex;align-items:center;gap:8px;margin:0 0 12px}
-.age-label{font-size:13px;font-weight:900;color:var(--ink-soft);letter-spacing:1px}
-.age-pill{display:flex;background:var(--sand);border:3px solid var(--ink);border-radius:999px;padding:3px;gap:3px}
+.age-pill{display:flex;background:var(--sand);border:3px solid var(--ink);border-radius:999px;padding:3px;gap:3px;margin-bottom:11px}
 .age-pill button{border-radius:999px;padding:7px 14px;min-height:44px;font-size:14px;font-weight:900;color:var(--ink-soft);
   display:flex;align-items:center;gap:5px;transition:all .15s}
 .age-pill button svg{width:16px;height:16px}
@@ -1015,8 +1013,6 @@ button.hchip{font-family:inherit;cursor:pointer}
   .home-hero{gap:8px;margin:0 0 4px}
   .home-mascot{width:44px}
   .hero-bubble{padding:6px 10px;font-size:14px;border-radius:14px}
-  .age-row{margin:0 0 4px}
-  .age-pill button{min-height:36px;padding:3px 10px;font-size:12.5px}
   .home-chips{margin:0 0 4px;gap:6px}
   .home-foot{margin-top:6px}
   #gameGrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:12px;align-items:start}

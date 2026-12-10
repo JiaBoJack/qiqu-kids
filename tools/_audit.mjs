@@ -78,4 +78,13 @@ for (const f of jsFiles) {
     }
   });
 }
+
+// 9) 年龄档开关的位置（第十五批）：这是大人定的事，首页不许再有一键切的入口，家长中心里才有
+const homeSec = html.slice(html.indexOf('data-screen="home"'), html.indexOf('data-screen="animals"'));
+const homePill = (homeSec.match(/age-pill|data-age|年龄模式/g) || []).length;
+const metaT = src['js/meta.js'];
+const inParent = /\[data-age\]/.test(metaT) && /data-age="small"/.test(metaT) && /data-age="big"/.test(metaT);
+say('年龄档开关：首页残留 ' + homePill + ' 处（应 0）· 家长中心模板与点击分支 ' + (inParent ? '都在' : '★ 不见了'));
+if (homePill) say('★ 首页不该有年龄档开关（挪进家长中心），index.html home 段里出现 ' + homePill + ' 处');
+if (!inParent) say('★ 家长中心的年龄档开关没了：meta.js 里应有 data-age="small"/"big" 模板和 [data-age] 点击分支');
 console.log(out.join('\n'));

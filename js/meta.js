@@ -891,6 +891,13 @@ function renderParent(){
       '</div>'+
       '<div class="usage-note">语音里会直接叫她：「'+esc(nick())+'，今天推荐玩什么」。最多 6 个字（汉字、字母都行），只存在本机；空着或写歪了符号就退回「柠檬」。改完小熊立刻用新名字打招呼。</div>'+
     '</div>'+
+    '<div class="parent-sec"><h3>'+icon('sprout',22)+'年龄模式</h3>'+
+      '<div class="age-pill" id="agePill">'+
+        '<button type="button" data-age="small" class="'+(S.age==='small'?'on':'')+'">'+icon('sprout',16)+'2-3岁</button>'+
+        '<button type="button" data-age="big" class="'+(S.age==='big'?'on':'')+'">'+icon('rocket',16)+'4-5岁</button>'+
+      '</div>'+
+      '<div class="usage-note">这一档决定给孩子的内容：2-3 岁只给简单的、语音放慢，长篇和进阶汉字先收起来；4-5 岁全给。开关原来挂在首页，孩子随手就能切，现在收进家长中心 —— 这是大人定的事。换档后今天的推荐、「接着听」和语音速度都跟着新档走。</div>'+
+    '</div>'+
     '<div class="parent-sec"><h3>'+icon('chart',22)+'今日陪伴报告</h3>'+
       '<div class="stat-grid">'+
         '<div class="stat-card" style="--c:#FFE9B8"><div class="v" id="pTime">'+fmtTime(t.seconds)+'</div><div class="k">游戏时长</div></div>'+
@@ -1027,6 +1034,17 @@ function updateParentLive(){
 }
 let wipeArmed = false;
 $('#wrap-parent').addEventListener('click', e=>{
+  const ageBtn = e.target.closest('#wrap-parent [data-age]');
+  if(ageBtn){
+    if(ageBtn.dataset.age!==S.age){
+      // 换年龄档后，今天那批推荐（故事/诗/歌/字）是按旧档挑的，清掉等下次进列表重抽。
+      // 开关从首页挪进家长中心（第十五批）：切档是大人定的事，孩子不再能一键切
+      S.age = ageBtn.dataset.age; S.today.picks = {}; save();
+      AudioFX.click(); renderParent(); renderHomeChips(); syncTtsRate();
+      toast(S.age==='small'?'已切换：2-3岁 宝宝模式':'已切换：4-5岁 挑战模式');
+    }
+    return;
+  }
   const limitBtn = e.target.closest('#wrap-parent [data-limit]');
   if(limitBtn){
     S.limitMin = +limitBtn.dataset.limit; S.extraMin=0; save();

@@ -194,7 +194,7 @@ const scen = {
       this._s=v; var d=REAL[keyOf(v)]; this.duration=d?d/1000:0;
       setTimeout(function(){ if(voiceEl.onloadedmetadata) voiceEl.onloadedmetadata(); },15);
     }, get:function(){ return this._s||''; }});
-    S.age='big'; renderAgePill();   // 4-5 岁档，2-3 岁每处再加 90ms
+    S.age='big';   // 4-5 岁档，2-3 岁每处再加 90ms（年龄档开关已在家长中心，探针只改档不点 UI）
     go('poem'); openPoem('moon');
     setTimeout(function(){ go('story'); openStory('rabbit'); },11300);
     setTimeout(function(){

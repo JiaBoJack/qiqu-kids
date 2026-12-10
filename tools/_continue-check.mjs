@@ -104,15 +104,22 @@ try{
   say('C11 坏 picks 归一=' + picksOK + ' 首页能画=' + drew);
 
   // C12 切到 2-3 岁后，指向进阶内容的旧「接着听」必须消失；
-  // 就算 DOM 里残留一个旧按钮，点了也不能把隐藏内容放进来
+  // 就算 DOM 里残留一个旧按钮，点了也不能把隐藏内容放进来。
+  // C12b 开关的位置：年龄档从首页挪进家长中心（第十五批）——首页不许再有一键切的入口，
+  // 家长中心里才有；孩子要切档必须先过家长的 2 秒算术门
   const adv = POEMS.filter(x=>isHard('poem', x.id))[0];
   S.age='big'; S.resume={kind:'poem', id:adv.id, at:1}; renderHome();
   const bigChip = !!document.querySelector('#homeChips [data-resume]');
+  const homePill = !!document.querySelector('[data-screen="home"] .age-pill');
+  go('parent'); renderParent();
   document.querySelector('#agePill [data-age="small"]').click();
+  const parentPill = !!document.querySelector('#agePill [data-age]');
+  go('home'); renderHome();
   const afterChip = !!document.querySelector('#homeChips [data-resume]');
   document.querySelector('#homeChips').innerHTML = '<button class="hchip" type="button" data-resume="poem:'+adv.id+'">接着听</button>';
   document.querySelector('#homeChips [data-resume]').click();
   say('C12 切档藏进阶  大档有按钮=' + bigChip + ' 小档已消失=' + (!afterChip) + ' 残留按钮点不动=' + (current==='home'));
+  say('C12b 年龄档在家长中心不在首页  首页还有开关=' + homePill + ' 家长中心有开关=' + parentPill);
 }catch(e){ say('探针异常: ' + e.message + '\\n' + (e.stack||'').split('\\n').slice(0,3).join(' | ')); }
 const pre = document.createElement('pre'); pre.id='geo'; pre.textContent = out.join('\\n');
 document.body.appendChild(pre);
