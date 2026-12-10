@@ -69,7 +69,7 @@ function renderHanziList(){
   wrap.classList.add('is-list');
   paintBackBtn();
   const list = ageList(HANZI,'hanzi');
-  const doneN = list.filter(h=>S.learned.hanzi.includes(h.id)).length;
+  const doneN = ageProgress('hanzi').got;   // 别在这再数一遍：和首页角标、家长中心那行必须是同一个数（第二十八批）
   wrap.innerHTML = '<div class="sticker-head">'+icon('book',22)+'认一认，图画变汉字'+randBtn('hanzi')+'</div>'+
     '<div class="hanzi-grid">'+list.map(h=>
       '<button class="hanzi-cell'+(S.learned.hanzi.includes(h.id)?' done':'')+(isHard('hanzi',h.id)?' hard':'')+'" type="button" data-hanzi="'+h.id+'" aria-label="'+h.char+'，'+h.mean+'">'+

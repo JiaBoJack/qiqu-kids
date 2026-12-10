@@ -1,12 +1,14 @@
 name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
-# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十六道强制门各在自己的
+# 判据都不在这个文件里：21 项盖章门在 tools/_selfcheck.mjs 的 CHECKS，另外十九道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
 # _contrast-check 文字对比度、_games-check 题库与内容分层、_audio-keys-check 音频键对账与陈旧、
-# _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止、_wipe-check 清空进度与换回）。
+# _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止、_wipe-check 清空进度与换回、
+# _parent-check 家长中心写给家长的数字、_week-check 最近 7 天与打卡尺子、
+# _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -266,6 +268,15 @@ jobs:
         # 屏上那两个百分点数从常量算，掌握度行按「有没有这个键」显「还没玩」。
         # 判据 S1–S10 与七组证伪写在 tools/_skill-check.mjs 文件头与 docs/当前状态.md §3.28。
         run: node tools/_skill-check.mjs
+
+      - name: 适龄进度口径体检（这一档学完了几个，全站只许一把尺子）
+        # 审查第二十八批：第二十五批把家长中心「学习进度」的分母改成跟着年龄档走，可分子仍是全库已读篇数。
+        # 实测 2-3 岁档首页汉字卡写「已学 39」，点进去统共 15 个字、一个都没标已学、家长中心写「0/15」；
+        # 诗词卡写「已学 66」而这一档一共 51 首；「诗词小达人 · 学完适龄的全部古诗词」可以在适龄一篇都没读
+        # 时点亮（大档读过 66 首进阶切回来就白拿），混读构造下 story/rhyme 同样白拿。
+        # 修法：js/story.js 新增 ageProgress() 唯一一把尺子，js/home.js 角标、js/meta.js 的 doneAllAge 与
+        # 那四行、js/hanzi.js 页头全部改走它。判据 L1–L10 与证伪写在 tools/_learn-check.mjs 文件头与 docs/当前状态.md §3.29。
+        run: node tools/_learn-check.mjs
 
       - name: 上传完整日志
         if: always()

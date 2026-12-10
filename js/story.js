@@ -48,6 +48,17 @@ const HARD = {
 };
 function isHard(kind, id){ return HARD[kind].indexOf(id)>=0; }
 function ageList(arr, kind){ return S.age==='small' ? arr.filter(x=>!isHard(kind,x.id)) : arr; }
+// 「这一档真能看到几篇」「其中已经学完几篇」唯一一把尺子：首页角标、成就封顶章、家长中心那四行
+// 都要从这里取（第二十八批）。从前这三处各数各的 —— 首页拿全库已学数当角标（实测 2-3 岁档汉字卡写
+// 「已学 39」，点进去统共 15 个字、一个都没标已学），封顶章拿全库已学数去比适龄总数
+// （实测一篇适龄诗词都没读、光靠大档读过的 66 首进阶就点亮「学完适龄的全部古诗词」）
+function ageProgress(kind){
+  const pool = ({story:STORIES, poem:POEMS, rhyme:RHYMES, hanzi:HANZI})[kind] || [];
+  const list = ageList(pool, kind);
+  const seen = S.learned[kind] || [];
+  const inAge = list.filter(x=>seen.includes(x.id));
+  return {inAge, all:list.length, got:inAge.length, off:seen.length-inAge.length, total:pool.length};
+}
 function randOf(arr, not){
   if(arr.length<2) return arr[0];
   let x; do{ x = arr[Math.floor(Math.random()*arr.length)]; }while(x.id===not);

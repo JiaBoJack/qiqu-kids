@@ -23,6 +23,10 @@ function reconcileLearned(){
   if(changed) save();
   return changed;
 }
+// 「适龄的全部读完了」这句话唯一的判法：只数这一档真能看到的篇目。
+// 从前写成「全库已学数 >= 适龄总数」——大档读过 66 首进阶诗词、一首适龄都没读，切回 2-3 岁
+// 照样点亮「学完适龄的全部古诗词」，而同一屏的学习进度那行写着 0/51（第二十八批实测）
+function doneAllAge(kind){ const p = ageProgress(kind); return p.all>0 && p.got>=p.all; }
 const ACH = [
   {id:'first',   name:'初次探险',   desc:'完成 1 个游戏',        icon:'rocket', c:'var(--coral)', test:()=>totalDone()>=1},
   // 里程碑章：内容涨到 64 故事 / 117 诗 / 48 儿歌之后，「全学完」那几枚一年也点不亮，
@@ -30,11 +34,11 @@ const ACH = [
   // 封顶章按「当前年龄能看到的全部」算：2-3 岁模式本来就隐掉进阶内容，
   // 再拿全库总数当门槛，小龄孩子的徽章墙会永远差一截。
   {id:'story10', name:'故事小书虫', desc:'读完 10 个故事',       icon:'book',  c:'var(--sky)',   test:()=>S.learned.story.length>=10},
-  {id:'story',   name:'故事小学者', desc:'读完适龄的全部故事',   icon:'book', c:'var(--grass)', test:()=>S.learned.story.length>=ageList(STORIES,'story').length},
+  {id:'story',   name:'故事小学者', desc:'读完适龄的全部故事',   icon:'book', c:'var(--grass)', test:()=>doneAllAge('story')},
   {id:'poem10',  name:'诗词小书童', desc:'学完 10 首古诗词',     icon:'book',  c:'var(--grape)', test:()=>S.learned.poem.length>=10},
-  {id:'poem',    name:'诗词小达人', desc:'学完适龄的全部古诗词', icon:'book', c:'var(--sky)',   test:()=>S.learned.poem.length>=ageList(POEMS,'poem').length},
+  {id:'poem',    name:'诗词小达人', desc:'学完适龄的全部古诗词', icon:'book', c:'var(--sky)',   test:()=>doneAllAge('poem')},
   {id:'rhyme10', name:'儿歌小百灵', desc:'唱完 10 首儿歌',       icon:'music', c:'var(--orange)',test:()=>S.learned.rhyme.length>=10},
-  {id:'rhyme',   name:'小小歌唱家', desc:'唱完适龄的全部儿歌',   icon:'music',c:'var(--pink)',  test:()=>S.learned.rhyme.length>=ageList(RHYMES,'rhyme').length},
+  {id:'rhyme',   name:'小小歌唱家', desc:'唱完适龄的全部儿歌',   icon:'music',c:'var(--pink)',  test:()=>doneAllAge('rhyme')},
   {id:'hanzi',   name:'汉字小启蒙', desc:'认识 6 个汉字',        icon:'star',   c:'var(--grape)', test:()=>S.learned.hanzi.length>=6},
   {id:'hanzi20', name:'汉字小博士', desc:'认识 20 个汉字',       icon:'star',   c:'var(--coral)', test:()=>S.learned.hanzi.length>=20},
   {id:'star50',  name:'星星收藏家', desc:'累计 50 颗星星',       icon:'star',   c:'var(--sunny)', test:()=>S.earned>=50},
@@ -978,18 +982,17 @@ function renderParent(){
       '<div class="usage-note">麦克风只在本机开着，声音不录音、不落盘、不上传，离线只判节奏和有没有出声，不评价发音准不准。退出诗词页、点暂停或静音都会立刻松开。安卓第一次用会弹一次录音授权。</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('book',22)+'学习进度（听过的内容）</h3>'+
-      // 分母跟着当前年龄档走：这一屏那几枚「学完适龄全部」的章就是按 ageList 判的。
-      // 从前这里用全库当分母，实测小龄档把适龄 40 个故事全听完、章已点亮，这一行却写
-      // 「40/64 · 62.5%」——同一屏自相矛盾，那 24 个还是这一档根本不显示的进阶内容。
-      [{t:'story',label:'故事',all:STORIES},{t:'poem',label:'诗词',all:POEMS},{t:'rhyme',label:'儿歌',all:RHYMES},{t:'hanzi',label:'汉字',all:HANZI}].map(row=>{
-        const pool = ageList(row.all, row.t);
-        const inAge = pool.filter(x=>S.learned[row.t].includes(x.id));
-        const off = S.learned[row.t].length - inAge.length;   // 别的档位学过、这一档列表里没有
-        const pct = pool.length ? Math.round(inAge.length/pool.length*100) : 0;
-        return '<div class="chart-row"><span class="cl">'+row.label+'</span><span class="track"><span class="bar" style="--c:var(--grass);width:'+pct+'%"></span></span><span class="cv">'+inAge.length+'/'+pool.length+'</span></div>'+
+      // 分母跟着当前年龄档走：从前这里用全库当分母，实测小龄档把适龄 40 个故事全听完、章已点亮，
+      // 这一行却写「40/64 · 62.5%」——同一屏自相矛盾，那 24 个还是这一档根本不显示的进阶内容。
+      // 第二十八批：分子、分母、档位外那几个，全都改从 ageProgress() 取，和首页角标、封顶章同一把尺子
+      [{t:'story',label:'故事'},{t:'poem',label:'诗词'},{t:'rhyme',label:'儿歌'},{t:'hanzi',label:'汉字'}].map(row=>{
+        const p = ageProgress(row.t);
+        const inAge = p.inAge;
+        const pct = p.all ? Math.round(p.got/p.all*100) : 0;
+        return '<div class="chart-row"><span class="cl">'+row.label+'</span><span class="track"><span class="bar" style="--c:var(--grass);width:'+pct+'%"></span></span><span class="cv">'+p.got+'/'+p.all+'</span></div>'+
           // 只列这一档真能找到的标题：从前把档位外的也念出来，家长照名字去列表里翻，翻不到
           '<div class="usage-note" style="margin:-2px 0 8px 73px">'+(inAge.length?inAge.map(x=>x.title||x.char).join('、'):'还没有完整听过')+'</div>'+
-            (off>0?'<div class="usage-note" style="margin:-2px 0 8px 73px">另有 '+off+' 个是 4-5 岁档的内容，这一档不显示（切回 4-5 岁 就能看到）；含它们一共听过 '+S.learned[row.t].length+'/'+row.all.length+'。</div>':'')+
+            (p.off>0?'<div class="usage-note" style="margin:-2px 0 8px 73px">另有 '+p.off+' 个是 4-5 岁档的内容，这一档不显示（切回 4-5 岁 就能看到）；含它们一共听过 '+S.learned[row.t].length+'/'+p.total+'。</div>':'')+
           '';
       }).join('')+
     '</div>'+

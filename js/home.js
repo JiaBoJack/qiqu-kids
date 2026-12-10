@@ -23,7 +23,8 @@ const GAMES = [
   {id:'hanzi',   type:'learn',name:'汉字岛',   c:'var(--grape)', cd:'var(--grape-d)', art:()=>ART.char('山','#8FD45F'), desc:'象形字启蒙，看图画变汉字'}
 ];
 function learnBadge(g){
-  const n = (S.learned[g.id]||[]).length;
+  // 只数这一档真能看到的：点进卡片后页面上有几个「已学」标记，角标就写几个（见 js/story.js 的 ageProgress）
+  const n = ageProgress(g.id).got;
   return n>0 ? '<span class="learn-badge">已学 '+n+'</span>' : '';
 }
 function dailyPick(){
