@@ -92,40 +92,77 @@ const DRIVE = `(async function(){
   // ① 真实流逝才计时
   __off(0); clockAnchor();
   function freeze(ms){ var t = performance.now(); while(performance.now() - t < ms) {} }
-  // 一个 8 秒窗口里按 plan 把主线程同步卡死若干次。「一次 tick 加一秒」的旧写法只能数到真正跑到的
+  // 一个窗口里按 plan 把主线程同步卡死若干次。「一次 tick 加一秒」的旧写法只能数到真正跑到的
   // tick，卡掉的每一秒都永久丢失；按真实毫秒累计的写法最多只差窗口尾巴上那不满 1 秒。
-  // 容差 1.5s：卡死取 4 秒而不是 2 秒，是为了让两头都留余量 —— 云端实测改后差 1.0s（过），
-  // 而改前那种写法在这一档要少算约 3 秒（红），两边都不贴着判据线。补数上限是 5 秒（app.js），
-  // 所以 4 秒这一档仍然全量补得回来。
-  async function timing(name, plan){
+  //
+  // 两头都得对齐，否则量的不是同一段账：
+  // ① 起点：tick 是「攒够 1000ms 才把整秒记进 today.seconds」，窗口若从两拍中间起算，上一段
+  //    没入账的零头（余数 + 一拍间隔 + runner 抖动）会整段算进本窗口 —— 计入比真实还多。
+  //    云端 run 48505798043 的 C1 就是这么假红的（真实 8.4s → 计入 10s，差 -1.6s；本机同一份
+  //    代码差 -0.6s）。产品没多算一分：把窗口起点的未入账零头按在 1900ms 上，本机一字不差复现
+  //    「真实 8.4s → 计入 10s（差 -1.6s）」。改成等一拍落下再取 t0 后，这条余数结构上被压到 1 秒内。
+  // ② 尾巴：主 tick 跑到那一刻才结清，窗口收尾多半停在两次 tick 中间 —— 云端 run 48432175130
+  //    的 C2 是反方向的假红（真实 8.2s → 计入 6s 差 2.2s，本机只差 0.2s）。等下一次落账再取数，
+  //    分母也一起挪到那一刻。note 里保留「不等的话差 X 秒」这一列：本机实测 1.2~1.4 秒，
+  //    已经贴着 1.5 秒的线，谁再把这段结清等待删掉，云端就会重演 C2。
+  //
+  // 卡死取 2.5 秒（原来是 4 秒）：补数上限是 5 秒，而「一次卡死」这一拍实际要结清的 dms =
+  // 卡死时长 + 前面那一拍的间隔 + runner 抖动，4 秒那一档在云端正好顶到 5000ms 线上 ——
+  // 一旦越过，产品按设计丢掉超出的那一段，判据自己造出一颗红。2.5 秒两头都留得下：
+  // 旧写法在这一档仍然少算约 2.5~3.5 秒（>1.5 秒的线，红），dms 离 5 秒上限还有 1.5 秒余量。
+  // 分母取产品自己落账的那一刻（app.js 的 lastReal，每次 tick 都把它拨到当下），不取探针的读数时刻：
+  // 两头都改成「两次落账之间」以后，轮询的 50/200ms 不再进分母，云端再慢也不会把等待算成时长。
+  function accounted(){ return S.today.seconds * 1000 + realAcc; }   // 只有 tick 会动这两个数
+  async function waitFlush(maxMs){
+    var a0 = accounted(), step = 50, t = 0;
+    while(t < maxMs){ if(accounted() !== a0) return {ok: true, waited: t}; await sl(step); t += step; }
+    return {ok: false, waited: t};
+  }
+  async function timing(name, plan, opt){
+    opt = opt || {};
+    var win = opt.win || 8000, okf = opt.ok || function(real, counted){ return Math.abs(real - counted) <= 1.5; };
     build({secs: 0}); S.limitMin = 0; saveNow(); clockAnchor();   // 不设限额，免得到点弹休息屏
     go('home');
     await sl(1200);
-    var t0 = performance.now(), s0 = S.today.seconds, i = 0;
-    while(performance.now() - t0 < 8000){
+    var al = await waitFlush(6000);                   // ① 起点对齐到刚落账那一刻
+    var t0 = performance.now(), s0 = S.today.seconds, r0 = Math.floor(realAcc), m0 = lastReal, i = 0, a0 = accounted();
+    while(performance.now() - t0 < win){
       if(i < plan.length && performance.now() - t0 >= plan[i].at){ freeze(plan[i].ms); i++; continue; }
       await sl(100);
     }
     var realEnd = (performance.now() - t0) / 1000, cntEnd = S.today.seconds - s0;
-    // 主 tick 是「跑到那一刻才把真实毫秒结清」，窗口收尾多半停在两次 tick 中间 —— 云端
-    // run 48432175130 的 C2 就是这么红的（真实 8.2s → 计入 6s 差 2.2s，本机同一份代码只差 0.2s）：
-    // 卡顿把下一次 tick 顶到窗口之外，那一段还没入账。改成等下一次 tick 落下再取数，
-    // 分母也一起挪到那一刻（两头量的是同一个瞬间）——判据没放松，只是不再拿半截窗口比整截账。
-    // note 里保留「不等的话差 X 秒」这一列：本机实测 1.2~1.4 秒，已经贴着 1.5 秒的线，
-    // 谁再把这段结清等待删掉，云端（比本机慢的 runner）就会重演 C2 假红。
-    // 反向证伪（把 app.js 的 tick 退回「一次 tick 加一秒」）：C1 立刻红 —— 真实 8.4s → 计入 6s 差 2.4s。
-    var w = await until(function(){ return (S.today.seconds - s0) !== cntEnd; }, 3000);
-    var real = (performance.now() - t0) / 1000, counted = S.today.seconds - s0;
-    ck(name, Math.abs(real - counted) <= 1.5, '真实 ' + real.toFixed(1) + 's → 计入 ' + counted + 's（差 '
-      + (real - counted).toFixed(1) + 's）· 窗口末再等 ' + w + 'ms 结清（不等的话差 ' + (realEnd - cntEnd).toFixed(1) + 's）');
+    var w = await until(function(){ return (S.today.seconds - s0) !== cntEnd; }, 3000);   // ② 尾巴结清
+    var real = (lastReal - m0) / 1000, counted = S.today.seconds - s0, accMs = (accounted() - a0) / 1000;
+    var wall = (performance.now() - t0) / 1000;
+    // 总账 = 整秒 + 还没入账的零头。两头都贴在落账瞬间读，它没有量化误差，量到的正是产品承认的毫秒数。
+    // real - accMs = 产品没认下来的那一段：C1/C2 里它必须是 0（卡顿全补回来），C41 里它必须≈4 秒（上限在吃）。
+    var loss = real - accMs, accf = opt.acc === false ? null : (opt.acc || function(l){ return Math.abs(l) <= 0.05; });
+    if(accf) ck(name + ' · 总账（整秒+零头）与真实一致', al.ok && accf(loss),
+      '落账间隔 ' + real.toFixed(2) + 's · 账面 ' + accMs.toFixed(2) + 's（少认 ' + loss.toFixed(2)
+      + 's）· 计入 ' + counted + 's · 这一差就是产品没承认的那段（卡顿撞上补数上限 / 退回按 tick 计数丢拍 / 零头被丢）');
+    ck(name, okf(real, counted) && al.ok, '真实 ' + real.toFixed(1) + 's → 计入 ' + counted + 's（差 '
+      + (real - counted).toFixed(1) + 's）· 起点先等 ' + (al.ok ? al.waited + 'ms 落到一拍再开表（那时未入账 ' + r0
+        + 'ms）' : '没等到落拍（' + al.waited + 'ms）')
+      + ' · 窗口末再等 ' + w + 'ms 结清（表上走了 ' + wall.toFixed(1) + 's，不等的话差 ' + (realEnd - cntEnd).toFixed(1) + 's）· 收尾未入账 ' + Math.floor(realAcc) + 'ms');
     return {real: real, counted: counted, per: S.today.per, home: (S.today.per.home || {}).sec || 0};
   }
-  await timing('C1 一次卡死 4 秒不再少算时长', [{at: 2000, ms: 4000}]);
-  var t2 = await timing('C2 反复卡顿（4×1 秒）不再少算时长', [{at: 1200, ms: 1000}, {at: 3200, ms: 1000}, {at: 5200, ms: 1000}, {at: 7200, ms: 1000}]);
+  await timing('C1 一次卡死不再少算时长', [{at: 2000, ms: 2500}]);
+  // C2 用三档 2.5 秒而不是四档 1 秒：1 秒那一档正好被「在飞的那一拍」接住，退回「一次 tick 加一秒」
+  // 的写法在 1 秒档几乎不掉秒（实测只差 0.2s），整数秒这一路就抓不到它；2.5 秒档每档掉约 1 秒。
+  // 每档 2.5 秒也仍然够不着 5 秒补数上限（那一拍最多结清 2.5 + 一拍间隔 ≈ 3.5 秒）。
+  var t2 = await timing('C2 反复卡顿（3×2.5 秒）不再少算时长',
+    [{at: 1000, ms: 2500}, {at: 4500, ms: 2500}, {at: 8000, ms: 2500}], {win: 12000});
   // 计时窗口在首页跑（游戏屏的 5 秒定时器会中途 go('home')，把窗口切成两个屏，分母对不上）。
   // 分项时长只有 GAME_IDS 那 20 个屏才记，首页记不进 per —— 这是原有口径，这里顺手钉住它。
   ck('C3 分项时长键位齐全且不往首页乱记', Object.keys(t2.per).length === 20 && t2.home === 0,
     'per 键数 ' + Object.keys(t2.per).length + ' · per.home.sec=' + t2.home + ' · 合计 ' + t2.counted + 's');
+  // 5 秒补数上限也得钉住（app.js 的 if(dms>5000) dms=5000）：渲染进程被冻过一大段（省电、切后台、
+  // 语音引擎抢住）回来不能一口气把整段记进「今日已用」，否则家长设的 10 分钟一屏就烧完。
+  // 这条故意站在「少算」那一侧：卡死 9 秒，真实 12 秒只该认 5 秒（少认 ≈4 秒）。
+  // 证伪：摘掉上限 → 少认 0.0s（计入 12 = 真实 12）红；上限改小成 1 秒 → 少认 8 秒、只剩 4 秒入账，两条都红。
+  await timing('C41 冻住 9 秒回来不一口气补满（5 秒补数上限站得住）', [{at: 300, ms: 9000}],
+    {win: 11000, acc: function(l){ return l >= 3 && l <= 5; },
+     ok: function(real, counted){ return counted >= 3 && real - counted >= 3; }});
 
   // ③ 会话内跳天：白拿额度必须挡住
   build({secs: 600, earned: 30, extra: 2, streak: {day: todayStr(), n: 12}, hist: [[dayAgo(1), 100]]});

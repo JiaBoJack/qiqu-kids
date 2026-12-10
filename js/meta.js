@@ -743,8 +743,13 @@ function applySaveData(data){
   checkAch(); saveNow();
   if(current === 'parent') renderParent();
 }
-let backupSeq = 0;
-function backupSay(msg, ok){
+let backupSeq = 0, msgSeq = 0;
+// 提示框只有一个，迟到的话不许盖掉更新的那句：backupExport 要 `await` 编码、还要 `await` 剪贴板，
+// 真机 WebView 上这几百毫秒到几秒很正常（审查第二十三批在 CI 上就撞到 clipboard 被拒得晚：
+// 家长点了「从存档码恢复」，屏上挂着的还是随后才落地的「已导出 2308 个字符，没自动复制成…」，
+// 刚写的「已恢复：星星 9 …」整条被冲掉）。所以每次家长动作领一个号，写提示时号已经不是最新就闭嘴。
+function backupSay(msg, ok, m){
+  if(m !== undefined && m !== msgSeq) return;
   const el = $('#backupMsg');
   if(!el) return;
   el.textContent = msg;
@@ -752,18 +757,21 @@ function backupSay(msg, ok){
 }
 async function backupExport(){
   AudioFX.click();
+  const m = ++msgSeq;
   try{
     const code = await encodeSaveCode();
     const out = $('#backupOut');
-    if(out){ out.hidden = false; out.value = code; out.focus(); out.select(); }
+    // 码照样摊给家长（早退会让他拿不到东西），但不再抢焦点：这中间他可能正在输入框里粘存档码
+    if(out){ out.hidden = false; out.value = code; if(m === msgSeq){ out.focus(); out.select(); } }
     let copied = false;
     try{
       if(navigator.clipboard && navigator.clipboard.writeText){ await navigator.clipboard.writeText(code); copied = true; }
     }catch(e){}
+    if(m !== msgSeq) return;
     if(!copied){ try{ copied = document.execCommand('copy'); }catch(e){} }
-    backupSay('已导出 '+code.length+' 个字符，'+(copied?'已复制到剪贴板':'没自动复制成，请长按上面的码手动复制')+'。用微信发给自己，别只存截图。', true);
+    backupSay('已导出 '+code.length+' 个字符，'+(copied?'已复制到剪贴板':'没自动复制成，请长按上面的码手动复制')+'。用微信发给自己，别只存截图。', true, m);
   }catch(e){
-    backupSay('导出失败：'+((e && e.message) || e), false);
+    backupSay('导出失败：'+((e && e.message) || e), false, m);
   }
 }
 // 导入是「整份覆盖」的破坏性操作，以前一次点击就生效（审查第七批）：实测把一串三个月前的旧码
@@ -781,7 +789,7 @@ function disarmImport(){
 }
 async function backupImport(){
   AudioFX.click();
-  const seq = ++backupSeq;
+  const seq = ++backupSeq, m = ++msgSeq;
   const inp = $('#backupIn');
   const btn = document.querySelector('[data-action="backup-import"]');
   const code = inp ? inp.value : '';
@@ -791,7 +799,7 @@ async function backupImport(){
     importArmed = true;
     if(btn) btn.innerHTML = icon('check',18)+'再点一次确认覆盖';
     backupSay('本机现在有进度：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 归档 '+S.history.length
-      +' 天。恢复会整份覆盖掉它。确定要用这串码就再点一次；想先留住现在的，点上面的「导出存档码」。', false);
+      +' 天。恢复会整份覆盖掉它。确定要用这串码就再点一次；想先留住现在的，点上面的「导出存档码」。', false, m);
     setTimeout(()=>{ if(seq===backupSeq) disarmImport(); }, 15000);
     return;
   }
@@ -805,18 +813,18 @@ async function backupImport(){
     applySaveData(data);
     if(inp) inp.value = '';
     backupSay('已恢复：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 成就 '+achCount()+' · 连续 '+streakDays()
-      +' 天。' + (undoPrev ? '原来那份（星星 '+undoPrev.stars+' · 归档 '+undoPrev.history+' 天）还能换回，见上面那条。' : ''), true);
+      +' 天。' + (undoPrev ? '原来那份（星星 '+undoPrev.stars+' · 归档 '+undoPrev.history+' 天）还能换回，见上面那条。' : ''), true, m);
   }catch(e){
     if(seq !== backupSeq) return;
     undoRaw = ''; undoPrev = null;
-    backupSay('没有导入：'+((e && e.message) || e)+'。现有存档没动。', false);
+    backupSay('没有导入：'+((e && e.message) || e)+'。现有存档没动。', false, m);
   }
 }
 // 换回被覆盖的那份：两份互换，所以家长可以来回比对，不会一按就把自己绕进去
 function backupUndo(){
   AudioFX.click();
   if(!undoRaw) return;
-  const seq = ++backupSeq;
+  const seq = ++backupSeq, m = ++msgSeq;
   let prev;
   try{ prev = JSON.parse(undoRaw); }
   catch(e){ undoRaw=''; undoPrev=null; if(current==='parent') renderParent(); return; }
@@ -826,7 +834,7 @@ function backupUndo(){
   undoRaw = cur; undoPrev = snapProgress();
   if(seq !== backupSeq) return;
   backupSay('已换回：星星 '+S.stars+' · 贴纸 '+S.stickers.length+' · 归档 '+S.history.length
-    +' 天。要再换回刚才那份，点上面那个按钮。', true);
+    +' 天。要再换回刚才那份，点上面那个按钮。', true, m);
 }
 
 

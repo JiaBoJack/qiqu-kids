@@ -427,6 +427,27 @@ async function run(){
   await waitFor(function(){ return msg().length > 0; }, 6000, '重建后的提示').catch(function(){ return false; });
   ck('重画家长中心后要重新确认，一次点击不生效', S.stars === 800 && /恢复会整份覆盖/.test(msg()), '星星仍 ' + S.stars);
 
+  // 9. 迟到的那句「已导出」不许盖掉更新的那句（审查第二十三批）
+  // backupExport 先 await 编码、再 await 剪贴板，慢机器上这两步能跨好几秒；家长在这中间点完
+  // 「从存档码恢复」，刚写好的「已恢复…」就会被随后才落地的「已导出…」整条冲掉。第二十二批推上去后
+  // 云端报的那句 NO 旧格式导入提示是成功 · 已导出 2308 个字符，没自动复制成…，红的就是这句迟到的话——
+  // 连 armBox 里那句「先清空提示再点」（专门防上一条尾巴的）都被它盖过。
+  // 这里把剪贴板故意挂 2.5 秒，再按真链路点导出、点恢复，看最后留在屏上的是哪一句。
+  var cbReal = navigator.clipboard;
+  try{ Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: function(){
+    return new Promise(function(res){ setTimeout(res, 2500); }); } } }); }catch(e){}
+  clearAll(); seed();
+  var code77 = await exportViaUI();
+  S.stars = 12; saveNow(); renderParent();
+  document.querySelector('#wrap-parent [data-action="backup-export"]').click();
+  await new Promise(function(r){ setTimeout(r, 150); });
+  importViaUI(code77);
+  await new Promise(function(r){ setTimeout(r, 3000); });
+  ck('迟到的导出提示盖不掉刚写的恢复结论', S.stars === 77 && /已恢复/.test(msg()) && !/已导出/.test(msg()),
+    '星星 12→' + S.stars + ' · 屏上这句「' + msg().slice(0, 34) + '」 · 码仍然摊在框里=' +
+    (function(){ var o = document.getElementById('backupOut'); return !!o && o.value.length > 20; })());
+  try{ Object.defineProperty(navigator, 'clipboard', { configurable: true, value: cbReal }); }catch(e){}
+
   ck('页面无脚本错误', window.__err.length === 0, window.__err.join(' | '));
   var all = Object.keys(out.checks).every(function(k){ return out.checks[k]; });
   out.ok = all;
@@ -443,7 +464,7 @@ const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'qiqu-sr-'));
 let dom = '', chromeErr = null;
 try {
   dom = execFileSync(CHROME_BIN, ['--headless=new', '--disable-gpu', '--no-sandbox', '--allow-file-access-from-files',
-    '--user-data-dir=' + profile, '--window-size=900,1000', '--virtual-time-budget=30000', '--dump-dom',
+    '--user-data-dir=' + profile, '--window-size=900,1000', '--virtual-time-budget=60000', '--dump-dom',
     'file:///' + file.replace(/\\/g, '/')], { maxBuffer: 1e8, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 } catch (e) {
   chromeErr = e;
