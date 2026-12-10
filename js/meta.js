@@ -525,6 +525,8 @@ function fmtTime(sec){
   const m = Math.floor(sec/60), s = sec%60;
   return m>0 ? m+'分'+s+'秒' : s+'秒';
 }
+// 屏幕时间的显示口径：0＝不限、120＝2 小时，中间用分钟（第十六批，加减号 ±5）
+function limitLabel(m){ return m===0?'不限':(m>=LIMIT_MAX?'2 小时':m+' 分钟'); }
 // 家长中心改称呼：只留汉字/字母/数字，空着退回默认名
 function applyName(){
   const el = $('#nameInput');
@@ -908,7 +910,12 @@ function renderParent(){
       '<div style="height:12px"></div>'+chartHTML+doneHTML+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('clock',22)+'屏幕时间管理</h3>'+
-      '<div class="limit-chips">'+LIMITS.map(m=>'<button type="button" data-limit="'+m+'" class="'+(S.limitMin===m?'on':'')+'">'+(m===0?'不限':m+'分钟')+'</button>').join('')+'</div>'+
+      '<div class="limit-step">'+
+        '<button type="button" data-limit-step="-1" aria-label="减少 5 分钟">−</button>'+
+        '<span class="limit-val">'+limitLabel(S.limitMin)+'</span>'+
+        '<button type="button" data-limit-step="1" aria-label="增加 5 分钟">＋</button>'+
+        '<span class="limit-hint">加减号每次调 5 分钟 · 0 分钟＝不限 · 最多 2 小时</span>'+
+      '</div>'+
       '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
       '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
       clockHTML+tabHTML+
@@ -1045,11 +1052,19 @@ $('#wrap-parent').addEventListener('click', e=>{
     }
     return;
   }
-  const limitBtn = e.target.closest('#wrap-parent [data-limit]');
-  if(limitBtn){
-    S.limitMin = +limitBtn.dataset.limit; S.extraMin=0; save();
+  const stepBtn = e.target.closest('#wrap-parent [data-limit-step]');
+  if(stepBtn){
+    // 加减号每次 ±5 分钟，0（不限）与 2 小时两头按住不动（第十六批）
+    const dir = +stepBtn.dataset.limitStep;
+    const next = Math.min(LIMIT_MAX, Math.max(0, S.limitMin + dir*LIMIT_STEP));
+    if(next===S.limitMin){
+      AudioFX.click();
+      toast(next===0?'已经是「不限」了':'最多 2 小时');
+      return;
+    }
+    S.limitMin = next; S.extraMin=0; save();
     AudioFX.click(); renderParent();
-    toast(S.limitMin>0?'已设置 '+S.limitMin+' 分钟限额':'已取消时间限额');
+    toast(next>0?'限额：'+limitLabel(next):'已取消时间限额');
     return;
   }
   const oriBtn = e.target.closest('#wrap-parent [data-orient]');

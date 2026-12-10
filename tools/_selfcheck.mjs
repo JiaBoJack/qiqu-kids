@@ -178,8 +178,8 @@ const CHECKS = [
       if (/★/.test(t)) return { fail: "有 ★：" + t.split("\n").filter((l) => /★/.test(l)).slice(0, 2).join(" | ") };
       const susp = t.split("\n").filter((l) => /可疑赋值/.test(l));
       if (susp.length) return { fail: "可疑赋值 " + susp.length + " 处：" + susp.slice(0, 2).map((l) => l.trim().slice(0, 70)).join(" / ") };
-      const bad = [...t.matchAll(/(?:缺失|没有分支处理的|两处都找不到的|重复 id：|磁盘上不存在|首页残留)\s*(\d+)/g)].filter((m) => +m[1]);
-      return bad.length ? { fail: bad.map((m) => m[0].trim()).join(" / ") } : { ok: "7 项计数全 0" };
+      const bad = [...t.matchAll(/(?:缺失|没有分支处理的|两处都找不到的|重复 id：|磁盘上不存在|首页残留|旧预设档残留)\s*(\d+)/g)].filter((m) => +m[1]);
+      return bad.length ? { fail: bad.map((m) => m[0].trim()).join(" / ") } : { ok: "8 项计数全 0" };
     },
   },
   {

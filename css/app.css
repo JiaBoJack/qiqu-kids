@@ -545,9 +545,16 @@ button.hchip{font-family:inherit;cursor:pointer}
 .list-sep{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:900;color:var(--ink-soft);
   margin:4px 2px 2px;letter-spacing:.5px}
 .list-sep::before,.list-sep::after{content:'';flex:1;height:2px;border-radius:2px;background:rgba(70,60,50,.13)}
-.limit-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}.limit-chips button{border-radius:999px;border:3px solid var(--ink);background:var(--sand);
-  padding:8px 14px;min-height:44px;font-size:14px;font-weight:900;transition:all .15s}
+.limit-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:11px}.limit-chips button{border-radius:999px;border:3px solid var(--ink);background:var(--sand);  padding:8px 14px;min-height:44px;font-size:14px;font-weight:900;transition:all .15s}
 .limit-chips button.on{background:var(--sunny);box-shadow:0 3px 0 var(--sunny-d)}
+/* 屏幕时间加减号（第十六批）：每次 ±5 分钟，0=不限、上限 2 小时；按钮 48px、当前值用黄底药丸 */
+.limit-step{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:6px}
+.limit-step button{width:48px;height:48px;border-radius:999px;border:3px solid var(--ink);background:var(--sand);
+  font-size:26px;font-weight:900;line-height:1;color:var(--ink);display:flex;align-items:center;justify-content:center;transition:all .15s}
+.limit-step button:active{transform:translateY(2px)}
+.limit-val{min-width:104px;text-align:center;font-size:17px;font-weight:900;color:var(--ink);
+  background:var(--sunny);border:3px solid var(--ink);border-radius:999px;padding:10px 16px;box-shadow:0 3px 0 var(--sunny-d)}
+.limit-hint{flex-basis:100%;font-size:12px;font-weight:700;color:var(--ink-soft);letter-spacing:.5px}
 .usage-track{height:22px;background:var(--sand);border:3px solid var(--ink);border-radius:999px;overflow:hidden;margin:6px 0 8px}
 .usage-bar{height:100%;background:linear-gradient(90deg,var(--grass),var(--sunny),var(--coral));border-radius:999px}
 .usage-note{font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.6}

@@ -87,4 +87,13 @@ const inParent = /\[data-age\]/.test(metaT) && /data-age="small"/.test(metaT) &&
 say('年龄档开关：首页残留 ' + homePill + ' 处（应 0）· 家长中心模板与点击分支 ' + (inParent ? '都在' : '★ 不见了'));
 if (homePill) say('★ 首页不该有年龄档开关（挪进家长中心），index.html home 段里出现 ' + homePill + ' 处');
 if (!inParent) say('★ 家长中心的年龄档开关没了：meta.js 里应有 data-age="small"/"big" 模板和 [data-age] 点击分支');
+
+// 10) 屏幕时间加减号（第十六批）：家长中心必须是「−/＋ 每次 ±5 分钟、0=不限、上限 2 小时」的步进器，
+//     不许退回旧预设档 chips；上限必须真的钳在 LIMIT_MAX 上（不然 ±0 之外还能按出去）
+const stepOK = /data-limit-step="-1"/.test(metaT) && /\[data-limit-step\]/.test(metaT)
+  && /Math\.min\(LIMIT_MAX/.test(metaT) && /data-limit-step="1"/.test(metaT);
+const oldChips = (metaT.match(/data-limit="/g) || []).length + (metaT.match(/\bLIMITS\b/g) || []).length;
+say('限额加减号：步进器与上限钳制 ' + (stepOK ? '都在' : '★ 不见了') + ' · 旧预设档残留 ' + oldChips + ' 处（应 0）');
+if (!stepOK) say('★ 限额加减号没了：meta.js 应有 data-limit-step="-1"/"1" 模板、[data-limit-step] 分支和 Math.min(LIMIT_MAX,…) 钳制');
+if (oldChips) say('★ 旧的限额预设档回来了（data-limit="/LIMITS）：家长中心应是加减号步进器（第十六批）');
 console.log(out.join('\n'));

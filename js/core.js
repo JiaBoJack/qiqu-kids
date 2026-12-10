@@ -153,7 +153,8 @@ const DAILY_STAR_CAP = 60;
 let saveTimer = 0, saveBlocked = false;
 const GAME_IDS = ['animals','colors','counting','shapes','pattern','compare','sort','math','shadow','mix','order','listen','feed','puzzle','music','memory','story','poem','rhyme','hanzi'];
 function freshToday(){ const per = {}; GAME_IDS.forEach(id => per[id]={sec:0,correct:0,done:0}); return {date:todayStr(),seconds:0,correct:0,completions:0,bonus:false,earnedStars:0,capSaid:false,items:[],per,picks:{},rec:''}; }
-const LIMITS = [10,15,20,30,0];
+// 屏幕时间：加减号调整，每次 ±5 分钟，0=不限、上限 2 小时（第十六批；老的预设档 10/15/20/30/不限 换成了加减号）
+const LIMIT_STEP = 5, LIMIT_MAX = 120;
 function defaults(){ return {
   stars:0, earned:0, stickers:[], age:'small', sound:true, limitMin:15, extraMin:0, orient:'auto-landscape',
   repeatOn:false,

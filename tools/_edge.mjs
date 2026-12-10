@@ -783,7 +783,7 @@ const scen = {
   go('parent');
   document.querySelector('#wipeBtn').click();
   out.push('第一次点 文字='+document.querySelector('#wipeBtn').textContent+' 已武装='+wipeArmed);
-  document.querySelector('#wrap-parent [data-limit="30"]').click();   // 重画家长中心
+  document.querySelector('#wrap-parent [data-limit-step="1"]').click();   // 限额加减号 +5 重画家长中心（第十六批起没有预设档）
   var b2=document.querySelector('#wipeBtn');
   out.push('改限额后 文字='+b2.textContent+' 已武装='+wipeArmed);
   b2.click();   // 再点：应该重新要求确认，而不是直接清空
@@ -981,7 +981,7 @@ const scen = {
     var sc=document.querySelector('.screen[data-screen="parent"]');
     sc.scrollTop=600; void sc.scrollHeight;
     var at=sc.scrollTop;
-    document.querySelector('#wrap-parent [data-limit]').click();
+    document.querySelector('#wrap-parent [data-limit-step]').click();
     out.push('改限额 前='+at+' 后='+sc.scrollTop+' 限额='+S.limitMin);
     sc.scrollTop=500; void sc.scrollHeight;
     var at2=sc.scrollTop;

@@ -120,6 +120,25 @@ try{
   document.querySelector('#homeChips [data-resume]').click();
   say('C12 切档藏进阶  大档有按钮=' + bigChip + ' 小档已消失=' + (!afterChip) + ' 残留按钮点不动=' + (current==='home'));
   say('C12b 年龄档在家长中心不在首页  首页还有开关=' + homePill + ' 家长中心有开关=' + parentPill);
+
+  // C12c 屏幕时间加减号（第十六批）：每次 ±5 分钟、0（不限）与 120（2 小时）两头按住不动；
+  // DOM 每次点击都整块重建，按钮必须每次重查——顺带把这条产品语义也钉住
+  go('parent'); renderParent();
+  S.limitMin=10; S.extraMin=0; save(); renderParent();
+  const qStep = d => document.querySelector('#wrap-parent [data-limit-step="'+d+'"]');
+  const val = () => (document.querySelector('#wrap-parent .limit-val')||{}).textContent || '';
+  qStep(1).click();                              // 10 → 15
+  const at15 = S.limitMin, v15 = val();
+  for(let i=0;i<3;i++) qStep(-1).click();        // 15 → 10 → 5 → 0
+  const at0 = S.limitMin, v0 = val();
+  qStep(-1).click();                             // 0 再减：按住不动
+  const still0 = S.limitMin, w0 = (document.querySelector('#wrap-parent .limit-val')||{}).textContent;
+  for(let i=0;i<24;i++) qStep(1).click();        // 0 → 120（24 × 5）
+  const at120 = S.limitMin, v120 = val();
+  qStep(1).click();                              // 120 再加：按住不动
+  const still120 = S.limitMin;
+  say('C12c 限额加减号  10→15='+(at15===15)+' 显示='+v15+' →3下到不限='+(at0===0)+' 显示='+v0
+      +' 下限按住='+(still0===0)+'（值='+w0+'） →24下到2小时='+(at120===120)+' 显示='+v120+' 上限按住='+(still120===120));
 }catch(e){ say('探针异常: ' + e.message + '\\n' + (e.stack||'').split('\\n').slice(0,3).join(' | ')); }
 const pre = document.createElement('pre'); pre.id='geo'; pre.textContent = out.join('\\n');
 document.body.appendChild(pre);
