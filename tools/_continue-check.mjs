@@ -167,6 +167,36 @@ try{
   later = realLater; speakCn = realCn;
   say('C13 拼一拼完成等待  解开=' + solvedOK + ' 句=「' + say13 + '」 字数=' + say13.length + ' 短模板=' + shortOK
       + ' 调度延时=' + d13 + 'ms ≤5300=' + (d13 <= 5300));
+
+  // C14 音乐跟弹完成等待（第二十批）：跟弹最后一音到进结算，中间隔着完成句的朗读（语音串行，
+  //     later 按 sayMs 调度）。旧句「《X》弹完啦，N 个音都对！」18 字实测小档 6329ms；
+  //     改成「《X》弹完啦！」10 字、小档 3882ms。真弹一首最短的跟弹曲，抓完成句与调度延时：
+  //     句 ≤11 字（名字最长 5 字）、延时 ≤4400ms（小档最坏 4188；旧句最小 5663，一退回就红）。
+  //     这句和拼一拼不同：在 #musicTxt 有显示，屏上文字也得是同一句短句
+  const sched2 = [];
+  const realLater2 = later;
+  later = (fn, ms) => { sched2.push(ms); return realLater2(fn, ms); };
+  const heardCn2 = [];
+  const realCn2 = speakCn;
+  speakCn = (t) => { heardCn2.push(t); return realCn2(t); };
+  S.age='small';
+  go('music'); renderMusic();
+  document.querySelector('#pickBtn').click();
+  document.querySelector('#songPick [data-song="0"]').click();
+  let guard14 = 0;
+  while(Music.songMode && guard14 < 40){
+    const want14 = Music.song.seq[Music.step];
+    document.querySelector('#wrap-music .key[data-key-idx="'+want14+'"]').click();
+    guard14++;
+  }
+  const wanOK = !Music.songMode && Music.step >= Music.song.seq.length;
+  const say14 = heardCn2[heardCn2.length-1] || '';
+  const d14 = sched2[sched2.length-1] || 0;
+  const short14 = /^《.+》弹完啦！$/.test(say14) && say14.length <= 11;
+  const txt14 = (document.querySelector('#musicTxt')||{}).textContent || '';
+  later = realLater2; speakCn = realCn2;
+  say('C14 音乐跟弹完成等待  真弹完=' + wanOK + ' 句=「' + say14 + '」 字数=' + say14.length + ' 短模板=' + short14
+      + ' 调度延时=' + d14 + 'ms ≤4400=' + (d14 <= 4400) + ' 屏显同句=' + (txt14 === say14));
 }catch(e){ say('探针异常: ' + e.message + '\\n' + (e.stack||'').split('\\n').slice(0,3).join(' | ')); }
 const pre = document.createElement('pre'); pre.id='geo'; pre.textContent = out.join('\\n');
 document.body.appendChild(pre);

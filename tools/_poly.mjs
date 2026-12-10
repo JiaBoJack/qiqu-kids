@@ -70,7 +70,15 @@ function enumerateKeys(){
     const dom = execFileSync(CHROME, ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files',
       '--window-size=900,420','--virtual-time-budget=12000','--dump-dom', 'file:///'+f.replace(/\\/g,'/')],
       {maxBuffer:1e8, encoding:'utf8'});
-    return JSON.parse(dom.match(/<pre id="geo"[^>]*>(.*?)<\/pre>/s)[1]);
+    const keys = JSON.parse(dom.match(/<pre id="geo"[^>]*>(.*?)<\/pre>/s)[1]);
+    // call 族（z_<name>.mp3，CALL_FILE 点名的真实叫声录音）也去 audio/ 取文件，但里面没有念白
+    // 文本——真实录音不走 TTS，文本恒空、永远不命中纠音表。枚举进来只为对账完整：audio/ 里
+    // 在用的录音族全都点名到；谁误把 z_ 键登记进 poly-fixed.json，「已不再命中纠音表」立刻抓出来。
+    // CALL_FILE 在 sound.js 的闭包里页面拿不到，node 侧照 tools/audio-keys.mjs 的读法取
+    const sndSrc = fs.readFileSync(path.join(ROOT, 'js', 'sound.js'), 'utf8');
+    const cm = (sndSrc.match(/const CALL_FILE = \{([^}]*)\}/) || [])[1];
+    if (cm) for (const m of cm.matchAll(/([a-zA-Z0-9_]+)\s*:/g)) keys.push(['z_' + m[1], '']);
+    return keys;
   } finally {
     try{ fs.unlinkSync(f); }catch(e){}
   }

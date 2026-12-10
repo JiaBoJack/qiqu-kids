@@ -964,9 +964,10 @@ function pressKey(idx){
         const prog = $('#songProg');
         if(prog) prog.style.display='none';
         updateSongUI();
-        // 弹完不只鼓掌，把孩子刚完成的东西说清楚：曲名 + 一共多少个音
-        const nm = Music.song.name, total = Music.song.seq.length;
-        const done = '《'+nm+'》弹完啦，'+total+' 个音都对！';
+        // 完成句后面隔着一段干等才进结算（语音串行，later 按 sayMs 调度），句长就是等待时长；
+        // 曲名要念（孩子刚完成的是哪首），音数进度条满格已经看得见，不念第二遍把等待拉长
+        const nm = Music.song.name;
+        const done = '《'+nm+'》弹完啦！';
         const txt = $('#musicTxt');
         if(txt) txt.textContent = done;
         speakCn(done);
