@@ -2,7 +2,7 @@ name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
 # 判据都不在这个文件里：24 项盖章门在 tools/_selfcheck.mjs 的 CHECKS（数的是 `项目体检 · … · 24 项（全组）`
-# 那一行，别按上一次记的数字抄），另外二十三道强制门各在自己的
+# 那一行，别按上一次记的数字抄），另外二十四道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
@@ -11,7 +11,8 @@ name: 一键体检
 # _parent-check 家长中心写给家长的数字、_week-check 最近 7 天与打卡尺子、
 # _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径、
 # _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS、_design-check 设计理念那 9 张卡的
-# 触摸尺寸与分龄数字、_hscroll-check 屏内「左右能晃」与强调态把元素撑出容器）。
+# 触摸尺寸与分龄数字、_hscroll-check 屏内「左右能晃」与强调态把元素撑出容器、
+# _pwa-check 发布外壳那一层（viewport/标题/描述/manifest 颜色与图标安全区/常驻屏小字地板））。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -385,6 +386,28 @@ jobs:
         # tools/_hscroll-check.mjs 文件头与 docs/当前状态.md §3.33。
         # （上面 812/788/865/1162 是**改前 HEAD** 的行号，补完内边距往下挪了几行；现行文件请搜类名。）
         run: node tools/_hscroll-check.mjs
+
+      - name: 发布外壳体检（viewport/标题/描述/manifest 颜色与图标安全区/常驻屏小字地板）
+        # 审查第三十三批：此前二十三道门量的全是**页面里**的东西，页面外那一层一道都没看过——
+        # 而那一层正是「装到手机上 / 把链接发给别的家长」时唯一被看见的。本批四处实测：
+        # ① <title> 写「奇趣乐园 · 2-5岁启蒙交互原型」而 manifest.name 是「奇趣乐园 · 2-5岁启蒙」，
+        #    页面还完全没有 meta description：标签、书签、历史、聊天链接预览都会念出「原型」；
+        # ② manifest background_color 写 #FFF6E9，产品真值是 --cream:#FFF6E3（css/app.css:16）→ 启动屏与首页底色差一档；
+        # ③ purpose:"maskable" 直接复用 icon-512.png：自写最小 PNG 解码量到内容最远半径 **200px**，
+        #    超出 maskable 的 66% 安全圆（169px）→ 部分启动器把熊耳朵裁掉一截（已单独出一张，实测 157px）；
+        # ④ 常驻屏挂着 9.5/10.5px 的小字：贴纸页 22 个成就说明 span 横屏 ≤600h 只有 9.5px、
+        #    首页 .tc-seen 10px、汉字岛拼音 9.5px、音乐屏音名胶囊 10.5px，而 viewport 写死
+        #    maximum-scale=1,user-scalable=no → 家长看不清时唯一的自救路被堵（WCAG 1.4.4）。
+        # 「那就放开缩放」这条改法被自己的实测否掉了，所以这一步**不判**「用户能不能放大」：
+        # headless 造不出真实 pinch（Input.synthesizePinchGesture 与 dispatchGesture 的 pinch 序列
+        # 在放开/关死两种 meta 上 scale 全是 1；Emulation.setPageScaleFactor 又无视 user-scalable=no；
+        # 放大态能否平移在三个对照页上 pageLeft 全 0），判不了的是 headless 不是壳。
+        # 改成把地板抬到 11px（P11，弹窗/庆祝的压缩档只走 .screen.active 天然豁免），
+        # 音名胶囊只把 clamp 下限 10.5→11，关动画复测键宽仍是 32/38/94、最宽胶囊 31px 仍窄于键。
+        # 判据 18 项（P1–P18，含 P15「注入一条 +60px 横条必须当场量到」的计数器自证）
+        # 与九组证伪写在 tools/_pwa-check.mjs 文件头与 docs/当前状态.md §3.35。
+        # 不动任何和弦/拍手音色、不顶 AUDIO_CACHE。
+        run: node tools/_pwa-check.mjs
 
       - name: 上传完整日志
         if: always()
