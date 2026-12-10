@@ -2,15 +2,31 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
+<!-- 这条 meta 本批**故意不动**（2026-12-10 审查第三十三批）：原本要放开双指放大（WCAG 1.4.4），
+     实测下来这条路在当前环境里判不了，所以退回原样，把「看不清」从根上修（小字地板抬到 11px，
+     见 css/app.css 的 .ach-cell span / .hanzi-cell .py / .today-chip .tc-seen）。四条实测：
+     ① Input.synthesizePinchGesture 与 Input.dispatchGesture 的 pinchStart/pinchGain 在 headless
+        Chromium 里都不产生放大（缩放放开的对照页 scale 仍为 1）→ 手势法判不了；
+     ② Emulation.setPageScaleFactor 能设出 scale，但无视 user-scalable=no（旧写法照样 2/3 倍）
+        → 它只能量「放大后破不破版」，不能当「用户能不能放大」的证据；
+     ③ 放大到 3 倍后 visualViewport.pageLeft/pageTop 恒为 0、拖不动——但同样的量法在一张
+        内容只有 100vh、没写 overflow:hidden 的对照页上也是 0（/tmp/_r34_panA/B/C.html），
+        说明这是 headless 不实现用户缩放平移，而不是本应用的壳有问题；
+     ④ iOS Safari 从 iOS 10 起本就忽略 user-scalable=no，iPhone 上现在就能双指放大。
+     结论：放开缩放收益与风险都要真机才能定（真机清单第 41 条），不在 CI 里凭猜改。 -->
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#FFC53D">
+<meta name="description" content="2-5 岁边玩边学：颜色/数字/形状认知、故事诗词儿歌跟读、益智小游戏">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="apple-mobile-web-app-title" content="奇趣乐园">
-<title>奇趣乐园 · 2-5岁启蒙交互原型</title>
+<!-- 标题里不许再出现「交互原型」：这是发给家长的正式产品，浏览器标签、书签、历史记录、
+     聊天窗口里的链接预览都会把这行字念出去（manifest 的 name 一直是「奇趣乐园 · 2-5岁启蒙」，
+     两边对不上就是自己给自己贴半成品标签）。门里 P4 钉住这条。 -->
+<title>奇趣乐园 · 2-5岁启蒙</title>
 <link rel="stylesheet" href="css/app.css">
 </head>
 <body>

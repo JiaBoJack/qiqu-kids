@@ -1,17 +1,18 @@
-const CACHE = 'qiqu-v64';
+const CACHE = 'qiqu-v65';
 // 音频单独一个缓存，且不跟版本号走：1296 条旁白 + 14 条动物叫声一共 27MB，
 // 每次发版把 CACHE 顶一号就整批删掉，PWA 用户听过的每一句都要重新下。
 const AUDIO_CACHE = 'qiqu-audio-v1';
 const CORE = ['./', './index.html', './css/app.css',
   './js/core.js', './js/art.js', './js/sound.js', './js/ui.js', './js/home.js', './js/games.js',
   './js/story.js', './js/poem.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
-  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png'];
+  './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
-  // 不用 caches.addAll(CORE)：那是一把梭——CORE 里 18 个文件任意一个 404/超时，整批缓存就一条都不存，
-  // 离线能力静默归零（改名、少传一个图标都会踩到）。逐个存，坏一个还剩 17 个。
-  // 实测（真 http 源 + 真 SW，故意让 icons/icon-192.png 回 404）：addAll 写法存 0/18，
-  // 逐文件写法存 17/18；什么都不挡时逐文件写法存 18/18。
+  // 不用 caches.addAll(CORE)：那是一把梭——CORE 里每一条文件任意一个 404/超时，整批缓存就一条都不存，
+  // 离线能力静默归零（改名、少传一个图标都会踩到）。逐个存，坏一条还剩其余全部。
+  // 实测（真 http 源 + 真 SW，故意让 icons/icon-192.png 回 404；那是 CORE 还是 18 条的那一版）：
+  // addAll 写法存 0/18，逐文件写法存 17/18；什么都不挡时逐文件写法存 18/18。
+  // 条数现在由 tools/_sw-check.mjs 从 CORE 现算（本批补进 maskable 图标后是 19 条），别照抄上面的数字。
   e.waitUntil(caches.open(CACHE).then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {}))))
     .then(() => self.skipWaiting()));
 });

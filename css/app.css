@@ -488,11 +488,13 @@ button.hchip{font-family:inherit;cursor:pointer}
   background:var(--c);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;
   padding:10px 2px 12px;gap:8px;transition:transform .07s,border-bottom-width .07s;min-width:0}
 .key svg{width:min(40px,9vw);height:min(40px,9vw);background:rgba(255,255,255,.9);border-radius:50%;padding:4px}
-.key .sol{font-size:clamp(10.5px,2.9vw,13.5px);font-weight:900;background:rgba(255,255,255,.92);
+.key .sol{font-size:clamp(11px,2.9vw,13.5px);font-weight:900;background:rgba(255,255,255,.92);
   border-radius:999px;padding:2px 3px;white-space:nowrap}
 /* 原先是 clamp(12px,3.4vw,15px) + padding:3px 8px。关动画实测：320 宽那档琴键只有 32px，
    而「sol」「do↑」这两颗胶囊宽 33/43px，比键本身还宽 —— 八根键挤在一起时胶囊互相叠压，
-   390 宽也一样（键 38、do↑ 46）。琴键宽度是 §5 定过的口径不许改大，只能收胶囊。 */
+   390 宽也一样（键 38、do↑ 46）。琴键宽度是 §5 定过的口径不许改大，只能收胶囊。
+   第三十三批把下限从 10.5 抬回 11（常驻屏小字地板），关动画实测余量还在：
+   320 档键宽 32、最宽的 do↑ 由 29.8 → 31.0px（仍窄于键 1px），.keys 盒横向溢出 0、整页 docX 0。 */
 .key:active,.key.pressed{transform:translateY(7px);border-bottom-width:4px}
 /* 该按的那个键整块翻白、外圈发光；其余键压暗。原来只有一圈半透明黄边，
    八根键挤在一起根本分不出哪根在闪，mi 那根本身就是黄色更是看不出来 */
@@ -730,7 +732,11 @@ button.hchip{font-family:inherit;cursor:pointer}
 .today-chip .tc-art{width:46px;height:46px;border-radius:15px;background:var(--c);border:3px solid var(--ink);display:grid;place-items:center}
 .today-chip .tc-art svg{width:34px;height:34px}
 .today-chip .tc-name{font-size:12.5px;font-weight:900;letter-spacing:.5px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.today-chip .tc-seen{font-size:10px;font-weight:800;color:var(--ink-soft);letter-spacing:.5px}
+/* 常驻屏小字地板 = 11px(第三十三批):涉及四条规则——下面的 .today-chip .tc-seen、.ach-cell span,
+   以及横屏 ≤600h 档里的 .hanzi-cell .py / .ach-cell span。首页和贴纸页长期挂着的说明文字实测有 22 处 9.5px。
+   tools/_pwa-check.mjs 按三档视口(320x568 / 844x390 / 390x844)扫常驻屏,低于 11px 即红。
+   弹窗与庆祝的压缩档(#celebrate 那几条 ≤10.5px)豁免:只在一次性动画里出现、停留几秒,抬高会顶破窄屏弹层。 */
+.today-chip .tc-seen{font-size:11px;font-weight:800;color:var(--ink-soft);letter-spacing:.5px}
 
 /* ---------- 记忆翻牌 ---------- */
 .mem-grid{display:grid;gap:10px}
@@ -987,14 +993,18 @@ button.hchip{font-family:inherit;cursor:pointer}
 .theme-btn.deep,.p-btn.deep,.m-btn.deep{background:var(--cta,var(--cd));border-bottom-color:var(--ink);color:#fff}
 
 /* ---------- 成就徽章 ---------- */
-.ach-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+/* 格子必须等高：徽章名（.ach-cell b）长短不一，有的折两行有的不折，
+   网格默认按行取最高 → 同一行被顶高、别行矮一截。盖章门「成就徽章是否都点得亮」把
+   格高差判成必须为 0（第三十三批实测：横屏 844x390 改前 0、把说明文字从 9.5 抬到 11 之后变 14），
+   所以在这里把每一行都拉成同一档，而不是去缩短某条徽章文案。 */
+.ach-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-rows:1fr;gap:11px}
 .ach-cell{border-radius:20px;border:3.5px solid var(--ink);background:var(--paper);padding:10px 5px 9px;
   display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center;box-shadow:0 5px 0 rgba(74,59,50,.14)}
 .ach-medal{width:46px;height:46px;flex:none;border-radius:50%;background:var(--c);border:3px solid var(--ink);
   display:grid;place-items:center}
 .ach-medal svg{width:24px;height:24px}
 .ach-cell b{font-size:12.5px;font-weight:900;line-height:1.25}
-.ach-cell span{font-size:10.5px;font-weight:700;color:var(--ink-soft);line-height:1.3}
+.ach-cell span{font-size:11px;font-weight:700;color:var(--ink-soft);line-height:1.3}
 .ach-cell.locked{background:var(--sand)}
 .ach-cell.locked .ach-medal{background:#E4D8C4;opacity:.6}
 .ach-cell.locked .ach-medal svg{filter:brightness(0);opacity:.35}
@@ -1200,7 +1210,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   .hanzi-grid{grid-template-columns:repeat(8,minmax(0,1fr));gap:8px}
   .hanzi-cell{padding:5px 2px 4px;border-radius:14px}
   .hanzi-cell .hz{font-size:24px}
-  .hanzi-cell .py{font-size:9.5px}
+  .hanzi-cell .py{font-size:11px}
   .hanzi-cell .thumb{width:20px;height:20px}
   .sticker-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
   .sticker-cell{border-radius:16px}
@@ -1208,7 +1218,7 @@ button.hchip{font-family:inherit;cursor:pointer}
   .ach-grid{grid-template-columns:repeat(7,minmax(0,1fr));gap:7px}
   .ach-cell{padding:6px 3px 5px}
   .ach-cell b{font-size:11.5px}
-  .ach-cell span{font-size:9.5px}
+  .ach-cell span{font-size:11px}
   #wrap-shop{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-content:start}
   #wrap-shop > .shop-balance,#wrap-shop > .shop-tabs,#wrap-shop > .chart-empty{grid-column:1 / -1}
   #wrap-shop .sticker-head{grid-column:1 / -1}
