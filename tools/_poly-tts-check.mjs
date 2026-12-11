@@ -36,11 +36,29 @@ const poly = loadPoly();
 if (!poly) { console.log('FAIL: sound.js 里找不到 TTS_POLY/ttsPoly，门瞎了'); process.exit(0); }
 
 // ── 语料：全部单引号中文字串（与 _poly.mjs 同口径）＋来源文件 ──
+// 第三十八批：儿歌谱里的「逐字标注」（notes 的第 3 元素，如 [N.G,.5,'我们']）不是一个独立的朗读文本——
+// 它是那一行 text 的切片，唱出来的是合成音（musicbox），TTS 只念 text。把它当成新窗口会凭空造出
+// 6 个假警（"数" "少" "乐" "还" "长" "为"），把人的注意力从「真会念错的地方」引开。
+// 跳过必须是有条件的：**只有能在同一个文件的歌词 text 里整段找到的片段**才算切片、才跳过；
+// 找不到的（新写的、拼不出来的用法）照旧进语料。下面 SYN 那两条当场证明这个条件是活的。
 const wins = new Map();   // '字|窗口' → 文件
+const lyricTexts = new Map(); // 文件名 → 该行 text 的拼接（用来判「是不是切片」）
+function collectAnnoSlices(src) {
+  const texts = [...src.matchAll(/text:\s*'((?:[^'\\]|\\.)*)'/g)].map(m => m[1]);
+  const out = new Set();
+  for (const m of src.matchAll(/,\s*[\d.]+\s*,\s*'((?:[^'\\]|\\.)*)'\s*\]/g)) {
+    const s = m[1];
+    if (s && texts.some(t => t.includes(s))) out.add(s);
+  }
+  return out;
+}
 for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'))) {
   const src = fs.readFileSync(path.join(ROOT, 'js', f), 'utf8');
+  const skip = f === 'rhyme.js' ? collectAnnoSlices(src) : new Set();
+  lyricTexts.set(f, skip);
   for (const m of src.matchAll(/'((?:[^'\\\n]|\\.)*)'/g)) {
     const t = m[1].replace(/\\'/g, "'");
+    if (skip.has(t)) continue;
     for (let i = 0; i < t.length; i++) {
       const ch = t[i];
       if (CAND.indexOf(ch) < 0) continue;
@@ -49,6 +67,7 @@ for (const f of fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.j
     }
   }
 }
+const ANN_SKIPPED = lyricTexts.get('rhyme.js') || new Set();
 
 // ── 白名单：为什么这个字不用进纠音表。宁可写细，别写「都行」糊弄。 ──
 // re 是允许出现的窗口（±2 字）；出现窗口外的搭配 = 新用法没审过，门红逼着人表态。
@@ -348,6 +367,17 @@ for (const [inp, want] of PROBES) {
     if (SAFE_SUB.indexOf(c) < 0) { probeBad++; console.log('FAIL: 改写引入了新字「' + c + '」不在单音字清单里（' + SAFE_SUB + '）'); break; }
   }
 }
+
+// 反空自证（第三十八批）：「切片才跳过」这个条件是活的。拿一份合成谱验两头——
+//   整段能在歌词 text 里找到的标注（'萝'）必须被认出是切片；
+//   找不到的（'弹'、'了结'）必须留在语料里被审，不许靠跳过藏新词。
+{
+  const SYN = "{text:'拔萝卜', notes:[[N.G,1,'萝'],[N.G,1,'弹'],[N.G,1.5,'了结']]}";
+  const sk = collectAnnoSlices(SYN);
+  if (!sk.has('萝')) { probeBad++; console.log("FAIL: 合成谱里的切片标注 '萝' 没被认出 → 跳过条件根本没生效（这条自证是空转）"); }
+  if (sk.has('弹') || sk.has('了结')) { probeBad++; console.log('FAIL: 不是歌词切片的标注被跳过了（' + [...sk].join(',') + '）→ 新用法能被藏进语料'); }
+}
+console.log('标注切片：' + ANN_SKIPPED.size + ' 段（逐字标注是歌词的切片，不另算一种用法；非切片一律照旧进语料）');
 
 const nChars = new Set([...ruleHit, ...wlHit]).size;
 console.log('TTS 多音字覆盖：语料 ' + wins.size + ' 窗、盯 ' + CAND.length + ' 个字、规则命中 ' + ruleHit.size + ' 字、白名单 ' + wlHit.size + ' 字、未覆盖 ' + bad.length + ' 处、功能探针 ' + (PROBES.length + SAFE.length) + '/' + (PROBES.length + SAFE.length - probeBad) + ' 过');

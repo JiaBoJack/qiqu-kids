@@ -46,7 +46,10 @@ function arrangeOf(soundSrc){
     () => ({}), () => {});
 }
 function soundBlocks(soundSrc){
-  return ['let songTrack = null;', blockOf(soundSrc, 'function kill(n)'),
+  // 渲染体里用到的模块级常量必须一起搬过去，缺一个页内就是 ReferenceError
+  const decl = (/^\s*const MBOX_SUSTAIN = [^;]+;/m.exec(soundSrc) || [''])[0];
+  if (!decl) throw new Error('js/sound.js 里找不到 MBOX_SUSTAIN 的声明');
+  return [decl, 'let songTrack = null;', blockOf(soundSrc, 'function kill(n)'),
     blockOf(soundSrc, 'function beginSong()'), blockOf(soundSrc, 'function endSong()'),
     blockOf(soundSrc, 'function musicbox(tr,f,at,dur,vol)'),
     blockOf(soundSrc, 'function arrange(lines, opt){'), 'return {arrange};'].join('\n');
@@ -120,11 +123,11 @@ const L_TWO  = [{ text: '一', notes: [[261.63, 1.5]] }, { text: '二', notes: [
 const bFull = arrangeReal(L_FULL, { beat: .5 }), bHalf = arrangeReal(L_HALF, { beat: .4 }), bTwo = arrangeReal(L_TWO, { beat: .4 });
 chk('B1', '占满整拍的两句仍然紧挨（这就是「连唱不留空白」，没被补回来）',
   bFull.starts[1] === .5 && Math.abs(bFull.total - 1.5) < TOL, JSON.stringify(bFull.starts) + ' total=' + bFull.total + ' 期望[0,0.5]/1.5');
-chk('B2', '差半拍的句子补出 0.5 拍休止，后一句踩回整拍',
-  Math.abs(bHalf.starts[1] - .8) < TOL && Math.abs(bHalf.total - 1.2) < TOL,
-  'starts=' + JSON.stringify(bHalf.starts) + ' total=' + r4(bHalf.total) + ' 期望[0,0.8]/1.2 气口=' + r4(bHalf.starts[1] - 1.5 * .4) + 's');
-chk('B3', '两个半拍句不叠加成空档（1.5+1.5 → 2、4）',
-  Math.abs(bTwo.starts[1] - .8) < TOL && Math.abs(bTwo.starts[2] - 1.6) < TOL && Math.abs(bTwo.total - 2) < TOL,
+chk('B2', '谱面没写休止就不补：1.5 拍的句子唱完立刻进下一句，一秒不多（第三十八批口径）',
+  Math.abs(bHalf.starts[1] - .6) < TOL && Math.abs(bHalf.total - 1) < TOL,
+  'starts=' + JSON.stringify(bHalf.starts.map(r4)) + ' total=' + r4(bHalf.total) + ' 期望[0,0.6]/1 气口=' + r4(bHalf.starts[1] - 1.5 * .4) + 's');
+chk('B3', '总时长严格等于谱面时值之和（代码不掺水：1.5+1.5+1 → 0、0.6、1.2，收在 1.6）',
+  Math.abs(bTwo.starts[1] - .6) < TOL && Math.abs(bTwo.starts[2] - 1.2) < TOL && Math.abs(bTwo.total - 1.6) < TOL,
   'starts=' + JSON.stringify(bTwo.starts.map(r4)) + ' total=' + r4(bTwo.total));
 const bGap = arrangeReal(L_FULL, { beat: .5, gap: .9 });
 chk('B4', '固定 gap 参数已摘掉：传 gap:.9 也长不出空档',
@@ -141,7 +144,7 @@ var SONGS = ${JSON.stringify(rhymesOf(RHYME).map(r => ({ id: r.id, beat: r.beat 
 window.__render = function(SR, W){
   return Promise.all(SONGS.map(function(s){
     var tb = 0, exp = [];
-    s.lines.forEach(function(l){ l.notes.forEach(function(n){ exp.push(tb * s.beat); tb += n[1]; }); tb = Math.ceil(tb - 1e-6); });
+    s.lines.forEach(function(l){ l.notes.forEach(function(n){ if(n[0]) exp.push(tb * s.beat); tb += n[1]; }); });
     var ctx = new OfflineAudioContext(1, Math.ceil(SR * (tb * s.beat + 2.5)), SR);
     var master = ctx.createGain(); master.gain.value = 1; master.connect(ctx.destination);
     var fx = new Function('ensure', 'master', BODY)(function(){ return ctx; }, master);
@@ -243,20 +246,26 @@ try {
     if (s.includes(k)) return true;
     chk(id, name, false, '注入锚点在源码里找不到：' + k); return false;
   };
-  // F1 去掉「补齐到整拍」= 回到第十四批被投诉的那一版
-  if (anchor(SOUND, PAD, 'F1a', 'F1 注入锚点在') && anchor(SOUND, CEIL, 'F1b', 'F1 注入锚点在')){
-    const noPad = SOUND.replace(PAD, '/*注入F1*/');
-    const mf = measure(rhymesOf(RHYME), arrangeOf(noPad));
-    chk('F1', '注入「不补休止」（退回一律无缝）→ S4 必须抓到漂移',
-      mf.offBeat.length > 0 && mf.airSeams === 0,
-      `抓到 ${mf.offBeat.length} 句起点错位 · 气口 ${mf.airSeams} 处 · 样本 ${mf.offBeat.slice(0, 3).join(' ')}`);
-    const bH = arrangeOf(noPad)(L_HALF, { beat: .4 });
-    chk('F1c', '同一注入下 B2 也必须红（构造用例：0.8 拍变成 0.6 拍）',
-      Math.abs(bH.starts[1] - .8) > TOL, 'starts=' + JSON.stringify(bH.starts.map(r4)));
+  // 注入点：句子的音符循环结束、下一句开始之前（arrange 的真源码里）
+  const TAIL = '        t += dur;\n      }\n    }';
+  const PADBACK = '        t += dur;\n      }\n      const w = Math.ceil(t/beat - 1e-6); if(w*beat > t) t = w*beat;\n    }';
+  const HARDGAP = '        t += dur;\n      }\n      t += .28;\n    }';
+  // F1 把第三十八批删掉的「句末自动补到整拍」加回来：构造用例必须红，真谱不该再有气口（补齐已经是谱面事实）
+  if (anchor(SOUND, TAIL, 'F1a', 'F1 注入锚点在')){
+    const padded = SOUND.replace(TAIL, PADBACK);
+    const m1 = measure(rhymesOf(RHYME), arrangeOf(padded));
+    chk('F1', '注入「句末自动补到整拍」（旧行为回归）→ B2/B3 必须红',
+      Math.abs(arrangeOf(padded)(L_HALF, { beat: .4 }).starts[1] - .6) > TOL &&
+      Math.abs(arrangeOf(padded)(L_TWO, { beat: .4 }).starts[2] - 1.2) > TOL,
+      'B2 starts=' + JSON.stringify(arrangeOf(padded)(L_HALF, { beat: .4 }).starts.map(r4)) +
+      ' · B3 starts=' + JSON.stringify(arrangeOf(padded)(L_TWO, { beat: .4 }).starts.map(r4)) + '（都应紧挨，不该被撑开）');
+    chk('F1c', '同一注入下 48 首真谱的气口仍是 0 处 —— 说明整拍已经由曲谱自己保证，不再靠代码补',
+      m1.airSeams === 0 && m1.offBeat.length === 0,
+      `气口 ${m1.airSeams} 处 · 起点错位 ${m1.offBeat.length} 句`);
   }
-  // F2 退回固定秒数的硬空档
-  if (anchor(SOUND, PAD, 'F2a', 'F2 注入锚点在')){
-    const hardGap = SOUND.replace(PAD, 't += .28;');
+  // F2 退回固定秒数的硬空档（第十四批被投诉的写法）
+  if (anchor(SOUND, TAIL, 'F2a', 'F2 注入锚点在')){
+    const hardGap = SOUND.replace(TAIL, HARDGAP);
     const mg = measure(rhymesOf(RHYME), arrangeOf(hardGap));
     const bF = arrangeOf(hardGap)(L_FULL, { beat: .5 });
     chk('F2', '注入「每句硬塞 .28s」→ B1 紧挨必须红、S4 整拍必须红',

@@ -1082,8 +1082,9 @@ const scen = {
   },300);
   </script>`,
 
-  // 儿歌的节奏（第十四批）：句间的停顿只能从拍子里出来——句子占满整拍就紧挨连唱，差半拍
-  // 就补半拍休止。既不能退回「每句硬塞 0.28s」，也不能一律清零让下一句踩在半拍上进来。
+  // 儿歌的节奏（第十四批立，第三十八批改口径）：句间的停顿只能**写在谱上**——谱面写了休止音（音高 0）
+  // 才有气口，代码一律不许自己补。所以「句子起点全在整拍上」如今是曲谱内容的性质（每句时值凑满整拍），
+  // 不是 arrange 拿休止填出来的。既不能退回「每句硬塞 0.28s」，也不能像改前那样自动补到整拍。
   'rhyme-gap': () => `<script>
   setTimeout(function(){
     var out=[]; S.sound=false;
@@ -1092,13 +1093,17 @@ const scen = {
     out.push('占满整拍的两句 starts='+JSON.stringify(p.starts)+' total='+p.total+' 期望[0,0.5]/1.5 紧挨='+(p.starts[1]===0.5 && Math.abs(p.total-1.5)<1e-9));
     var H=[{text:'一',notes:[[261.63,1.5]]},{text:'二',notes:[[293.66,1]]}];
     var h=AudioFX.arrange(H,{beat:.4});
-    out.push('差半拍的句末气口='+(h.starts[1]-1.5*.4).toFixed(3)+'s 期望 0.2 · 后一句起点='+h.starts[1]+' 期望 0.8 ='+(Math.abs(h.starts[1]/.4-2)<1e-6));
+    out.push('谱面没写休止→一个字都不补：差半拍的句末气口='+(h.starts[1]-1.5*.4).toFixed(3)+'s 期望 0 · 后一句起点='+h.starts[1].toFixed(3)+' 期望 0.600（踩在半拍上，因为谱上没停）='+(Math.abs(h.starts[1]-0.6)<1e-9 && h.starts[1]-0.6<1e-9));
+    var H2=[{text:'一',notes:[[261.63,1.5],[0,.5]]},{text:'二',notes:[[293.66,1]]}];
+    var h2=AudioFX.arrange(H2,{beat:.4});
+    out.push('停顿只能写在谱上：休止音补出的气口='+(h2.starts[1]-1.5*.4).toFixed(3)+'s 期望 0.2 · 后一句起点='+h2.starts[1].toFixed(3)+' 期望 0.800 · 总时长='+h2.total.toFixed(3)+' 期望 1.200（休止照拍走）='+(Math.abs(h2.starts[1]-0.8)<1e-9 && Math.abs(h2.total-1.2)<1e-9));
     var g=AudioFX.arrange(L,{beat:.5,gap:.9});
     out.push('固定 gap 已摘掉（传 gap:.9 也不会长出空档）='+(g.starts[1]===0.5 && Math.abs(g.total-1.5)<1e-9));
-    var offBeat=[], air=[];
+    var rests=0, offBeat=[], air=[];
     RHYMES.forEach(function(r){
       var b=r.beat||.48, q=AudioFX.arrange(r.lines, r.beat?{beat:r.beat}:null);
       r.lines.forEach(function(ln,i){
+        ln.notes.forEach(function(n){ if(!n[0]) rests++; });
         if(Math.abs(q.starts[i]/b-Math.round(q.starts[i]/b))>1e-6) offBeat.push(r.id+'#'+(i+1)+' 起点'+(q.starts[i]/b).toFixed(2)+'拍');
         if(i+1<r.lines.length){
           var used=0; ln.notes.forEach(function(n){ used+=(n[1]||1); });
@@ -1108,7 +1113,7 @@ const scen = {
       });
     });
     out.push(RHYMES.length+' 首句起点全在整拍上='+(offBeat.length===0)+' 违例='+offBeat.slice(0,6).join(','));
-    out.push('有气口的接缝 '+air.length+' 处 最短 '+Math.min.apply(null,air)+'s 最长 '+Math.max.apply(null,air)+'s');
+    out.push('代码自己补出来的句间气口 '+air.length+' 处（期望 0）'+(air.length?' 最短 '+Math.min.apply(null,air)+'s 最长 '+Math.max.apply(null,air)+'s':'')+' · 谱面显式休止 '+rests+' 个（停顿只认这一种写法）');
     done(out);
   },300);
   </script>`,
