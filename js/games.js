@@ -184,19 +184,16 @@ const GAME_CFG = {
     body(r){ return '<div class="opt-grid">'+r.opts.map(o=>optHTML(o)).join('')+'</div>'; },
     onCorrect(el, r, next){
       // 先叫完再夸：叫声和句子同时开口时，「狮子」的头两个字整个埋在吼声里，
-      // 听起来像音效本身坏了。AudioFX.animal 返回这声有多长（秒），拿它当开口的延迟
-      const howl = Math.round(AudioFX.animal(r.target.sound)*1000);
+      // 听起来像音效本身坏了。AudioFX.call 返回这一声占多久（毫秒），拿它当开口的延迟
+      // （第四十一批：这一声改成**人声仿声**，真录音先去掉——狮子 125Hz、小鸟 727Hz 孩子够不到）
+      const howl = AudioFX.call(r.target.sound, 0);
       FX.burstAt(el, 30, 1.1);
       const say = r.target.name+'！'+r.target.fact;
       // 下一题的定时器从按键这一瞬起算，而夸奖要等叫声放完才开口。只按 sayMs(say)
-      // 排就会从叫声那 2 秒里扣时间，后半句「它爱吃什么」还没念完就被下一题切掉
-      const wait = howl+60;
+      // 排就会从叫声那两秒里扣时间，后半句「它爱吃什么」还没念完就被下一题切掉
+      const wait = howl + 60;
       later(()=>speakCn(say), wait);
-      // 夸完再带孩子跟一遍**人声**的叫声：录音那一声狮子 125Hz、小鸟 727Hz，孩子的嗓子够不到
-      // （f0 实测表 docs/当前状态.md §2.57 ⑦），光听录音他只能干着急。小鱼没有仿声（真鱼不叫）
-      const cryAt = wait + sayMs(say) + 260;
-      const cry = AudioFX.chant(r.target.sound, cryAt);
-      sayNext(next, say, cryAt + cry + 220);
+      sayNext(next, say, wait + sayMs(say) + 220);
     }
   },
   colors:{
@@ -719,11 +716,11 @@ function bindGameWrap(id){
       AudioFX.click();
       if(Round.data && Round.game===id){
         // 「动物乐园」的题面是**一声叫**，不是那行字：原来按「再听一遍」只把「小猫在哪里？」重念
-        // 一遍，孩子没听清那声叫就再也听不到第二遍。这一屏在未答对时必须先把录音放回去，
+        // 一遍，孩子没听清那声叫就再也听不到第二遍。这一屏在未答对时必须先把那声叫放回去，
         // 叫完再念题干——同时开口时题干的头两个字会整个埋在吼声里（与答对后那两处同一形状）
         const tgt = !Round.locked && id==='animals' ? Round.data.target : null;
         if(tgt && tgt.sound){
-          const howl = Math.round(AudioFX.animal(tgt.sound)*1000);
+          const howl = AudioFX.call(tgt.sound, 0);
           // 只在这一轮还没答、还没换题时才补念题干：孩子按完重听马上点选项的话，
           // 这条排着的句子会带着 hush() 把正在放的叫声掐掉，还压在吼声上念（同 autoHelp 那个 token）
           const tok = Round.token;
@@ -1358,23 +1355,20 @@ function feedTry(key){
   if(key === Feed.pair.food){
     Feed.locked = true; Feed.sel = null;
     if(drop) drop.classList.add('nom');
-    // 有这只动物的真实录音就放录音（Wikimedia Commons，见 README「声音来源」）；
-    // 没有录音（比如小鱼）就放统一成功音，不再退回合成的仿叫声——那种「像又不太像」的怪声孩子不爱听。
-    const howl = AudioFX.hasReal(Feed.pair.sound) ? Math.round(AudioFX.animal(Feed.pair.sound)*1000) : 0;
+    // 这一声动物叫走人声仿声（第四十一批按用户定夺：录音先去掉）；没有仿声登记的（比如小鱼）
+    // 放统一成功音，不再退回合成的仿叫声——那种「像又不太像」的怪声孩子不爱听。
+    const howl = AudioFX.call(Feed.pair.sound, 0);
     if(!howl) AudioFX.success();
     FX.burstAt(drop || $('#wrap-feed'), 26, 1.1);
     const say = Feed.pair.name+'吃'+FOODS[key].name+'。'+Feed.pair.why;
     const wait = howl ? howl+60 : 520;
     later(()=>speakCn(say), wait);
     recordSkill('feed', true); rightAnswer('feed', drop); save();
-    // 和动物乐园同一形状：说完「为什么对」再带孩子跟一遍人声仿声，下一轮等它叫完再开
-    const cryAt = wait + sayMs(say) + 260;
-    const cry = AudioFX.chant(Feed.pair.sound, cryAt);
     later(()=>{
       Feed.round++;
       if(Feed.round >= Feed.total) completeGame('feed');
       else feedRound();
-    }, Math.max(1400, cryAt + cry + 220));
+    }, Math.max(1400, wait + sayMs(say) + 220));
   }else{
     const talk = noteWrong(Feed, 'feed');
     AudioFX.gentle();
@@ -1384,7 +1378,17 @@ function feedTry(key){
   }
 }
 $('#wrap-feed').addEventListener('click', e=>{
-  if(e.target.closest('[data-action="replay"]')){ AudioFX.click(); if(Feed.pair) speak(Feed.pair.name+'吃什么？'); return; }
+  if(e.target.closest('[data-action="replay"]')){
+    AudioFX.click();
+    if(Feed.pair){
+      // 和动物乐园那一处同一形状：「再听一遍」从前只重念「大鹅吃什么？」，孩子没听清的那声叫
+      // 再也听不到第二遍。先把这一声放回去，叫完再念题干（同时开口时题干头两个字会被埋住）
+      const howl = AudioFX.call(Feed.pair.sound, 0);
+      const tok = Feed.round;
+      later(()=>{ if(tok===Feed.round && !Feed.locked) speak(Feed.pair.name+'吃什么？'); }, howl+60);
+    }
+    return;
+  }
   if(!e.target.closest('#feedDrop')) return;
   // 两岁孩子的第一反应是去点那张大动物脸。没有选食物时原来什么都不发生也不出声，
   // 他会以为程序坏了；这里改成告诉他先拿一个吃的
