@@ -444,7 +444,7 @@ function hideRest(){ restActive=false; $('#rest').classList.remove('show'); }
 // 不该一出门就把孩子按回休息屏。家长可能顺手把限额调到比已用时间还小，
 // 所以按「从现在起再玩 5 分钟」反算 extraMin，而不是简单 +5（那样下一秒还会弹）。
 function leaveParent(){
-  const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+  const limit = limitSec();
   if(limit>0 && S.today.seconds>=limit){
     // 硬顶（第二十一批）：限额+延长合计不许越过 LIMIT_MAX，反算 LIMIT_STEP 分钟时先掐到「还能延长多少」
     const room = LIMIT_MAX - S.limitMin;
@@ -509,7 +509,7 @@ $('#restUnlock').addEventListener('click', ()=>{
     // 只有真的到点才记这 5 分钟：家长中心的「立即休息」只是提前锁屏，
     // 孩子本来还有时间，解锁后不该把当天的限额悄悄加长。
     // 硬顶（第二十一批）：到顶就不再解锁——不然孩子刚回屋，下一拍 tick 又把他按回休息屏，来回闪
-    const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+    const limit = limitSec();
     const room = LIMIT_MAX - S.limitMin;
     const atLimit = limit>0 && S.today.seconds>=limit;
     if(atLimit && S.extraMin>=room){ toast('今天最多 '+limitMaxLabel()+'，明天再来'); return; }
@@ -567,6 +567,24 @@ function fmtTime(sec){
 // 那个「2 小时」从前是写死在五句话里的（第二十九批）：改 LIMIT_MAX 就等于全线说谎，同第二十七批「12/18 个百分点」那一形状
 function limitMaxLabel(){ return LIMIT_MAX%60===0 ? (LIMIT_MAX/60)+' 小时' : LIMIT_MAX+' 分钟'; }
 function limitLabel(m){ return m===0?'不限':(m>=LIMIT_MAX?limitMaxLabel():m+' 分钟'); }
+// 生效上限（秒）＝限额＋延长。这一句原先抄在五处（meta.js 的 leaveParent/restUnlock/renderParent/
+// updateParentLive 加 app.js 的 tick）——第二十九批「一个数两个名字」那个形状的前半段，收成一个函数
+function limitSec(){ return S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0; }
+// 家长中心进度条下面那句「今日已用 …」。**这句曾经有两个写主**：renderParent() 的模板带最后那句
+// 「安卓手机建议在系统设置里开启「屏幕固定」…」，而每秒一次的 updateParentLive() 抄的是不带的那份。
+// 于是家长每点一下加减号——整屏重渲把那句补回来（320 宽实测 83 字 / 3.9 行），下一拍实时刷新又把它
+// 删掉（实测点完后 701~807ms，掉到 52 字 / 2.9 行），屏幕上看到的就是「多出来一行、一闪就没有了」。
+// 更要命的是这条建议本身是家长**唯一**能读到「怎么让孩子退不出应用」的地方，被删掉之后就再也回不来。
+// 从此只有一个来源，并且只在真的变了的时候才写 DOM（不再每秒拆一次文本节点）
+function usageNoteText(){
+  const lms = limitSec();
+  // 「限额」那个数在同一屏上还出现在读数窗、上一行说明和点完的提示条里，都走 limitLabel。
+  // 延长一发生总数就会越过档位口径（120＋15＝135 分钟，limitLabel 会把它报成「2 小时」），
+  // 所以只有 extraMin=0 时才跟读数窗共用同一个标签，有延长就老实报分钟数
+  return '今日已用 '+fmtTime(S.today.seconds)+(lms>0
+    ? ' / 限额 '+(S.extraMin===0 ? limitLabel(S.limitMin) : (S.limitMin+S.extraMin)+' 分钟')+'（含延长 '+S.extraMin+' 分钟）'
+    : '（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。';
+}
 // 家长中心改称呼：只留汉字/字母/数字，空着退回默认名
 function applyName(){
   const el = $('#nameInput');
@@ -915,7 +933,7 @@ function callMissingSay(){
 function renderParent(){
   importArmed = false;   // 这一屏整块重建，「再点一次确认覆盖」的按钮文字会回到默认，标记必须跟着清
   const t = S.today;
-  const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+  const limit = limitSec();
   const pct = limit>0 ? Math.min(100, t.seconds/limit*100) : 0;
   const chart = GAME_IDS.map((id,i)=>{
     const g = GAMES.find(x=>x.id===id);
@@ -1025,7 +1043,7 @@ function renderParent(){
         '<span class="limit-hint">加减号每次调 '+LIMIT_STEP+' 分钟 · 0 分钟＝不限 · 最多 '+limitMaxLabel()+'</span>'+
       '</div>'+
       '<div class="usage-track"><div class="usage-bar" id="pUsageBar" style="width:'+pct+'%"></div></div>'+
-      '<div class="usage-note" id="pUsageNote">今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。安卓手机建议在系统设置里开启「屏幕固定」，宝宝就退不出本应用。</div>'+
+      '<div class="usage-note" id="pUsageNote">'+usageNoteText()+'</div>'+
       clockHTML+tabHTML+
       '<div class="parent-actions">'+
         '<button class="p-btn deep" type="button" data-action="rest-now" style="--cta:var(--grape-d)">'+icon('moonI',18)+'立即休息</button>'+
@@ -1137,16 +1155,23 @@ function renderParent(){
 function updateParentLive(){
   const t = S.today;
   const pt = $('#pTime'); if(!pt) return;
-  const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
-  pt.textContent = fmtTime(t.seconds);
-  $('#pUsageBar').style.width = (limit>0 ? Math.min(100, t.seconds/limit*100) : 0)+'%';
-  $('#pUsageNote').textContent = '今日已用 '+fmtTime(t.seconds)+(limit>0?' / 限额 '+(S.limitMin+S.extraMin)+' 分钟（含延长 '+S.extraMin+' 分钟）':'（未设限额）')+'。到点后自动进入休息屏，宝宝无法自行跳过。';
+  const limit = limitSec();
+  // 每秒这一拍只做「真的变了才写」：pTime/pUsageNote 从前每拍都重建文本节点，
+  // 加上文案抄了两份，就变成家长看到的「多一行、一闪就没」（见 usageNoteText 上方注释）
+  const tv = fmtTime(t.seconds);
+  if(pt.textContent!==tv) pt.textContent = tv;
+  const bw = (limit>0 ? Math.min(100, t.seconds/limit*100) : 0)+'%';
+  const bar = $('#pUsageBar'); if(bar && bar.style.width!==bw) bar.style.width = bw;
+  const note = $('#pUsageNote'); const nv = usageNoteText();
+  if(note && note.textContent!==nv) note.textContent = nv;
   const maxSec = Math.max(1, ...GAME_IDS.map(id=>t.per[id].sec));
   GAME_IDS.forEach(id=>{
     const row = document.querySelector('#wrap-parent [data-chart="'+id+'"]'); if(!row) return;
     const sec = t.per[id].sec;
-    row.querySelector('.bar').style.width = Math.max(sec>0?6:0, sec/maxSec*100)+'%';
-    row.querySelector('.cv').textContent = fmtTime(sec);
+    const bar = row.querySelector('.bar'), w = Math.max(sec>0?6:0, sec/maxSec*100)+'%';
+    if(bar && bar.style.width!==w) bar.style.width = w;
+    const cv = row.querySelector('.cv'), sv = fmtTime(sec);
+    if(cv && cv.textContent!==sv) cv.textContent = sv;
   });
   if($('#wrap-parent .chart-empty') && GAME_IDS.some(id=>t.per[id].sec>0)) renderParent();
 }

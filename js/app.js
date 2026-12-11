@@ -166,7 +166,7 @@ setInterval(()=>{
   if(current==='home') renderHomeTime();
   saveAcc += add;
   if(saveAcc >= 10){ saveAcc = 0; save(); }
-  const limit = S.limitMin>0 ? (S.limitMin+S.extraMin)*60 : 0;
+  const limit = limitSec();
   if(limit>0 && S.today.seconds>=limit) showRest();
 }, 1000);
 window.addEventListener('pagehide', saveNow);
