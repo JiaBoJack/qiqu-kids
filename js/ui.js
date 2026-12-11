@@ -18,7 +18,26 @@ function restoreListScroll(kind){
   el.scrollTop = v>0 ? v : 0;   // 没有可接的位置（从首页新进、换筛选）就从顶部开始
 }
 function later(fn,ms){ const t=setTimeout(fn,ms); timers.push(t); return t; }
-function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; dropWait(); }
+// 「等语音念完才往下走」那一截（sayNext / finishCustom 排的下一题）登记在这儿。
+// 第四十二批实测（同一道题连量两趟）：答对到下一题之间 small 档要干等 animals 8287/7039ms、
+// shapes 7037/6778、colors 6281/6288、counting 7531/4773、math 4018/4022，期间连点屏幕 16~33 下
+// 全无反应——孩子只会以为程序卡住了。
+// 现在戳一下（不含带 data-action 的按钮）就收掉语音立刻往下走；到点自己走完也要把登记摘掉，
+// 不然残留的那根会让下一题的任意一次点击多推进一题。clearTimers 里一并摘：休息屏掐表之后
+// resumeAfterRest 会自己补那一题，不能让旧登记再补一次。
+let waitSkip = null;
+function setWait(t, fn){ waitSkip = {t:t, fn:fn}; }
+function dropWait(){ waitSkip = null; }
+function skipWait(){
+  const w = waitSkip;
+  if(!w) return false;
+  waitSkip = null;
+  clearTimeout(w.t);
+  if(typeof hush === 'function') hush();
+  w.fn();
+  return true;
+}
 // 孩子最先戳的总是那张画：点故事/诗词/儿歌的插图要有当场回弹，不然画面像死的
 function scenePop(el){
   if(!el) return;

@@ -464,7 +464,12 @@ function sayMsBase(text){ return 700 + text.length*260; }
 // 静音时根本没有任何声音要等（speak/speakSeq 直接 return），除倍速就是白等：small 档一句 12 字的
 // 夸奖要多站约 670ms，答题、汉字岛、音乐结算全都受影响。所以这里跟着开关走，别指望每个调用点自己记得
 function sayMs(text){ return Math.round(S.sound ? sayMsTts(text) : sayMsBase(text)); }
-function sayNext(next, text, min){ later(next, Math.max(min||0, sayMs(text))); }
+// 等语音念完再往下走的那一截要登记给 ui.js 的 waitSkip：孩子戳一下屏幕就该立刻推进，不用干等
+// （run 里先摘登记，到点自己走完的情况才不会留下一个能多推一题的旧钩子）
+function sayNext(next, text, min){
+  const run = ()=>{ dropWait(); next(); };
+  setWait(later(run, Math.max(min||0, sayMs(text))), run);
+}
 // 答对以后不只夸一句，要把"为什么对"写在气泡上，孩子听得见也看得见（语音由调用方负责，别念两遍）
 function teach(text){
   const b = document.querySelector('#wrap-'+(Round.game||'')+' .prompt-bubble');

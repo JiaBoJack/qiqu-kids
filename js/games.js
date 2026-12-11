@@ -711,6 +711,11 @@ function handleAnswer(btn){
 function bindGameWrap(id){
   const wrap = $('#wrap-'+id);
   wrap.addEventListener('click', e=>{
+    // 答对以后到下一题之间那 4~8 秒（第四十二批实测），改前点什么都是空的。现在戳一下屏幕
+    // 就收掉夸奖直接下一题。带 data-action 的那排按钮（再听一遍、交卷）各自有事，不许被吃掉。
+    // 顺序也必须排在答题之前：夸奖期间正确答案还挂在屏幕上，孩子连点它就该是"往下走"，
+    // 不能让它再走一遍 handleAnswer
+    if(!e.target.closest('[data-action]') && skipWait()) return;
     const replay = e.target.closest('[data-action="replay"]');
     if(replay){
       AudioFX.click();
@@ -745,7 +750,7 @@ function finishCustom(id, el, say){
   recordSkill(id, true); rightAnswer(id, el); save();
   AudioFX.success(); FX.burstAt(el, 30, 1.1);
   if(say) speakCn(say);
-  later(nextRound, Math.max(1250, say ? sayMs(say) : 0));
+  sayNext(nextRound, say||'', 1250);
 }
 function orderTap(btn){
   if(Round.game!=='order' || !Round.data || Round.locked) return;
