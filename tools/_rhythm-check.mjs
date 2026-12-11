@@ -171,6 +171,7 @@ window.__render = function(SR, W){
 `;
 
 let render = null;
+let waitExitMs = 0, rmMs = 0, rmErr = '';
 const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'rhythm-prof-'));
 const srv = http.createServer((rq, rs) => {
   rs.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
@@ -300,12 +301,22 @@ try {
     chrome.kill('SIGTERM');
     await Promise.race([new Promise(res => chrome.once('exit', res)), sleep(5000)]);
     if (chrome.exitCode === null && chrome.signalCode === null){ try { chrome.kill('SIGKILL'); } catch (e) {} }
+    // SIGKILL 只是发信号，内核回收进程与 Chromium 写盘还会继续几百毫秒，
+    // 立刻删临时目录会撞上正在写的 Default/（实测 ENOTEMPTY，整道门一条读数都不打就退 1）
+    const tk = Date.now();
+    while (chrome.exitCode === null && chrome.signalCode === null && Date.now() - tk < 5000) await sleep(100);
+    waitExitMs = Date.now() - tk;
   }
-  fs.rmSync(prof, { recursive: true, force: true });
+  const tr = Date.now();
+  try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 20, retryDelay: 200 }); }
+  catch (e) { rmErr = String((e && (e.code || e.message)) || e); }
+  rmMs = Date.now() - tr;
 }
 
 const bad = rows.filter(r => !r.ok);
 rows.forEach(r => console.log((r.ok ? '  PASS  ' : '  FAIL  ') + r.id.padEnd(4) + r.name.padEnd(52) + r.detail.slice(0, 110)));
-console.log('\n节奏门：' + (bad.length ? 'FAIL ' + bad.length + ' 项' : 'PASS 全部通过（' + rows.length + ' 项）'));
+console.log('\n节奏门：' + (bad.length ? 'FAIL ' + bad.length + ' 项' : 'PASS 全部通过（' + rows.length + ' 项）') +
+  ' · 收摊：等 Chromium 退出 ' + waitExitMs + 'ms · 删临时目录 ' + rmMs + 'ms' +
+  (rmErr ? '（残留 ' + rmErr + '：' + prof + '）' : '（目录已无残留：' + (fs.existsSync(prof) ? '仍在' : 'gone') + '）'));
 fs.writeFileSync(path.join(ROOT, '_rhythm.txt'), JSON.stringify({ 指标: m, 渲染: render, rows }, null, 1), 'utf8');
 process.exit(bad.length ? 1 : 0);
