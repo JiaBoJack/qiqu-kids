@@ -12,7 +12,7 @@ name: 一键体检
 # _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径、
 # _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS、_design-check 设计理念那 9 张卡的
 # 触摸尺寸与分龄数字、_hscroll-check 屏内「左右能晃」与强调态把元素撑出容器、
-# _pwa-check 发布外壳那一层（viewport/标题/描述/manifest 颜色与图标安全区/常驻屏小字地板）、
+# _pwa-check 发布外壳那一层（viewport/标题/描述/manifest 颜色与图标安全区/常驻屏小字地板/标签页图标声明）、
 # _toast-check 提示条那句话说完之前读不读得完、停不停得够、
 # _live-check 每秒那一拍有没有把家长中心屏上的话吃掉一行、
 # _chant-check 诗句念出来的停顿有没有比那个字本身还长、
@@ -408,8 +408,12 @@ jobs:
         # 放大态能否平移在三个对照页上 pageLeft 全 0），判不了的是 headless 不是壳。
         # 改成把地板抬到 11px（P11，弹窗/庆祝的压缩档只走 .screen.active 天然豁免），
         # 音名胶囊只把 clamp 下限 10.5→11，关动画复测键宽仍是 32/38/94、最宽胶囊 31px 仍窄于键。
-        # 判据 18 项（P1–P18，含 P15「注入一条 +60px 横条必须当场量到」的计数器自证）
+        # 判据 19 项（P1–P19，含 P15「注入一条 +60px 横条必须当场量到」的计数器自证）
         # 与九组证伪写在 tools/_pwa-check.mjs 文件头与 docs/当前状态.md §3.35。
+        # P19 是第三十九批加的一道：index.html 从前不声明 <link rel="icon">，浏览器每趟加载都自己
+        # 去够一次 /favicon.ico —— 真 http 源交替两轮实测，改前每趟必一条 `favicon.ico=404`，
+        # 改后两轮「非 200：无」（冷启动 138/157 → 131/142ms，差值在噪声里，这条修的不是速度）。
+        # P19 同时钉住 href 指向的文件必须已在 sw CORE、真在磁盘，不许为 favicon 新增一个没登记的文件。
         # 不动任何和弦/拍手音色、不顶 AUDIO_CACHE。
         run: node tools/_pwa-check.mjs
 
