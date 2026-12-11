@@ -332,13 +332,26 @@ const DRIVE = `(async function(){
   __off(0); clockAnchor();
 
   // ===== 延长封顶（第二十一批）：限额+延长合计不许越过 2 小时 =====
-  // 存档入口：手改的码里 extraMin=999，normalize 按「还能延长多少」收回来（limitMin=120 时直接归 0）
-  S.limitMin = 10; S.extraMin = 999; normalize();
-  var cl1 = S.extraMin;
-  S.limitMin = 120; S.extraMin = 999; normalize();
+  // 存档入口：手改的码里 extraMin=999，normalize 按「还能延长多少」收回来（limitMin 顶到 LIMIT_MAX 时直接归 0）。
+  // 第三十五批补两处（跨零点必红，逐字读数见 docs/当前状态.md §3.37）：
+  // ① S.today 必须先摆成「今天」。上面那串跳天测试会把 S.today.date 留在过去那一天，于是 normalize
+  //    走的是「真的跨天了 → 归档昨天 + 重来一天 → extraMin 归 0」那一路（实测日期停在昨天时 110→0，
+  //    而日期是今天时 999→110），跟本题要问的「超额延长收不回来就丢掉」根本不是一件事——等于让一条
+  //    判据的成败取决于跑到它时是几点。② 既然「跨天那一格另算」是产品有意的设计，就把它写成 cl3 钉住，
+  //    而不是留在「恰好没撞上」的运气里。期望值 110 改成从 LIMIT_MAX 现算。
+  S.limitMin = 10; S.extraMin = 999; S.today = freshToday(); normalize();
+  var cl1 = S.extraMin, cl1d = S.today.date;
+  S.limitMin = LIMIT_MAX; S.extraMin = 999; S.today = freshToday(); normalize();
   var cl2 = S.extraMin;
-  ck('C36 存档入口把超额延长收回到封顶内', cl1 === 110 && cl2 === 0,
-    'limitMin=10: 999→' + cl1 + '（应为 110） · limitMin=120: 999→' + cl2 + '（应为 0）');
+  // 昨天：按本地日历从 todayStr() 往前退一天（不用 Date.now() 毫秒差，跨夏令时/月末会算歪）
+  var _d = new Date(todayStr() + 'T00:00:00'); _d.setDate(_d.getDate() - 1);
+  var _p = function(n){ return (n < 10 ? '0' : '') + n; };
+  var yday = _d.getFullYear() + '-' + _p(_d.getMonth() + 1) + '-' + _p(_d.getDate());
+  S.limitMin = 10; S.extraMin = 110; S.today = freshToday(); S.today.date = yday; normalize();
+  var cl3 = S.extraMin, cl3d = S.today.date;
+  ck('C36 存档入口把超额延长收回到封顶内（跨天那一格另算，两边都钉住）', cl1 === LIMIT_MAX - 10 && cl2 === 0 && cl3 === 0,
+    '今天(' + cl1d + ')：limitMin=10 999→' + cl1 + '（应 ' + (LIMIT_MAX - 10) + ' = LIMIT_MAX−10） · limitMin=' + LIMIT_MAX + ' 999→' + cl2 + '（应 0）'
+    + ' · 日期停在昨天(' + yday + ')：110→' + cl3 + '（应 0，新的一天延长作废）· 归档后 today=' + cl3d);
   // 解锁路径（真链路，复用家长门的数字键盘）：合计已封顶时「家长解锁」不再延长、也不收休息屏；
   // 对照组没到顶时照旧 +5 收屏 —— 证明上一条不是「解锁按钮坏了」
   function tapAns(){
