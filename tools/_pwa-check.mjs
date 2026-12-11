@@ -1,6 +1,6 @@
 // 第三十三批新增的强制门：PWA 发布外壳（viewport / 标题 / 描述 / manifest 颜色 / 图标安全区）
 // 加上「常驻屏小字地板」与「放大态不破版」两条实测线。
-// 判据 18 项：P1–P7 纯静态（不启浏览器就能判）+ P8–P10 三档视口 × 8 屏逐屏走到（320x568 / 390x844 / 844x390）
+// 判据 19 项：P1–P7 纯静态（不启浏览器就能判）+ P19 标签页图标声明 + P8–P10 三档视口 × 8 屏逐屏走到（320x568 / 390x844 / 844x390）
 //   + P11 常驻屏最小字号 ≥11px + P12 门不许空转 + P13 整页不许横向越界 + P14 元素不许横向越出视口
 //   + P15 越界计数器自证 + P16 双击不放大是靠 touch-action 管住的 + P17 零脚本错误 + P18 零卡死
 // 用法：node tools/_pwa-check.mjs（要 Chromium，路径靠 CHROME_BIN）；全过退出 0，有不过退出 1。
@@ -166,6 +166,23 @@ const coreList = (/const CORE = \[([\s\S]*?)\];/.exec(sw) || [, ''])[1].match(/'
 const coreMiss = coreList.map((s) => s.replace(/'/g, '').replace(/^\.\//, '')).filter((f) => !fs.existsSync(path.join(ROOT, f)));
 chk('P7', 'sw.js CORE 里每一条都在磁盘（漏传一个就是一条静默不缓存）', coreList.length > 0 && !coreMiss.length,
   coreMiss.length ? '磁盘上没有：' + coreMiss.join('、') : 'CORE ' + coreList.length + ' 项全部在磁盘');
+
+/* P19 标签页图标：不声明 <link rel="icon"> 时浏览器每趟自己够一次 /favicon.ico。
+   实测（真 http 源交替两轮，/tmp/_r46_load.mjs）：改前每趟必一条 `favicon.ico=404`，
+   加上声明后两轮都是「非 200：无」。这一条不是速度问题（冷启动 138/157 → 131/142ms，
+   差值在噪声里），是「发给别的家长的链接、书签、历史记录里那枚图标是默认地球而不是熊」。
+   判据还钉两头：href 指向的文件必须真在磁盘、且必须已在 CORE 里（不许为了 favicon 新增一个
+   没登记的文件——那正是 §3.35 里 maskable 那张图踩过的坑）。
+   坑（本批踩过，记下来）：index.html 里我写的说明注释含有字面 `<link rel="icon">` 字样，
+   正则把它当成第二条声明 → 「声明 2 条」假红。所以匹配前先剥掉 <!-- --> 注释。 */
+const htmlCode = html.replace(/<!--[\s\S]*?-->/g, '');
+const iconLinks = (htmlCode.match(/<link[^>]*rel=(["'])icon\1[^>]*>/gi) || []);
+const iconHref = iconLinks.length ? (((/href=["']([^"']+)["']/i.exec(iconLinks[0]) || [, ''])[1]).replace(/^\.\//, '')) : '';
+const inCore = coreList.map((s) => s.replace(/'/g, '').replace(/^\.\//, ''));
+const iconCached = inCore.indexOf(iconHref) >= 0;
+chk('P19', '必须声明 <link rel="icon"> 且指向「已在 CORE、真在磁盘」的那张图（不声明每趟必吃一条 /favicon.ico 404）',
+  iconLinks.length === 1 && !!iconHref && fs.existsSync(path.join(ROOT, iconHref)) && iconCached,
+  `声明 ${iconLinks.length} 条 · href=${iconHref || '无'} · 磁盘 ${(!!iconHref) && fs.existsSync(path.join(ROOT, iconHref))} · 在 CORE ${iconCached} · 磁盘另有 favicon.ico ${fs.existsSync(path.join(ROOT, 'favicon.ico'))}`);
 
 /* ---------- 页内量法（同步遍历，回一个数组；z 传了就顺手把 zoom 设上） ---------- */
 const boot = 'window.__PW=function(z){var de=document.documentElement;if(z!==undefined)de.style.zoom=z===""?"":z;' +
