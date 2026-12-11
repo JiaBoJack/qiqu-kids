@@ -192,7 +192,11 @@ const GAME_CFG = {
       // 排就会从叫声那 2 秒里扣时间，后半句「它爱吃什么」还没念完就被下一题切掉
       const wait = howl+60;
       later(()=>speakCn(say), wait);
-      sayNext(next, say, wait + sayMs(say) + 150);
+      // 夸完再带孩子跟一遍**人声**的叫声：录音那一声狮子 125Hz、小鸟 727Hz，孩子的嗓子够不到
+      // （f0 实测表 docs/当前状态.md §2.57 ⑦），光听录音他只能干着急。小鱼没有仿声（真鱼不叫）
+      const cryAt = wait + sayMs(say) + 260;
+      const cry = AudioFX.chant(r.target.sound, cryAt);
+      sayNext(next, say, cryAt + cry + 220);
     }
   },
   colors:{
@@ -714,6 +718,18 @@ function bindGameWrap(id){
     if(replay){
       AudioFX.click();
       if(Round.data && Round.game===id){
+        // 「动物乐园」的题面是**一声叫**，不是那行字：原来按「再听一遍」只把「小猫在哪里？」重念
+        // 一遍，孩子没听清那声叫就再也听不到第二遍。这一屏在未答对时必须先把录音放回去，
+        // 叫完再念题干——同时开口时题干的头两个字会整个埋在吼声里（与答对后那两处同一形状）
+        const tgt = !Round.locked && id==='animals' ? Round.data.target : null;
+        if(tgt && tgt.sound){
+          const howl = Math.round(AudioFX.animal(tgt.sound)*1000);
+          // 只在这一轮还没答、还没换题时才补念题干：孩子按完重听马上点选项的话，
+          // 这条排着的句子会带着 hush() 把正在放的叫声掐掉，还压在吼声上念（同 autoHelp 那个 token）
+          const tok = Round.token;
+          later(()=>{ if(tok===Round.token && !Round.locked) speak(Round.data.speak); }, howl+60);
+          return;
+        }
         // 答对后气泡已经被 teach() 换成"为什么对"，这时再听一遍应该念气泡上的话；
         // 还念原来的题干就是嘴上说一套、耳朵听一套
         const b = wrap.querySelector('.prompt-bubble');
@@ -1351,11 +1367,14 @@ function feedTry(key){
     const wait = howl ? howl+60 : 520;
     later(()=>speakCn(say), wait);
     recordSkill('feed', true); rightAnswer('feed', drop); save();
+    // 和动物乐园同一形状：说完「为什么对」再带孩子跟一遍人声仿声，下一轮等它叫完再开
+    const cryAt = wait + sayMs(say) + 260;
+    const cry = AudioFX.chant(Feed.pair.sound, cryAt);
     later(()=>{
       Feed.round++;
       if(Feed.round >= Feed.total) completeGame('feed');
       else feedRound();
-    }, Math.max(1400, wait+sayMs(say)));
+    }, Math.max(1400, cryAt + cry + 220));
   }else{
     const talk = noteWrong(Feed, 'feed');
     AudioFX.gentle();

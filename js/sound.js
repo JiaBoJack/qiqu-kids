@@ -209,6 +209,48 @@ const AudioFX = (() => {
   // 承诺峰值上限，所以重录/换文件必须连同这张表一起复核（tools/_sound-credit-check.mjs V13/V14
   // 逐条把它对回 audio/z_*.mp3 的真实字节，说假话或随手放宽都当场红）。
   const CALL_PEAK_DB = {cat:-4.47,dog:-4.12,duck:-4.36,cow:-4.37,frog:-4.45,lion:-4.22,bear:-4.45,rabbit:-4.74,tiger:-4.07,bird:-4.54,goose:-4.29,monkey:-4.36,horse:-4.42,pig:-3.47};
+  // ===== 人声仿声（第四十批，用户批准的路线 b：加一条孩子跟得上的人声）=====
+  // 那 14 条录音里**狮子 125Hz、小鸟 727Hz、兔子 696Hz** 逐条量过（f0 表见 docs/当前状态.md §2.57 ⑦），
+  // 音高落在童声区外头，孩子天生跟不了——这跟录音好坏无关，换库也换不掉。所以每只动物再配一条
+  // **人声**的叫声：走现成的 TTS 管线（APK 里是系统中文语音，pitch 已抬到 1.2），
+  // 不新增一个音频文件、不占一次下载、天然在童声区，代价是「不够真」——真录音一条都没删。
+  // 键集必须与 CALL_FILE 一字不差（tools/_cry-check.mjs C1 钉住）：漏一条，那一屏就只剩跟不了的录音。
+  // 小鱼不在这张表里，也不该在：真鱼不发这种声，给孩子编一个「鱼叫」就是教错他。
+  const CALL_CHANT = {
+    cat:['喵喵','喵喵','喵喵'],
+    dog:['汪汪','汪汪','汪汪'],
+    duck:['嘎嘎','嘎嘎','嘎嘎'],
+    goose:['哦哦','哦哦','哦哦'],
+    cow:['哞哞','哞哞','哞哞'],
+    pig:['哼哼','哼哼','哼哼'],
+    horse:['哒哒','哒哒','哒哒'],
+    frog:['呱呱','呱呱','呱呱'],
+    bird:['叽叽','叽叽','喳喳'],
+    monkey:['吱吱','吱吱','吱吱'],
+    lion:['吼','吼','吼'],
+    tiger:['嗷呜','嗷呜'],
+    bear:['嗷嗷','嗷嗷','嗷嗷'],
+    rabbit:['咕噜','咕噜'],
+  };
+  // 第一声前的起手空 / 两声之间留给孩子跟着叫的一拍。一声该占多久由字数和这一档的语速算：
+  // 小档引擎被压到 0.85 倍速，同样的「汪汪」要念得更久，不留够下一声就叠上去了
+  const CRY_LEAD_MS = 140, CRY_GAP_MS = 620;
+  function cryMs(w){ return Math.round((180 + w.length*260) / ttsRate()); }
+  // 放一遍仿声，返回它占用的毫秒数（不含 at 那段起始延迟）。at 用来排在录音/夸奖之后——
+  // 早叫完再开口，「吼」的头一个字才不会埋在录音尾巴里（和第三十八批那条同一形状）
+  function chant(name, at){
+    const ws = CALL_CHANT[name];
+    if(!ws || !S.sound) return 0;
+    const lead = at || 0;
+    let t = lead + CRY_LEAD_MS;
+    for(let i = 0; i < ws.length; i++){
+      const w = ws[i], when = t;
+      later(()=>{ if(S.sound) speakSeq(w + '！'); }, when);
+      t += cryMs(w) + (i === ws.length - 1 ? 0 : CRY_GAP_MS);
+    }
+    return Math.round(t - lead);
+  }
+
   const callEls = {}, callDur = {};
   function callEl(name){
     if(callEls[name] !== undefined) return callEls[name] || null;
@@ -233,6 +275,8 @@ const AudioFX = (() => {
   return {
     unlock(){ ensure(); preloadCalls(); },
     arrange, endSong, stopCalls, hasReal(name){ return !!CALL_FILE[name]; },
+    // 人声仿声：动物乐园/喂一喂答对后带孩子跟一遍（真录音孩子跟不了，见上面那张表的注释）
+    chant, cryStats(){ return { table:CALL_CHANT, lead:CRY_LEAD_MS, gap:CRY_GAP_MS, one:cryMs }; },
     // 家长中心「声音来源与许可」那一句要照着这两张表说话（不是 hasReal：那一张会在文件读坏时被删条目）
     callStats(){ return {seconds: CALL_SECONDS, peakDb: CALL_PEAK_DB}; },
     click(){ tone({f:620,f2:840,type:'triangle',dur:.07,vol:.25}); },
