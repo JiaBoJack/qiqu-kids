@@ -2,7 +2,7 @@ name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
 # 判据都不在这个文件里：24 项盖章门在 tools/_selfcheck.mjs 的 CHECKS（数的是 `项目体检 · … · 24 项（全组）`
-# 那一行，别按上一次记的数字抄），另外二十五道强制门各在自己的
+# 那一行，别按上一次记的数字抄），另外二十六道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
@@ -12,7 +12,8 @@ name: 一键体检
 # _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径、
 # _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS、_design-check 设计理念那 9 张卡的
 # 触摸尺寸与分龄数字、_hscroll-check 屏内「左右能晃」与强调态把元素撑出容器、
-# _pwa-check 发布外壳那一层（viewport/标题/描述/manifest 颜色与图标安全区/常驻屏小字地板））。
+# _pwa-check 发布外壳那一层（viewport/标题/描述/manifest 颜色与图标安全区/常驻屏小字地板）、
+# _toast-check 提示条那句话说完之前读不读得完、停不停得够）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -425,6 +426,24 @@ jobs:
         # 与八组证伪写在 tools/_effect-check.mjs 文件头与 docs/当前状态.md §3.36。
         # 不动任何和弦/拍手音色、不顶 AUDIO_CACHE、不改字号与键宽。
         run: node tools/_effect-check.mjs
+
+      - name: 提示条体检（那句话说完之前，你到底读不读得完、停不停得够）
+        # 审查第三十五批：此前二十五道门里管提示条的只有「弹窗按钮可达」那一道（_overlay-check），
+        # 它量的是按钮能不能点、够不够大，**没有一条量过 #toast 里的字读不读得全、停不停得够**。
+        # 两处实测：① `#toast` 原本 nowrap + max-width:88% + ellipsis，320 宽下有 **4/35 句被吃尾**
+        #    （360 剩 2 句、390 为 0 —— 只在最小的手机上犯，而最小的手机正是本 App 的主战场），
+        #    最狠一句丢 **48px**（≈3.4 个字），被吃掉的正是「留下那份副本读不出来了，请改用存档码恢复」
+        #    这种只有一次机会、读不全就照着做不了的话；② `toast()` 不分字数一律停 1800ms，
+        #    31 字那句等于要求人 17 字/秒读完（比成人朗读还快）。
+        # 改法：CSS 走折行（width:max-content + white-space:normal，显式 max-content 是因为
+        #    absolute+left:50% 无 right 时 shrink-to-fit 可用宽塌成 160px、会折成 4 行），
+        #    时长按字数给（150ms/字，地板 1800ms、上限 4000ms）。
+        # 判据 10 项（T1–T10：抽源完整/三档整句可读/时长等于按字数算的那个数/上下限/
+        #    连发不叠条/到点自己收（带上限轮询打实际毫秒）/药丸盒位置纪律/折行后压可点件 <50%/
+        #    把 nowrap 注回必须当场抓到/零异常）与八组证伪写在 tools/_toast-check.mjs 文件头
+        #    与 docs/当前状态.md §3.37。代价记账：提示条折行使它压住首页卡片面积 26%→38%（仍 <50%，pointer-events:none 不吃点击）。
+        # 不动任何和弦/拍手音色、不顶 AUDIO_CACHE、不改字号与键宽。
+        run: node tools/_toast-check.mjs
 
       - name: 上传完整日志
         if: always()
