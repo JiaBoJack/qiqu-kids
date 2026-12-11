@@ -27,9 +27,19 @@ function scenePop(el){
   later(()=>el.classList.remove('tapped'), 460);
 }
 let toastTimer = 0;
+// 提示条停留时长（第三十五批）：改前不管几个字一律 1800ms，实测最长那句
+// 「已换回：星星 999 · 贴纸 14 · 归档 365 天」31 字也只有 1.8 秒（≈17 字/秒，比成人朗读还快），
+// 而且提示条一收就再也回不来。现在按时长随字数走：每字 TOAST_MS_PER_CHAR，
+// 短句仍保留 TOAST_MS_MIN 的地板，最长不超过 TOAST_MS_MAX（不许一条提示赖在屏上挡视线）。
+const TOAST_MS_MIN = 1800, TOAST_MS_PER_CHAR = 150, TOAST_MS_MAX = 4000;
+function toastMs(msg){
+  const len = String(msg == null ? '' : msg).length;
+  return Math.min(TOAST_MS_MAX, Math.max(TOAST_MS_MIN, Math.round(len * TOAST_MS_PER_CHAR)));
+}
 function toast(msg){
-  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
-  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), 1800);
+  const s = String(msg == null ? '' : msg);
+  const t = $('#toast'); t.textContent = s; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(()=>t.classList.remove('show'), toastMs(s));
 }
 const TITLES = {start:'奇趣乐园',home:'奇趣乐园',animals:'动物乐园',colors:'颜色派对',counting:'数字泡泡',shapes:'形状拼图',pattern:'找规律',compare:'比一比',sort:'分一分',math:'算一算',shadow:'找影子',mix:'看仔细',order:'排排队',listen:'听指令',feed:'喂一喂',puzzle:'拼一拼',music:'音乐琴键',stickers:'我的收集册',memory:'记忆翻牌',story:'故事屋',poem:'诗词堂',rhyme:'儿歌园',hanzi:'汉字岛',shop:'星星小铺',parent:'家长中心'};
 const SCREENS = Array.prototype.slice.call(document.querySelectorAll('.screen'));
