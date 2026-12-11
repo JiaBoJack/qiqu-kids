@@ -130,6 +130,10 @@ export function universeFrom(S, opt = {}){
   };
   const sIntro = need(() => realFn('storyIntro', 'story', S.story), 'story-intro', 'story');
   const pIntro = need(() => realFn('poemIntro', 'poem', S.poem), 'poem-intro', 'poem');
+  // 诗句的朗读文本 ≠ 屏显文本（《咏鹅》「鹅，鹅，鹅，」念出来会一字一顿，见 js/poem.js 的 sayLine）。
+  // 这里同样不抄表，直接执行页面里那个函数；旧提交还没有它 → lenient 退成屏显那句，
+  // 也正是当年录进 mp3 的字，stale-audio 才比得出「现在该改口了」。
+  const pSay = need(() => realFn('sayLine', 'poem', S.poem), 'poem-line-say', 'poem');
   const call = need(() => calls(S), 'call', 'sound');
   stories(S).forEach(st => {
     if(sIntro) add('s_' + st.id + '_0', sIntro({title: st.title}), 'story-intro');
@@ -137,7 +141,7 @@ export function universeFrom(S, opt = {}){
   });
   poems(S).forEach(p => {
     if(pIntro) add('p_' + p.id + '_0', pIntro(p), 'poem-intro');
-    p.lines.forEach((t, i) => add('p_' + p.id + '_' + (i + 1), t, 'poem-line'));
+    p.lines.forEach((t, i) => add('p_' + p.id + '_' + (i + 1), pSay ? pSay(p, i + 1) : t, 'poem-line'));
   });
   Object.entries(talks(S)).forEach(([id, tk]) => add('x_' + id, tk[0] + tk[1], 'talk'));
   rhymes(S).forEach(id => add('r_' + id, '', 'song'));
