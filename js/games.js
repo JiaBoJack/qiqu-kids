@@ -862,6 +862,7 @@ function songOf(r){
   for(const ln of r.lines){
     if(seq.length >= 8 && seq.length + ln.notes.length > 20) break;
     for(const nt of ln.notes){
+      if(!nt[0]) continue;   // 谱面上的休止：跟弹只弹响音，休止不能进序列（0 音高在 keyOf 里会出不来）
       const i = keyOf(nt[0]);
       if(i >= 0){ seq.push(i); beat.push(nt[1] || 1); }
     }

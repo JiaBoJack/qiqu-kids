@@ -97,9 +97,14 @@ const AudioFX = (() => {
     const nodes = tr.nodes; tr.nodes = [];
     setTimeout(()=>{ nodes.forEach(kill); try{ tr.out.disconnect(); }catch(e){} },420);
   }
-  // 一个音 = 敲一下钢片琴：基频 + 2、3 次谐波（幅度 1 / .35 / .15，WorkBuddy 配方），
-  // 起音几毫秒后指数衰减，衰减尾巴固定 +0.15s——八分音短响、长音长响，
-  // 快速段落不会再糊成一团，调子就听得清了
+  // 一个音 = 敲一下钢片琴：基频 + 2、3 次谐波（幅度 1 / .35 / .15，WorkBuddy 配方）不动。
+  // 改的只有包络。原来从峰值一路指数衰减到 .0005，落点在 dur+.15 —— 实测（第三十八批）一个音
+  // 在自己的时值走到 55% 时就已经掉到峰值的 10%（−20dB），句内相邻两音之间的包络谷中位数只剩
+  // 峰值的 0.7%（≈−43dB）：音还没到下一拍就先哑了，旋律听成一截一截的「哒、哒、哒」，
+  // 每一拍后面都拖着半拍的空档——家长说的「不要加额外的停顿」「不像歌」有一半是这个。
+  // 现在把「时值末尾的地板」抬到峰值的 MBOX_SUSTAIN 倍（打击乐质感靠的还是那 3ms 起音和
+  // 谐波配比，没动），尾音照旧在 dur+.15 收干净，音头之间仍能分辨（第二十二道门 R1/R2 实测）。
+  const MBOX_SUSTAIN = .06;
   function musicbox(tr,f,at,dur,vol){
     const c = tr.c, t = tr.t0+at;
     const end = t + dur + .15;
@@ -108,6 +113,7 @@ const AudioFX = (() => {
       o.type = 'sine'; o.frequency.value = f*pt[0];
       g.gain.setValueAtTime(.0001,t);
       g.gain.linearRampToValueAtTime(vol*pt[1], t+.003);
+      g.gain.exponentialRampToValueAtTime(vol*pt[1]*MBOX_SUSTAIN, t+dur);
       g.gain.exponentialRampToValueAtTime(.0005, end);
       o.connect(g); g.connect(tr.out); o.start(t); o.stop(end+.03);
       tr.nodes.push(o,g);
@@ -116,10 +122,11 @@ const AudioFX = (() => {
   function arrange(lines, opt){
     const o = opt || {};
     const beat = o.beat || .48;
-    // 停顿不另外造，只从拍子里出来：每一句末尾补足「这一句没占满的那一拍」，占满整拍的句子
-    // 就一句接一句连唱。写成固定秒数是错的（原来 .28s：两只老虎每句正好占满一小节，硬塞
-    // 空档听成「唱一句、断一下」），一律清零也是错的（第十四批用户反馈：句间正常的停顿没了，
-    // 而且时值不满整拍的歌下一句踩在半拍上进来，越唱越赶 —— 实测 48 首里 17 首共 95 句错位）。
+    // 停顿一律由谱面给：音符的音高写 0/null 就是休止——不敲琴、不亮字，写几拍停几拍。
+    // 第三十八批删掉了原来「句末自动补到整拍」那两行：实测 48 首里有 56 处这样凭空多出来的
+    // 空档、合计 15.4 秒、平均每处 275ms（卖报歌一首就 15 处），孩子听到的「唱一句断一下」
+    // 就是它。补齐整拍改成曲谱自己的事（每句时值总和必须是整拍，第二十二道门 S4/S5 守着），
+    // 想停就明明白白写在谱上，代码不再替歌决定哪儿该停。
     const tr = beginSong();
     const starts = [];
     let t = 0;
@@ -127,12 +134,9 @@ const AudioFX = (() => {
       starts.push(t);
       for(const nt of ln.notes){
         const dur = (nt[1]||1)*beat;
-        if(tr) musicbox(tr,nt[0],t,dur,.4);
+        if(nt[0] && tr) musicbox(tr,nt[0],t,dur,.4);
         t += dur;
       }
-      // 向上取到整拍：差多少拍就是多少休止。1e-6 是留给 0.5 这类小数累加的浮点毛刺的
-      const whole = Math.ceil(t/beat - 1e-6);
-      if(whole*beat > t) t = whole*beat;
     }
     return {starts, total: t};
   }
