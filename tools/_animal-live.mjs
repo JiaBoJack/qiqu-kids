@@ -1,5 +1,9 @@
 // 真点一次动物乐园：量「叫声」和「夸奖句子」的开口时刻，确认不再叠在一起。
-// 做法是把 AudioFX.animal / speakCn 包一层记时间戳，进游戏点正确项，读虚拟时间下的间隔。
+// 做法是把产品真正的那个入口（第四十一批起是 AudioFX.call：人声仿声优先，无朗读引擎才退录音）
+// 和 speakCn 各包一层记时间戳，进游戏点正确项，读虚拟时间下的间隔。
+// 探针记的日志格式由 tools/_selfcheck.mjs 的 animal-live 那条判据现读（叫 <键> @ms / 这声 Nms / 念 @ms），
+// 判据本身一个字没动——只是把"从哪一条链取这三个数"跟着产品挪到了孩子真正听到的那一条上。
+// 第四十一批之前这里包的是 AudioFX.animal（录音）；改成录音以外的入口时若忘了挪，判据会读不到时间线而吃 UNKNOWN。
 import fs from 'node:fs';
 import path from 'node:path';
 import {execFileSync} from 'node:child_process';
@@ -11,9 +15,14 @@ const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 const probe = `<script>
 window.__log=[];
 (function(){
+  // 真正在放的那一声：走 call()（人声仿声）。返回的就是这一声占掉的毫秒数
+  var ca=AudioFX.call;
+  AudioFX.call=function(n,at){ var t=performance.now(); window.__log.push('叫 '+n+' @'+Math.round(t));
+    var r=ca.apply(this,arguments); window.__log.push('  这声 '+Math.round(r)+'ms'); return r; };
+  // 录音那条兜底链单独记，标签不与判据的正则相认（免得两声"叫"把首个匹配顶掉）
   var an=AudioFX.animal;
-  AudioFX.animal=function(n){ var t=performance.now(); window.__log.push('叫 '+n+' @'+Math.round(t));
-    var r=an.apply(this,arguments); window.__log.push('  这声 '+(r*1000).toFixed(0)+'ms'); return r; };
+  AudioFX.animal=function(n){ var t=performance.now(); var r=an.apply(this,arguments);
+    window.__log.push('兜底录音 '+n+' @'+Math.round(t)+' 这声 '+Math.round(r*1000)+'ms'); return r; };
   var sc=speakCn; speakCn=function(s){ window.__log.push('念 @'+Math.round(performance.now())+' '+s); return sc.apply(this,arguments); };
 })();
 try{
@@ -35,7 +44,8 @@ setTimeout(function(){
 const tmp = path.join(ROOT, '_animal_live.html');
 fs.writeFileSync(tmp, html.replace('</body>', probe+'\n</body>'), 'utf8');
 const dom = execFileSync(CHROME, ['--headless=new','--disable-gpu','--no-sandbox','--allow-file-access-from-files',
-  '--window-size=900,420','--virtual-time-budget=30000','--dump-dom','file:///'+tmp.split('\\').join('/')],
+  '--autoplay-policy=no-user-gesture-required','--window-size=900,420','--virtual-time-budget=30000','--dump-dom',
+  'file:///'+tmp.split('\\').join('/')],
   {encoding:'utf8', maxBuffer:1<<26});
 fs.unlinkSync(tmp);
 const got = /<pre id="geo"[^>]*>([\s\S]*?)<\/pre>/.exec(dom);
