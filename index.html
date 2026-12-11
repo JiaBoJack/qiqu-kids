@@ -19,6 +19,11 @@
 <meta name="description" content="2-5 岁边玩边学：颜色/数字/形状认知、故事诗词儿歌跟读、益智小游戏">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<!-- 浏览器找不到 <link rel="icon"> 会自己去够 /favicon.ico：实测每一趟加载都出一条 404
+     （真 http 源，/tmp/_r46_load.mjs 冷启动非 200 只有这一条），而且书签、历史记录、
+     发给别的家长的那条链接预览上全是默认地球图标，不是那只熊。这里刻意复用已在
+     sw.js CORE 里的 icon-192.png——不新增文件、不动 CORE 条数，也就不用重下任何东西。 -->
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
