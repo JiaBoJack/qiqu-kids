@@ -2,7 +2,7 @@ name: 一键体检
 
 # 本机可以关机：每次推送到 main、每次开 PR、以及手点「Run workflow」，都在云端跑一遍盖章门。
 # 判据都不在这个文件里：24 项盖章门在 tools/_selfcheck.mjs 的 CHECKS（数的是 `项目体检 · … · 24 项（全组）`
-# 那一行，别按上一次记的数字抄），另外三十二道强制门各在自己的
+# 那一行，别按上一次记的数字抄），另外三十三道强制门各在自己的
 # 脚本里（_baseline-check 兼容基线、_overlay-check 弹窗可达、_save-roundtrip 存档码往返、
 # _star-cap 每日给星上限、_shop-check 小铺购买与来路文案、_ach-check 成就徽章表、
 # _clock-check 时钟与计时、_multitab-check 多窗口同开、_mic-check 跟读麦克风、
@@ -10,7 +10,8 @@ name: 一键体检
 # _sw-check 离线缓存与重录触达、_rhythm-check 儿歌节奏与休止、_wipe-check 清空进度与换回、
 # _parent-check 家长中心写给家长的数字、_week-check 最近 7 天与打卡尺子、
 # _skill-check 掌握度与「今日答对」、_learn-check 适龄进度尺子只一把、_rest-check 屏幕时间延长口径、
-# _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS、_design-check 设计理念那 9 张卡的
+# _sound-credit-check 声音来源那一节说的秒数与峰值 dBFS、家长中心那句「叫声是人声优先还是录音优先」、
+# _design-check 设计理念那 9 张卡的
 # 触摸尺寸与分龄数字、_hscroll-check 屏内「左右能晃」与强调态把元素撑出容器、
 # _pwa-check 发布外壳那一层（viewport/标题/描述/manifest 颜色与图标安全区/常驻屏小字地板/标签页图标声明）、
 # _toast-check 提示条那句话说完之前读不读得完、停不停得够、
@@ -23,7 +24,11 @@ name: 一键体检
 # _gap-check 诗词与故事「段与段之间那段真空」有多长（接力时刻从 PD/SAY_MUTE 现算、头尾静音从磁盘
 #   那 1296 条 mp3 现解、段间常量从源码现读，钉住不压话、真空带、整首占比、sayMsBase 分桶对账）、
 # _skip-check 答对以后那段干等（戳屏幕任意一处必须立刻下一题、不多算题数星星、「再听一遍」不被吃掉、
-#   不戳时默认停留不变、自动走完要摘干净登记、静音档同样能提前、休息屏掐表后不留旧钩子）。
+#   不戳时默认停留不变、自动走完要摘干净登记、静音档同样能提前、休息屏掐表后不留旧钩子）、
+# _tts-end-check 「这一句真念完了」那条信号链接没接上（网页版 onstart/onend/onerror 与 APK 里
+#   UtteranceProgressListener 回抛的号，保险丝只许提前不许延后、games.js 每一处 sayNext 都交出号、
+#   hush 与 clearTimers 摘掉这份登记、JS 用到的 AndroidTts 方法名壳子必须真提供、
+#   无引擎/一个事件都不派/老壳子没有 speakCb 这三档行为与改前一字不变）。
 # 这个文件只负责跑和留证据；「只留日志」那一串不新增判定。
 
 on:
@@ -580,6 +585,24 @@ jobs:
         # 一步跟着声音接力的（S4/S5 与 _chant-check 守着），提前走等于把数丢掉。
         run: node tools/_skip-check.mjs
 
+      - name: 念完就走体检（这一句真念完了，不必再按字数猜）
+        # 审查第四十三批：全站几十处「等念完再往下走」从前只有一个来源——sayMs() 按字数估（长句实测
+        # 偏 8~9%），估短了下一句压上一句的尾字，估长了就是第四十二批实测那 4~8 秒干等。用户定夺接
+        # TTS 完成回调：网页版听 SpeechSynthesisUtterance 的 onstart/onend/onerror，APK 里由
+        # MainActivity 的 UtteranceProgressListener 回抛 window.__ttsNote(号,'s'|'e')。
+        # 这道门同时是第一道看过 MainActivity.kt 的门（此前 40 个具名步骤全跑 js/css/tools，
+        # JS↔Kotlin 那道桥的方法名两边各抄一份，谁改谁红都没人管）。
+        # 取舍：保险丝数值一律不放宽不收紧（max(min, sayMs(text)) 原样留着），真信号只许「提前」——
+        # 拿不到回调的设备行为与改前完全一致（E3/E5/E10 就是钉这一条的）。
+        # 实测 21 项（静态 7 + 页内 14）：E1 桩 1100ms 报完→当场跳、比估时提前 2647ms、只跳 1 次；
+        # E2 只 onend 没 onstart→2660ms 未提前；E4 交出的号 t5、回抛后 500ms 跳（提前 2426ms）；
+        # E5 老壳子无 speakCb→speak 1 次、2940ms 走估时、不抛；E10 不挂桩真页面 2953ms≈估时 2926ms；
+        # E11 反恒绿：摘掉 ttsWatch 后同一档回到 3200ms，提前当场消失。
+        # 改前对照跑同一道门（git archive HEAD + 本脚本）：静态 7 项全红 + 页内探针死在
+        # 「ReferenceError: speakHandle is not defined」，共 8 项非 success 8 个 → FAIL。
+        # 判据 S1–S7 / E1–E12 写在 tools/_tts-end-check.mjs 文件头。
+        run: node tools/_tts-end-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7
@@ -595,4 +618,5 @@ jobs:
             _wipecheck.txt
             _gapcheck.txt
             _skipcheck.txt
+            _ttsend.txt
           if-no-files-found: warn
