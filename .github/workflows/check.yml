@@ -594,13 +594,17 @@ jobs:
         # JS↔Kotlin 那道桥的方法名两边各抄一份，谁改谁红都没人管）。
         # 取舍：保险丝数值一律不放宽不收紧（max(min, sayMs(text)) 原样留着），真信号只许「提前」——
         # 拿不到回调的设备行为与改前完全一致（E3/E5/E10 就是钉这一条的）。
-        # 实测 21 项（静态 7 + 页内 14）：E1 桩 1100ms 报完→当场跳、比估时提前 2647ms、只跳 1 次；
+        # 实测 22 项（静态 8 + 页内 14）：E1 桩 1100ms 报完→当场跳、比估时提前 2647ms、只跳 1 次；
         # E2 只 onend 没 onstart→2660ms 未提前；E4 交出的号 t5、回抛后 500ms 跳（提前 2426ms）；
         # E5 老壳子无 speakCb→speak 1 次、2940ms 走估时、不抛；E10 不挂桩真页面 2953ms≈估时 2926ms；
         # E11 反恒绿：摘掉 ttsWatch 后同一档回到 3200ms，提前当场消失。
-        # 改前对照跑同一道门（git archive HEAD + 本脚本）：静态 7 项全红 + 页内探针死在
-        # 「ReferenceError: speakHandle is not defined」，共 8 项非 success 8 个 → FAIL。
-        # 判据 S1–S7 / E1–E12 写在 tools/_tts-end-check.mjs 文件头。
+        # 改前对照跑同一道门（git archive HEAD + 本脚本）：静态 8 项全红 + 页内探针死在
+        # 「ReferenceError: speakHandle is not defined」，共 9 项非 success 9 个 → FAIL。
+        # S8 是首上云被逼出来的：上一轮 assembleDebug 的 compileDebugKotlin 报「Class '<anonymous>' is not
+        # abstract and does not implement abstract base class member 'onError'」（run 48960929185 / job
+        # 150589702607）——抽象的是无码那个 onError，本机没有 Android SDK 编不了，所以把编译器那句话
+        # 直接抄成静态判据；证伪办法是在 /tmp 副本里抹掉那一行 → 22 项里只红 S8（/tmp/_r53_s8_falsify.log）。
+        # 判据 S1–S8 / E1–E12 写在 tools/_tts-end-check.mjs 文件头。
         run: node tools/_tts-end-check.mjs
 
       - name: 上传完整日志
