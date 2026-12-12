@@ -306,7 +306,10 @@ class TtsBridge(context: Context) : TextToSpeech.OnInitListener {
     private val progress = object : UtteranceProgressListener() {
         override fun onStart(utteranceId: String?) { back(utteranceId, "s") }
         override fun onDone(utteranceId: String?) { back(utteranceId, "e") }
-        // 只重写带错误码的那个：平台的无码版本默认就是转调这一个，重写两个反而会被 deprecation 缠上
+        // 无码那一个才是抽象的（云端 compileDebugKotlin 实测：只重写带码的那版报
+        // "Class '<anonymous>' is not abstract and does not implement abstract base class member 'onError'"）；
+        // 带码那版是 API 21 的默认转调，本处两个都覆盖且都不调 super，所以一次错误只会回抛一次
+        override fun onError(utteranceId: String?) { back(utteranceId, "e") }
         override fun onError(utteranceId: String?, errorCode: Int) { back(utteranceId, "e") }
     }
 
