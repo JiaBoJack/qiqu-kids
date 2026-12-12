@@ -10,7 +10,7 @@
 // 判据 17 项（A14 拆成 a–d 四条注入）：A1 标注自洽（段数=音数、拼出的字=屏显可唱字）· A2 有字必有音 · A3 零插值兜底 ·
 // A4 标点不占位 · A5 拖腔显式 · A6 每句时值凑满整拍 · A7 真 arrange 实测零自动停顿 ·
 // A8 arrange 源码不许有补拍语句 · A9 谱面休止（构造用例：不敲琴、不亮字、照拍走时间）·
-// A10 延音地板实测（接缝谷要「连得上」又「分得开」）· A11 两处内容缺陷已修 ·
+// A10 延音地板实测（接缝谷要「连得上」又「分得开」）· A11 两处内容缺陷已修（第四十五批按四段全本重新量）·
 // A12 全库 48 首逐字排期 = 谱面对照表 · A13 真页面播放：字灯到货与音头对表、标点零亮 ·
 // A14 四组注入必须被抓（门全程只读，产品文件字节不变）。
 // 用法：node tools/_sing-check.mjs（要 Chromium，路径靠 CHROME_BIN）。全过退出 0，有不过退出 1。
@@ -137,15 +137,21 @@ chk('A9', '休止音（音高写 0）不敲琴、不亮字，但照样占拍—�
   `敲琴 ${played.length} 次（两个响音该敲、休止不该敲）· starts=${JSON.stringify(rp.starts.map(r4))} total=${r4(rp.total)} 期望[0,1]/1.5`);
 
 /* ---------- A11 两处内容缺陷 ---------- */
+/* 第四十五批：carrot 补成四段全本（歌词本每段都以「拔萝卜，拔萝卜」起头，见账本 lyric 维度），
+   所以这句**总共**出现 4 次。本判据原本要钉的是同一个缺陷——同一段里把这句连着抄两遍（=一首歌唱四遍），
+   故把它按「段」来量：相邻两行不许同字，出现次数 = 段数 = 句数 / 6，每句仍是 6 个音。 */
 const carrot = RS.find(x => x.id === 'carrot');
-const cbt = carrot ? carrot.lines.filter(l => l.text === '拔萝卜，拔萝卜').length : 0;
+const cIdx = carrot ? carrot.lines.map((l, i) => l.text === '拔萝卜，拔萝卜' ? i : -1).filter(i => i >= 0) : [];
+const cbt = cIdx.length;
+const cbtAdj = cIdx.filter(i => i > 0 && cIdx.indexOf(i - 1) >= 0).length;
 const cbtNote = carrot ? (carrot.lines.find(l => l.text === '拔萝卜，拔萝卜') || { notes: [] }).notes.length : 0;
+const cVerses = carrot && carrot.lines.length % 6 === 0 ? carrot.lines.length / 6 : -1;
 const nc = RS.find(x => x.id === 'nongchang');
 const ncBad = nc ? nc.lines.filter(l => charsOf(l.text).length !== l.notes.length).length : -1;
 const ncNotes = nc ? nc.lines.filter(l => l.text.indexOf('叽叽') >= 0 || l.text.indexOf('嘎嘎') >= 0).map(l => l.notes.length).join('/') : '';
-chk('A11', '「拔萝卜」不再被谱子唱成四遍；「这里叽叽叽」补齐音符后字音相等',
-  cbt === 1 && cbtNote === 6 && ncBad === 0,
-  `唱两遍的那句 ${cbt} 行 × ${cbtNote} 音（改前：两行各 6 音 = 唱四遍）· 王老先生字音不等 ${ncBad} 句 · 叽嘎句音数 ${ncNotes}`);
+chk('A11', '「拔萝卜」每一段只唱一遍那句重复（不许连着抄两遍）；「这里叽叽叽」补齐音符后字音相等',
+  cbt === cVerses && cbtAdj === 0 && cbtNote === 6 && ncBad === 0,
+  `全本 ${carrot ? carrot.lines.length : 0} 句 = ${cVerses} 段 · 「拔萝卜，拔萝卜」出现 ${cbt} 次（每段一次）× ${cbtNote} 音 · 段内连着抄两遍的 ${cbtAdj} 处（第三十三批改前：首句被抄成两行 = 一首歌唱四遍）· 王老先生字音不等 ${ncBad} 句 · 叽嘎句音数 ${ncNotes}`);
 
 /* ---------- A10 / A12 / A13 真浏览器 ---------- */
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png',

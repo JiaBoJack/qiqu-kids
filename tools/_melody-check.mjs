@@ -12,6 +12,13 @@
 //   5) 这些等级必须写在孩子和家长看得见的地方（详情页说明行 + 家长中心那句统计）。
 // 三档计数有只减不增的基线：u（待核对）与 v1（单源）只许往下走。
 //
+// 第四十五批加三条（家长原话「歌词你别截断了，就整个都放上吧」「你一直检查，直到所有的歌曲都不再跑调」）：
+//   M11 歌词全本——账本 lyric 维度记着这首歌的整首歌词（站外歌词本原文存 ref），库里的字少一行就红；
+//   M12 单句封顶 12 拍——旧《睡吧宝贝》一句被拉成 17 拍（≈9.4 秒），孩子听感就是「唱到一半断了」；
+//   M13 八度不许打架——唱名对不等于音高对：《幸福拍手歌》起音写成主音上方的 sol、第四句尾 587→329
+//        往下砸 10 个半音，六段共十二处，这就是「扯淡」里机器量得着的那一半。
+// 三条各配一发现场证伪（F5 / F6 / F7），改前数据必须判红才算数。
+//
 // 用法：node tools/_melody-check.mjs（要 Chromium，CHROME_BIN）；全过退出 0，有不过退出 1。
 import fs from 'fs';
 import path from 'path';
@@ -59,6 +66,13 @@ function noteToks(s, pos) {
   }
   return { end: e, toks };
 }
+// token -> 频率（Hz）；休止（0 或读不出数）记 0，M13 只量响音之间的跳进
+function tokHz(t) {
+  const head = /^\s*([^,'"\s\]]+)/.exec(t);
+  if (!head) return 0;
+  const f = head[1].startsWith('N.') ? N[head[1].slice(2)] : parseFloat(head[1]);
+  return Number.isFinite(f) ? f : 0;
+}
 // token -> 首调唱名（1..7）；休止与转调外音（♭7 这类）记 0，账本生成时已按同一口径剔除
 function tokDeg(t) {
   const head = /^[\s'"]*([^,'"\s\]]+)/.exec(t);
@@ -70,6 +84,15 @@ function tokDeg(t) {
   const st = Math.round(12 * Math.log2(f / 261.63));
   return String(SEMI[((st % 12) + 12) % 12] || '?');   // 休止=0，转调外音（♯4 之类）=?，与账本同一口径
 }
+// 第四十五批新增：token -> 时值（拍）。八音盒是按 notes 里的时值逐个排的，所以某一行的拍数
+// 就是这一句要唱多久；写成纯函数才能拿假数据证伪。缺时值按 1 拍算，与 js/rhyme.js 的默认一致。
+function tokDur(t) {
+  const m = /^[^,]*,\s*([.\d]+)/.exec(t);
+  const d = m ? parseFloat(m[1]) : 1;
+  return Number.isFinite(d) ? d : 0;
+}
+function lineBeats(toks) { return toks.reduce((a, x) => a + tokDur(x), 0); }
+function stripLyric(s) { return String(s).replace(/[\s\p{P}\p{S}]/gu, ''); }
 function parseSongs(text) {
   const body = text.slice(text.indexOf('const RHYMES'));
   const stop = text.indexOf('const MELODY_LV');
@@ -88,7 +111,7 @@ function parseSongs(text) {
       const t = ls.slice(tk + 6, te);
       const r = noteToks(ls, te);
       if (!r) break;
-      lines.push({ text: t, deg: r.toks.map(x => tokDeg(x)).join('') });
+      lines.push({ text: t, deg: r.toks.map(x => tokDeg(x)).join(''), beats: lineBeats(r.toks), hz: r.toks.map(tokHz).filter(f => f > 0) });
       pos = r.end + 1;
     }
     out.push({ id: mm[1], title: mm[2], lines });
@@ -107,7 +130,8 @@ const LED = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/melody-sources.json
 
 /* ================= 纯函数：所有判据都写成可对入参调用的形式，证伪时喂改过的数据 ================= */
 /* 基线（第四十四批定案时的实际读数；只许往更好的方向改） */
-const BASE = { v2: 8, u: 9, v1u: 23 };
+const BASE = { v2: 8, u: 9, v1u: 23, lyric: 5, leap: 5 };
+const BEAT_CAP = 12;   // M12 单句拍数上限，第四十五批改谱后的全库实测最大值
 
 function diffSongs(a, b) { const x = new Set(a), y = new Set(b); return [a.filter(i => !y.has(i)), b.filter(i => !x.has(i))]; }
 function checkM1(songs, lv) {
@@ -183,6 +207,74 @@ function checkM8(songs, pin) {
   return { ok: bad === 0, d: '手抄对照 ' + n + ' 句 · 不符 ' + bad + ' 句' + (detail.length ? ' · ' + detail.slice(0, 2).join(' | ') : '') };
 }
 
+/* M11 歌词全本（第四十五批新增）：家长原话「歌词你别截断了，就整个都放上吧」。
+   「唱到一半断开」的真因多半不是音，而是库里只抄了半首歌。凡是账本里登记了 lyric 的曲子，
+   产品每一行的字（去空格与标点）必须与账本 lyric.lines 完全一致，行数也必须相等；
+   登记的曲目数只增不减。比的是「产品 vs 账本」：lyric.lines 是站外歌词本抄下来的独立文本，
+   ref 存出处原文，异写在 note 里写明，所以不是自己对自己。 */
+function checkM11(songs, led, base) {
+  const reg = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lyric);
+  let cmp = 0, bad = 0, first = '';
+  for (const s of songs) {
+    const y = ((led.songs || {})[s.id] || {}).lyric;
+    if (!y) continue;
+    cmp++;
+    const want = (y.lines || []).map(stripLyric);
+    const got = s.lines.map(l => stripLyric(l.text));
+    if (!y.ref || !y.ref.length || !y.note) { bad++; first = first || s.title + ' 的 lyric 没记 ref/note，出处无从复核'; continue; }
+    if (got.length !== want.length || got.join('') !== want.join('')) {
+      bad++;
+      if (!first) first = s.title + ' 库里 ' + s.lines.length + ' 行 / ' + got.join('').length + ' 字，歌词本 ' + want.length + ' 行 / ' + want.join('').length + ' 字' +
+        (want.join('').length > got.join('').length ? '——缺的 ' + (want.join('').length - got.join('').length) + ' 个字就是唱到一半断掉的那半首' : '');
+    }
+  }
+  return { ok: bad === 0 && reg.length >= base, reg: reg.length, cmp, bad,
+    d: '登记全本歌词 ' + reg.length + ' 首（基线 ≥' + base + '）· 逐首比对 ' + cmp + ' 首 · 不符 ' + bad + ' 首' + (first ? ' · 首处：' + first : '') };
+}
+/* M12 单句拍数上限（第四十五批新增）：一句拖过 12 拍，孩子听到的就是「这句怎么还没唱完」。
+   旧《睡吧宝贝》第一句被拉成 17 拍（约 9.4 秒）——这条判据在改谱之前就会当场红。
+   上限取第四十五批改完全库后的实测最大值 12 拍（小燕子 / 世上只有妈妈好 / 我是小茶壶）。 */
+function checkM12(songs, cap) {
+  let n = 0, over = 0, frac = 0, worst = { b: 0, t: '' };
+  for (const s of songs) for (const l of s.lines) {
+    n++;
+    if (Math.abs(l.beats * 2 - Math.round(l.beats * 2)) > 1e-9) frac++;
+    if (l.beats > cap) { over++; if (l.beats >= worst.b) worst = { b: l.beats, t: s.title + '·' + l.text }; }
+    else if (l.beats > worst.b) worst = { b: l.beats, t: s.title + '·' + l.text };
+  }
+  return { ok: over === 0 && frac === 0, n, over, frac, cap, worst,
+    d: '全库 ' + n + ' 句 · 上限 ' + cap + ' 拍 · 超限 ' + over + ' 句 · 非半拍整数倍的句子 ' + frac + ' 句 · 实测最长 ' + worst.b + ' 拍（' + worst.t + '）' };
+}
+
+/* M13 八度打架（第四十五批新增）：家长说的「跑调 / 扯淡」，机器量得着的那一半就是八度写错——
+   唱名（deg）对上不等于音高对，同一个 `5` 写成 C 还是 C5，谱面差一个八度，八音盒播出来就是乱跳。
+   第四十五批《如果感到幸福你就拍拍手》就是这么写的：起音用 C5（主音 F 上方五度）而真谱是主音下方的 sol，
+   第四句尾更出现 587→329（差 10 个半音）的下砸，六段重复十二处。判据两条：
+   ① 句内相邻音头之间绝不允许跳过八度（>12 半音）——这是硬红线；
+   ② ≥10 半音（大七度及以上）的大跳总数只减不增（第四十五批改完全库实测 5 处：《生日快乐》《睡吧宝贝》
+      各有出处可查的八度跳、《春天在哪里》三处），多一处就红。 */
+function checkM13(songs, base) {
+  let big = 0, huge = 0, lines = 0, worst = { n: 0, t: '' };
+  const per = {};
+  for (const s of songs) {
+    for (const l of s.lines) {
+      lines++;
+      const f = l.hz || [];
+      let c = 0;
+      for (let i = 1; i < f.length; i++) {
+        const st = Math.abs(Math.round(12 * Math.log2(f[i] / f[i - 1])));
+        if (st > 12) huge++;
+        if (st >= 10) { big++; c++; }
+      }
+      per[s.id] = (per[s.id] || 0) + c;
+      if (c > worst.n) worst = { n: c, t: s.title + '·' + l.text };
+    }
+  }
+  const top = Object.entries(per).filter(e => e[1]).sort((a, b) => b[1] - a[1]).slice(0, 4).map(e => e[0] + ':' + e[1]).join(' ');
+  return { ok: huge === 0 && big <= base, big, huge, lines, worst,
+    d: '全库 ' + lines + ' 句 · 跳过八度（>12 半音）' + huge + ' 处 · ≥10 半音大跳 ' + big + ' 处（基线 ≤' + base + '）· 最集中的一句 ' + worst.n + ' 处（' + worst.t + '）· 分曲 ' + top };
+}
+
 const ids = SONGS.map(s => s.id);
 const m1 = checkM1(SONGS, LV);
 chk('M1', '每首都登记了曲谱核实等级，且等级表与曲目表不多不少', m1.ok, m1.d);
@@ -207,6 +299,12 @@ chk('M9', '每一档说明文字都在源码里定义，没有空档', ['v1', 'r
 const pm = META.indexOf('MELODY_COUNT.v2') >= 0;
 chk('M10', '家长中心那句统计是从 MELODY_COUNT 现算的，不是写死的数字', pm && META.indexOf('儿歌曲谱') >= 0,
   'meta.js 引 MELODY_COUNT ' + (META.match(/MELODY_COUNT\.\w+/g) || []).length + ' 处 · 出现「儿歌曲谱」标题 ' + (META.indexOf('儿歌曲谱') >= 0 ? '是' : '否'));
+const m11 = checkM11(SONGS, LED, BASE.lyric);
+chk('M11', '歌词全本：登记了全本歌词的曲子，库里的字必须与歌词本一行不差（不许只放半首）', m11.ok, m11.d);
+const m12 = checkM12(SONGS, BEAT_CAP);
+chk('M12', '单句时长封顶 ' + BEAT_CAP + ' 拍，且每句拍数是半拍的整数倍（不许一句拖成十秒）', m12.ok, m12.d);
+const m13 = checkM13(SONGS, BASE.leap);
+chk('M13', '八度不许打架：句内音头之间不跳过八度，大七度以上的大跳总数只减不增', m13.ok, m13.d);
 
 /* ================= 页内：真页面里这些说明真的看得见 ================= */
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
@@ -394,6 +492,39 @@ try {
   BASE.v1u = sv; BASE.u = su;
   chk('F3', '自证 M6 有牙齿：把「待核对」基线压到 u≤0、v1+u≤1，现在的真实分布必须判红', !f6.ok,
     '真实分布 ' + f6base.d + ' → 判 ' + (f6base.ok ? '绿' : '红') + ' · 临时把基线收成 u≤0、v1+u≤1 后同一批数据判 ' + (f6.ok ? '绿（说明判据没牙齿）' : '红') + ' · 基线已还原为 ' + JSON.stringify(BASE));
+
+  /* 第四十五批新增两条判据的牙齿自证 */
+  const fake11 = JSON.parse(JSON.stringify(LED));
+  if (!(((fake11.songs || {}).friends || {}).lyric || {}).lines) {
+    // 牙齿样本本身没了（账本里 friends 的 lyric 维度被删）——不许静默变绿，直接判红说清楚
+    chk('F5', '自证 M11 有牙齿：把《找朋友》歌词本削成五句（等于允许库里只放半首），必须当场判红', false,
+      '牙齿样本缺失：账本 songs.friends.lyric.lines 不存在，M11 比对不到任何一行，判红');
+  } else {
+  const cut = fake11.songs.friends.lyric.lines.slice(0, -1);      // 装作歌词本只到第五句
+  const keepRef = fake11.songs.friends.lyric.ref;
+  fake11.songs.friends.lyric.lines = cut; fake11.songs.friends.lyric.ref = cut;
+  const f11 = checkM11(SONGS, fake11, BASE.lyric);
+  fake11.songs.friends.lyric.ref = keepRef;
+  chk('F5', '自证 M11 有牙齿：把《找朋友》歌词本削成五句（等于允许库里只放半首），必须当场判红', !f11.ok && f11.bad === m11.bad + 1,
+    '改前 ' + m11.d + ' · 削后 ' + f11.d + ' · 产品文件零改动');
+  }
+  const fake12 = JSON.parse(JSON.stringify(SONGS));
+  const stretch = fake12.find(s => s.id === 'shuibaobei');
+  const oldB = stretch.lines[0].beats;
+  stretch.lines[0].beats = oldB + BEAT_CAP;   // 复原旧《睡吧宝贝》那种一句拖过上限的写法
+  const f12 = checkM12(fake12, BEAT_CAP);
+  chk('F6', '自证 M12 有牙齿：把《睡吧宝贝》第一句拍数加 ' + BEAT_CAP + ' 拍（旧谱就是这么长），必须当场判红', !f12.ok && f12.over === 1,
+    '真实读数 ' + m12.d + ' · 第一句 ' + oldB + ' 拍改成 ' + (oldB + BEAT_CAP) + ' 拍后：超限 ' + f12.over + ' 句 · 最长 ' + f12.worst.b + ' 拍（' + f12.worst.t + '）· 产品文件零改动');
+  /* 把《幸福拍手歌》六段第四句的音高还原成本批改之前的写法（一齐拍拍手 = 523/587 之后再掉回 329），
+     即家长投诉的那处八度打架，M13 必须当场抓住 */
+  const fake13 = JSON.parse(JSON.stringify(SONGS));
+  const xf = fake13.find(s => s.id === 'xingfu');
+  const OLD4 = [329.63, 349.23, 392, 392, 349.23, 329.63, 523.25, 587.33, 329.63, 349.23];
+  let back = 0;
+  xf.lines.forEach(l => { if (l.text.indexOf('看哪大家一齐') === 0) { l.hz = OLD4.slice(); back++; } });
+  const f13 = checkM13(fake13, BASE.leap);
+  chk('F7', '自证 M13 有牙齿：把《幸福拍手歌》六段第四句的音高改回改之前那版（八度乱跳），必须当场判红', !f13.ok && f13.big > m13.big && f13.big > BASE.leap,
+    '真实读数 ' + m13.d + ' · 还原 ' + back + ' 段第四句后 ≥10 半音大跳 ' + m13.big + ' → ' + f13.big + ' 处（基线 ≤' + BASE.leap + '）· 最集中的一句 ' + f13.worst.n + ' 处（' + f13.worst.t + '）· 产品文件零改动');
   chk('E5', '全程零控制台报错、零未捕获异常', PERR.length === 0, '遍历 ' + pageOut.total + ' 首 + 家长中心 · 异常 ' + PERR.length + ' 条' + (PERR.length ? ' · ' + PERR.slice(0, 2).join(' | ') : ''));
 } catch (e) {
   chk('E0', '门自身跑完（页面、CDP、注入都没卡死）', false, String(e && e.message || e).slice(0, 220));
