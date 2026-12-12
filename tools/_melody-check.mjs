@@ -1,0 +1,414 @@
+// 第三十四道强制门（第四十四批新增）：儿歌曲谱「有没有出处」的尺子
+//
+// 为什么要这一道：家长原话「我对你生成的儿歌曲子完全失望了……你根据什么生成的曲子呀」。
+// 翻旧账：48 首的旋律是早期凭记忆手抄进 js/rhyme.js 的，仓库里一个出处都没记；此前 33 道门里
+// _sing-check 的 A1~A13 全部只验「字、音、拍自洽」——它能让「唱得和我写的谱一致」变红，
+// 却永远叫不出「这根本就不是那首歌」。本门把内容层的真实性接进硬门：
+//   1) 每一首都必须登记核实等级，且只许四种：v2（≥2 个互不隶属谱站逐句命中）/ v1（只有 1 站）/
+//      rhyme（童谣，本无固定曲谱）/ u（发表曲目但手头谱面证实不了）；
+//   2) 逐句首调唱名串必须与账本 data/melody-sources.json 一字不差 —— 谁改了调子没改账本就红；
+//   3) 账本里 v2 的每一句都要真有 ≥2 个不同站点，虚报站点当场红；
+//   4) 童谣档要真的在谱站里找不着 —— 有谱却挂「无固定曲谱」等同偷懒，也红；
+//   5) 这些等级必须写在孩子和家长看得见的地方（详情页说明行 + 家长中心那句统计）。
+// 三档计数有只减不增的基线：u（待核对）与 v1（单源）只许往下走。
+//
+// 用法：node tools/_melody-check.mjs（要 Chromium，CHROME_BIN）；全过退出 0，有不过退出 1。
+import fs from 'fs';
+import path from 'path';
+import os from 'os';
+import http from 'http';
+import { spawn } from 'child_process';
+
+const ROOT = process.env.APPROOT || path.join(import.meta.dirname, '..');
+const CHROME_BIN = process.env.CHROME_BIN || '/usr/bin/chromium';
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const rows = [];
+function chk(id, name, ok, detail) { rows.push({ id, name, ok: !!ok, detail: String(detail == null ? '' : detail) }); }
+
+/* ================= 源码侧：曲谱与等级都从磁盘现读 ================= */
+const RHY = fs.readFileSync(path.join(ROOT, 'js/rhyme.js'), 'utf8');
+const META = fs.readFileSync(path.join(ROOT, 'js/meta.js'), 'utf8');
+const nm = RHY.match(/^const N = \{([^}]*)\}/m);
+if (!nm) throw new Error('读不到音高表 N');
+const N = {};
+for (const x of nm[1].matchAll(/([A-Za-z0-9]+):([\d.]+)/g)) N[x[1]] = +x[2];
+const SEMI = { 0: 1, 2: 2, 4: 3, 5: 4, 7: 5, 9: 6, 11: 7 };
+
+function closeBracket(s, i) {
+  let dep = 0;
+  for (let j = i; j < s.length; j++) {
+    const c = s[j];
+    if (c === "'") { j = s.indexOf("'", j + 1); if (j < 0) j = s.length; continue; }
+    if (c === '[') dep++;
+    else if (c === ']') { dep--; if (!dep) return j; }
+  }
+  return s.length;
+}
+function noteToks(s, pos) {
+  const k = s.indexOf('notes:[', pos);
+  if (k < 0) return null;
+  const e = closeBracket(s, k + 6);
+  const inner = s.slice(k + 7, e);
+  const toks = [];
+  let dep = 0, st = -1;
+  for (let j = 0; j < inner.length; j++) {
+    const c = inner[j];
+    if (c === "'") { j = inner.indexOf("'", j + 1); if (j < 0) j = inner.length; continue; }
+    if (c === '[') { if (!dep) st = j; dep++; }
+    else if (c === ']') { dep--; if (!dep && st >= 0) { toks.push(inner.slice(st + 1, j)); st = -1; } }
+  }
+  return { end: e, toks };
+}
+// token -> 首调唱名（1..7）；休止与转调外音（♭7 这类）记 0，账本生成时已按同一口径剔除
+function tokDeg(t) {
+  const head = /^[\s'"]*([^,'"\s\]]+)/.exec(t);
+  if (!head) return '0';
+  let f;
+  if (head[1].startsWith('N.')) f = N[head[1].slice(2)];
+  else f = parseFloat(head[1]);
+  if (!Number.isFinite(f) || f === 0) return '0';
+  const st = Math.round(12 * Math.log2(f / 261.63));
+  return String(SEMI[((st % 12) + 12) % 12] || '?');   // 休止=0，转调外音（♯4 之类）=?，与账本同一口径
+}
+function parseSongs(text) {
+  const body = text.slice(text.indexOf('const RHYMES'));
+  const stop = text.indexOf('const MELODY_LV');
+  const seg = stop > 0 ? text.slice(text.indexOf('const RHYMES'), stop) : body;
+  const out = [];
+  for (const p of seg.split(/id:/).slice(1)) {
+    const mm = p.match(/^\s*'([a-z0-9_]+)',\s*title:'([^']+)'/);
+    if (!mm) continue;
+    const ls = p.slice(p.indexOf('lines:['));
+    const lines = [];
+    let pos = 0;
+    for (;;) {
+      const tk = ls.indexOf("text:'", pos);
+      if (tk < 0) break;
+      const te = ls.indexOf("'", tk + 6);
+      const t = ls.slice(tk + 6, te);
+      const r = noteToks(ls, te);
+      if (!r) break;
+      lines.push({ text: t, deg: r.toks.map(x => tokDeg(x)).join('') });
+      pos = r.end + 1;
+    }
+    out.push({ id: mm[1], title: mm[2], lines });
+  }
+  return out;
+}
+const SONGS = parseSongs(RHY);
+const LVSRC = RHY.match(/const MELODY_LV = Object\.assign\(([\s\S]*?)\);/);
+if (!LVSRC) throw new Error('读不到 MELODY_LV');
+const LV = {};
+for (const m3 of LVSRC[1].matchAll(/([a-z0-9_]+):'(v2|v1|rhyme|u)'/g)) LV[m3[1]] = m3[2];
+const NOTEDEF = RHY.match(/const MELODY_NOTE = \{([^}]*)\}/);
+const NOTES = {};
+if (NOTEDEF) for (const m4 of NOTEDEF[1].matchAll(/(v1|rhyme|u):'([^']+)'/g)) NOTES[m4[1]] = m4[2];
+const LED = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/melody-sources.json'), 'utf8'));
+
+/* ================= 纯函数：所有判据都写成可对入参调用的形式，证伪时喂改过的数据 ================= */
+/* 基线（第四十四批定案时的实际读数；只许往更好的方向改） */
+const BASE = { v2: 8, u: 9, v1u: 23 };
+
+function diffSongs(a, b) { const x = new Set(a), y = new Set(b); return [a.filter(i => !y.has(i)), b.filter(i => !x.has(i))]; }
+function checkM1(songs, lv) {
+  const miss = songs.filter(s => !lv[s.id]).map(s => s.id);
+  const extra = Object.keys(lv).filter(i => !songs.some(s => s.id === i));
+  return { ok: !miss.length && !extra.length, d: '曲目 ' + songs.length + ' 首 · 有等级 ' + Object.keys(lv).length + ' 个 · 缺 ' + miss.length + (miss.length ? '(' + miss.slice(0, 4).join(',') + ')' : '') + ' · 多出 ' + extra.length };
+}
+function checkM3(songs, led) {
+  let cmp = 0, bad = 0, first = '';
+  for (const s of songs) {
+    const L = (led.songs || {})[s.id];
+    if (!L) { bad++; first = first || s.id + ' 无账本条目'; continue; }
+    if (L.lines.length !== s.lines.length) { bad++; first = first || s.title + ' 句数 ' + s.lines.length + ' 对不上账本 ' + L.lines.length; cmp += s.lines.length; continue; }
+    s.lines.forEach((ln, i) => { cmp++; if (ln.deg !== L.lines[i].deg) { bad++; first = first || s.title + '第' + (i + 1) + '句 码 ' + ln.deg + ' 账 ' + L.lines[i].deg; } });
+  }
+  return { ok: bad === 0, bad, cmp, d: '逐句比 ' + cmp + ' 句 · 不符 ' + bad + ' 句' + (first ? ' · 首处：' + first : '') };
+}
+// v2 的门槛与本批分级口径一致：≥90% 的句子在 2 个以上互不隶属的谱站里逐音命中，
+// 且每一句都至少 1 站有下落、sites 里没有把同一个站名重复列两遍来凑数。
+function checkM4(led) {
+  let v2 = 0, thin = 0, dup = 0, orphan = 0, worst = '', worstR = 1;
+  for (const id of Object.keys(led.songs || {})) {
+    const L = led.songs[id];
+    if (LV[id] !== 'v2' && L.lv !== 'v2') continue;
+    v2++;
+    const ls = L.lines || [];
+    let dual = 0;
+    ls.forEach(ln => {
+      const s = ln.sites || [];
+      if (new Set(s).size !== s.length) dup++;
+      if (new Set(s).size >= 2) dual++;
+      else if (!s.length || !(ln.files || []).length) orphan++;
+    });
+    const r = ls.length ? dual / ls.length : 0;
+    if (r < 0.9) { thin++; if (r <= worstR) { worstR = r; worst = L.title + ' ' + dual + '/' + ls.length + ' 句凑不满 2 站'; } }
+  }
+  return { ok: thin === 0 && dup === 0 && orphan === 0, v2, songBad: thin, lineBad: dup + orphan, worst: worst || '', worstR: Math.round(worstR * 100) / 100,
+    d: 'v2 共 ' + v2 + ' 首 · 双站不足九成 ' + thin + ' 首' + (worst ? '（最低 ' + Math.round(worstR * 100) + '%：' + worst + '）' : '') +
+      ' · 站名重复凑数 ' + dup + ' 句 · 整句一个出处都没有 ' + orphan + ' 句' };
+}
+function checkM6(lv, songs) {
+  const c = { v2: 0, v1: 0, rhyme: 0, u: 0 };
+  songs.forEach(s => c[lv[s.id] || 'u']++);
+  return { ok: c.v2 >= BASE.v2 && c.u <= BASE.u && (c.v1 + c.u) <= BASE.v1u && (c.v2 + c.v1 + c.rhyme + c.u) === songs.length, d: 'v2 ' + c.v2 + ' · v1 ' + c.v1 + ' · rhyme ' + c.rhyme + ' · u ' + c.u + '（基线 v2≥' + BASE.v2 + '、u≤' + BASE.u + '、v1+u≤' + BASE.v1u + '）' };
+}
+// 童谣档的说法是「本无固定曲谱」，那就拿 v2 同一把尺子量它：只要有 2 个互不隶属的谱站
+// 逐句对得上，就说明谱子是找得着的，挂童谣等于偷懒。三五个音的单站偶然命中（do-mi-sol 这类
+// 通用动机哪个站里都有）不算证据，只作为观察值打出来，供后续批次继续攻谱。
+function checkM7(led, lv) {
+  const rhy = Object.keys(led.songs || {}).filter(id => lv[id] === 'rhyme');
+  let dual = 0, sus = 0, worst = '', oneHit = 0, lineTot = 0;
+  rhy.forEach(id => {
+    const L = led.songs[id];
+    const ls = L.lines || [];
+    lineTot += ls.length;
+    const d = ls.filter(ln => new Set(ln.sites || []).size >= 2).length;
+    oneHit += ls.filter(ln => (ln.sites || []).length >= 1).length;
+    dual += d;
+    if (d) { sus++; worst = worst || L.title + ' 有 ' + d + '/' + ls.length + ' 句在 2 个以上谱站里对得上'; }
+  });
+  return { ok: sus === 0, sus, dual, oneHit, lineTot, n: rhy.length, worst: worst || '',
+    d: '童谣档 ' + rhy.length + ' 首 · 双站命中 ' + dual + ' 句（判据）· 单站偶然命中 ' + oneHit + '/' + lineTot + ' 句（只作观察）· 不该挂童谣 ' + sus + ' 首' + (worst ? ' · ' + worst : '') };
+}
+/* 独立小抄：三首公认曲目按人耳/纸面手写死，防止账本被一次错误的重新生成整体污染 */
+const PIN = { bday: ['556517', '556521', '5553176', '443121'], tigers: ['1231', '1231', '345', '345', '565431', '565431', '151', '151'], stars: ['1155665', '4433221', '5544332', '5544332', '1155665', '4433221'] };
+function checkM8(songs, pin) {
+  let n = 0, bad = 0, detail = [];
+  Object.keys(pin).forEach(id => {
+    const s = songs.find(x => x.id === id);
+    if (!s) { bad++; detail.push(id + ' 不在库里'); return; }
+    pin[id].forEach((d, i) => { n++; if ((s.lines[i] || {}).deg !== d) { bad++; detail.push(s.title + '第' + (i + 1) + '句 码 ' + (s.lines[i] || {}).deg + ' 手抄 ' + d); } });
+  });
+  return { ok: bad === 0, d: '手抄对照 ' + n + ' 句 · 不符 ' + bad + ' 句' + (detail.length ? ' · ' + detail.slice(0, 2).join(' | ') : '') };
+}
+
+const ids = SONGS.map(s => s.id);
+const m1 = checkM1(SONGS, LV);
+chk('M1', '每首都登记了曲谱核实等级，且等级表与曲目表不多不少', m1.ok, m1.d);
+const [a1, a2] = diffSongs(ids, Object.keys(LED.songs || {}));
+chk('M2', '账本 data/melody-sources.json 与曲谱是同一批曲子', !a1.length && !a2.length,
+  '账本 ' + Object.keys(LED.songs || {}).length + ' 条 · 曲谱 ' + ids.length + ' 首 · 账本缺 ' + a1.length + (a1.length ? '(' + a1.slice(0, 3).join(',') + ')' : '') + ' · 账本多 ' + a2.length + (a2.length ? '(' + a2.slice(0, 3).join(',') + ')' : ''));
+const m3 = checkM3(SONGS, LED);
+chk('M3', '逐句唱名串与账本一字不差（改了调子没改账本就红）', m3.ok, m3.d);
+const m4 = checkM4(LED);
+chk('M4', 'v2 档名副其实：九成以上的句子能在 2 个以上互不隶属的谱站里对得上，站名不许重复凑数', m4.ok, m4.d);
+const lvSync = Object.keys(LED.songs || {}).filter(id => LV[id] && LED.songs[id].lv && LV[id] !== LED.songs[id].lv);
+chk('M5', '等级表与账本的 lv 一致（两处真源不许各说各话）', lvSync.length === 0,
+  '读账本 ' + Object.keys(LED.songs || {}).length + ' 条 · 不一致 ' + lvSync.length + ' 首' + (lvSync.length ? ' · ' + lvSync.slice(0, 3).join(',') : ''));
+const m6 = checkM6(LV, SONGS);
+chk('M6', '待核对与单源曲目的数量只许减不许增', m6.ok, m6.d);
+const m7 = checkM7(LED, LV);
+chk('M7', '挂「童谣·本无固定曲谱」的曲子，确实没有 2 个以上谱站能对得上它的整句', m7.ok, m7.d);
+const m8 = checkM8(SONGS, PIN);
+chk('M8', '三首公认曲目按手抄独立复核（防账本被整体写坏后自我循环）', m8.ok, m8.d);
+chk('M9', '每一档说明文字都在源码里定义，没有空档', ['v1', 'rhyme', 'u'].every(k => NOTES[k] && NOTES[k].length >= 8),
+  'v1 ' + (NOTES.v1 || '').length + ' 字 · rhyme ' + (NOTES.rhyme || '').length + ' 字 · u ' + (NOTES.u || '').length + ' 字');
+const pm = META.indexOf('MELODY_COUNT.v2') >= 0;
+chk('M10', '家长中心那句统计是从 MELODY_COUNT 现算的，不是写死的数字', pm && META.indexOf('儿歌曲谱') >= 0,
+  'meta.js 引 MELODY_COUNT ' + (META.match(/MELODY_COUNT\.\w+/g) || []).length + ' 处 · 出现「儿歌曲谱」标题 ' + (META.indexOf('儿歌曲谱') >= 0 ? '是' : '否'));
+
+/* ================= 页内：真页面里这些说明真的看得见 ================= */
+const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
+const server = http.createServer((rq, res) => {
+  const url = decodeURIComponent(rq.url.split('?')[0]);
+  const f = path.join(ROOT, url.replace(/^\/+/, '') || 'index.html');
+  if (!f.startsWith(ROOT) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('404'); }
+  res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+  fs.createReadStream(f).pipe(res);
+});
+const prof = fs.mkdtempSync(path.join(os.tmpdir(), 'melody-prof-'));
+let chrome = null, pageOut = null;
+const PERR = [];
+try {
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + server.address().port + '/';
+  chrome = spawn(CHROME_BIN, ['--headless=new', '--disable-gpu', '--no-sandbox', '--no-first-run', '--mute-audio',
+    '--autoplay-policy=no-user-gesture-required', '--user-data-dir=' + prof, '--remote-debugging-port=0', 'about:blank'],
+    { stdio: ['ignore', 'ignore', 'pipe'] });
+  let log = '';
+  chrome.stderr.on('data', d => { log += d.toString('utf8'); });
+  for (let i = 0; i < 250 && !/DevTools listening on ws:/.test(log); i++) await sleep(100);
+  const mm2 = /DevTools listening on (ws:\/\/127\.0\.0\.1:\d+\/\S+)/.exec(log);
+  if (!mm2) throw new Error('没拿到 CDP 端口：' + log.slice(-200));
+  const ws = new WebSocket(mm2[1]);
+  await new Promise((res, rej) => { ws.onopen = res; ws.onerror = () => rej(new Error('CDP ws 连不上')); });
+  let seq = 0; const pend = new Map();
+  ws.onmessage = ev => { const d = JSON.parse(ev.data); if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); } };
+  const send = (method, params, sessionId) => new Promise((res, rej) => {
+    const id = ++seq;
+    pend.set(id, d => d.error ? rej(new Error(method + ': ' + JSON.stringify(d.error))) : res(d.result));
+    ws.send(JSON.stringify({ id, method, params: params || {}, sessionId }));
+    setTimeout(() => { if (pend.has(id)) { pend.delete(id); rej(new Error('CDP 超时 ' + method)); } }, 120000);
+  });
+  const { targetId } = await send('Target.createTarget', { url: base + 'index.html' });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  await send('Runtime.enable', {}, sessionId);
+  await send('Page.enable', {}, sessionId);
+  let ready = false;
+  for (let i = 0; i < 120; i++) {
+    const w = await send('Runtime.evaluate', { expression: "(typeof RHYMES!=='undefined'&&typeof MELODY_LV!=='undefined'&&typeof MELODY_NOTE!=='undefined'&&typeof openRhyme==='function')?1:0", returnByValue: true }, sessionId);
+    if (w.result && w.result.value === 1) { ready = true; break; }
+    await sleep(250);
+  }
+  if (!ready) throw new Error('页面里 RHYMES/MELODY_LV/openRhyme 没就绪');
+  ws.onmessage = ev => { const d = JSON.parse(ev.data); if (d.method === 'Runtime.consoleAPICalled' && (d.params.type === 'error' || d.params.type === 'warning')) PERR.push(d.params.type + ':' + (d.params.args || []).map(a => a.value || a.description || '').join(' ').slice(0, 160)); if (d.method === 'Runtime.exceptionThrown') PERR.push('exc:' + String((d.params.exceptionDetails.exception || {}).description || d.params.exceptionDetails.text || JSON.stringify(d.params.exceptionDetails).slice(0, 60)).replace(/\s+/g, ' ').slice(0, 160) + '@' + String((d.params.exceptionDetails.url || '').split('/').pop()) + ':' + d.params.exceptionDetails.lineNumber); if (d.id && pend.has(d.id)) { pend.get(d.id)(d); pend.delete(d.id); } };
+
+  const INPAGE = `(function(){
+  window.__melody = function(){
+    return new Promise(function(resolve){
+      var Kseen = {}, Kbad = [], Knote = [];
+      var Klist = RHYMES.slice();
+      function Kopen(i){
+        if(i>=Klist.length){
+          var Ktxt = '';
+          try { go('parent'); } catch(e){}
+          try { renderParent(); } catch(e){}
+          var Kw = document.querySelector('#wrap-parent');
+          Ktxt = Kw ? ((Kw.innerText && Kw.innerText.length > 60) ? Kw.innerText : (Kw.textContent || '')) : '';
+          var Kcnt = {v2:0,v1:0,rhyme:0,u:0};
+          Klist.forEach(function(r){ Kcnt[MELODY_LV[r.id]||'u']++; });
+          var Kclaim = (Ktxt.match(/(\\d+)\\s*首里\\s*(\\d+)\\s*首[^、]*、\\s*(\\d+)\\s*首[^、]*、\\s*(\\d+)\\s*首[^、]*、\\s*(\\d+)\\s*首/)||[]);
+          resolve(JSON.stringify({
+            total: Klist.length, seen: Kseen, bad: Kbad, notes: Knote, cnt: Kcnt,
+            parentHas: Ktxt.indexOf('儿歌曲谱')>=0,
+            parentNums: Kclaim.length? [Kclaim[2],Kclaim[3],Kclaim[4],Kclaim[5]].map(Number):[],
+            parentText: Ktxt.slice(Ktxt.indexOf('儿歌曲谱'), Ktxt.indexOf('儿歌曲谱')+180)
+          }));
+          return;
+        }
+        var Ks = Klist[i];
+        try { openRhyme(Ks.id); } catch(e){ Kbad.push(Ks.title+' 打不开:'+e.message); }
+        var Kt=0;
+        function Kpoll(){
+          Kt += 60;
+          var Kel = document.querySelector('#wrap-rhyme .msv-note');
+          var Ktxt = Kel ? (Kel.textContent||'') : '';
+          var Kexp = MELODY_LV[Ks.id] && MELODY_LV[Ks.id]!=='v2' ? MELODY_NOTE[MELODY_LV[Ks.id]] : '';
+          if(Kexp && !Ktxt && Kt<1200){ setTimeout(Kpoll,60); return; }
+          if(!Kseen[Ktxt?'has':'none']) Kseen[Ktxt?'has':'none']=0;
+          Kseen[Ktxt?'has':'none']++;
+          if(Ktxt!==Kexp) Knote.push(Ks.title+'['+(MELODY_LV[Ks.id]||'?')+'] 屏上"'+Ktxt.slice(0,22)+'" 期望"'+String(Kexp).slice(0,22)+'"');
+          // 说明行不该混进可唱字里：带 data-ci 的字数仍等于曲谱可唱字数
+          // （页面上的标点是另一个 .rc，但没有 data-ci，不参与逐字点亮）
+          var Krc = document.querySelectorAll('#wrap-rhyme .rhyme-line .rc[data-ci]').length;
+          var Kch = 0; Ks.lines.forEach(function(ln){ Kch += [...ln.text].filter(function(c){ return /[^\\s\\p{P}\\p{S}]/u.test(c); }).length; });
+          if(Krc!==Kch) Kbad.push(Ks.title+' 可唱字 '+Kch+' 对不上页面 .rc '+Krc);
+          resolve2(i+1);
+        }
+        function resolve2(nx){ setTimeout(function(){ Kopen(nx); }, 10); }
+        Kpoll();
+      }
+      Kopen(0);
+    });
+  };
+  return 1;
+})();`;
+  const inj = await send('Runtime.evaluate', { expression: INPAGE, returnByValue: true }, sessionId);
+  if (inj.result && inj.result.exceptionDetails) throw new Error('注入失败：' + JSON.stringify(inj.result.exceptionDetails).slice(0, 200));
+  const t0 = Date.now();
+  const rr = await send('Runtime.evaluate', { expression: 'window.__melody()', awaitPromise: true, returnByValue: true }, sessionId);
+  if (rr.result && rr.result.exceptionDetails) throw new Error('页内异常：' + JSON.stringify(rr.result.exceptionDetails.exception || rr.result.exceptionDetails).slice(0, 300));
+  pageOut = JSON.parse(rr.result.value);
+  const took = Date.now() - t0;
+
+  const hasN = pageOut.seen.has || 0, noN = pageOut.seen.none || 0;
+  const wantN = pageOut.cnt.v1 + pageOut.cnt.rhyme + pageOut.cnt.u;
+  chk('E1', '真页面逐首开一遍：该标的都标了、v2 一首都不标', pageOut.bad.length === 0 && hasN === wantN && noN === pageOut.cnt.v2,
+    '共 ' + pageOut.total + ' 首 · 应标 ' + wantN + ' 首，屏上有说明行 ' + hasN + ' 首 · v2 ' + pageOut.cnt.v2 + ' 首里无说明行 ' + noN + ' 首 · 文字不符 ' + pageOut.notes.length + ' 首 · 其它异常 ' + pageOut.bad.length + ' 条 · 实测 ' + took + 'ms' +
+    (pageOut.bad.length ? ' · 首处：' + pageOut.bad[0] : '') +
+    (pageOut.notes.length ? ' · 文字首处：' + pageOut.notes[0] : ''));
+  const badN = pageOut.notes.length;
+  chk('E2', '屏上说明文字与该档源码里写的完全一致（不是近似）', badN === 0, '逐首比对 ' + pageOut.total + ' 首 · 不一致 ' + badN + ' 首' + (badN ? ' · ' + pageOut.notes[0] : ''));
+  const pn = pageOut.parentNums || [];
+  chk('E3', '家长中心那句统计与页面现算的等级计数一致', pageOut.parentHas && pn.length === 4 && pn[0] === pageOut.cnt.v2 && pn[1] === pageOut.cnt.v1 && pn[2] === pageOut.cnt.rhyme && pn[3] === pageOut.cnt.u,
+    '屏上 ' + (pn.length ? pn.join('/') : '没抓到') + ' · 真值 ' + [pageOut.cnt.v2, pageOut.cnt.v1, pageOut.cnt.rhyme, pageOut.cnt.u].join('/') + ' · 家长中心出现「儿歌曲谱」：' + (pageOut.parentHas ? '是' : '否'));
+
+  /* E4：改过调子的《生日快乐》仍能真唱出来（真定时器 + 真 DOM 变化，不许靠假数据） */
+  const E4 = await send('Runtime.evaluate', {
+    expression: `(function(){ return new Promise(function(res){
+      var Ko = RHYMES.filter(function(r){ return r.id==='bday'; })[0];
+      if(!Ko) return res(JSON.stringify({err:'库里没有 bday'}));
+      var KwantN=0, KwantC=0;
+      Ko.lines.forEach(function(ln){ KwantN += (ln.notes||[]).length;
+        KwantC += [].slice.call(ln.text).filter(function(c){ return /[^\\s\\p{P}\\p{S}]/u.test(c); }).length; });
+      var Kbeat = Ko.beat || .48, KexpT = 0;
+      Ko.lines.forEach(function(ln){ (ln.notes||[]).forEach(function(nt){ KexpT += (nt[1]||1)*Kbeat; }); });
+      var Kplan = AudioFX.arrange(Ko.lines, Ko.beat?{beat:Ko.beat}:null);
+      try{ go('rhyme'); }catch(e){}
+      try{ openRhyme('bday'); }catch(e){ return res(JSON.stringify({err:e.message})); }
+      var Kseen={}, K0=performance.now();
+      var Kob=new MutationObserver(function(ms){ ms.forEach(function(m){
+        var el=m.target; if(!el.classList||!el.classList.contains('lit')) return;
+        var ci=el.getAttribute('data-ci'); if(ci===null) return;
+        var li=0, p=el; while(p && !p.classList.contains('rhyme-line')){ p=p.parentElement; }
+        var all=document.querySelectorAll('#wrap-rhyme .rhyme-line');
+        for(var i=0;i<all.length;i++){ if(all[i]===p){ li=i; break; } }
+        var key=li+'-'+ci; if(Kseen[key]===undefined) Kseen[key]=Math.round(performance.now()-K0);
+      }); });
+      Kob.observe(document.querySelector('#wrap-rhyme'), {subtree:true, attributes:true, attributeFilter:['class']});
+      var Kwait=Date.now(), Kcap=Math.max(6000, Kplan.total*1000+6000);
+      (function Kpoll(){
+        var Kg=Object.keys(Kseen).length;
+        if(Kg<KwantC && Date.now()-Kwait<Kcap) return setTimeout(Kpoll,60);
+        Kob.disconnect();
+        var Klast=0; Object.keys(Kseen).forEach(function(k){ if(Kseen[k]>Klast) Klast=Kseen[k]; });
+        res(JSON.stringify({wantN:KwantN, wantC:KwantC, got:Object.keys(Kseen).length,
+          pl:Kplan.starts.length, ll:Ko.lines.length,
+          total:Math.round(Kplan.total*1000), expT:Math.round(KexpT*1000), last:Klast,
+          waited:Date.now()-Kwait}));
+      })(); }); })();`,
+    awaitPromise: true, returnByValue: true
+  }, sessionId);
+  const o4 = E4.result && E4.result.value ? JSON.parse(E4.result.value) : {};
+  const srcBday = SONGS.find(s => s.id === 'bday') || { lines: [] };
+  const srcNotes = srcBday.lines.reduce((a, l) => a + l.deg.length, 0);
+  const srcChars = srcBday.lines.reduce((a, l) => a + [...l.text].filter(c => /[^\s\p{P}\p{S}]/u.test(c)).length, 0);
+  const srcLines = srcBday.lines.length;
+  chk('E4', '《生日快乐》改谱后仍能真唱：排期对得上谱面，逐字点亮一个不漏',
+    !o4.err && o4.pl === srcLines && o4.ll === srcLines && o4.wantN === srcNotes && o4.wantC === srcChars &&
+    Math.abs(o4.total - o4.expT) <= 2 && o4.got === o4.wantC,
+    '源码现算 ' + srcNotes + ' 音 / ' + srcLines + ' 句 / ' + srcChars + ' 个可唱字 · 页内谱面 ' + (o4.wantN || 0) + ' 音 · 排期 ' + (o4.pl || 0) + ' 句 · 时值 ' + (o4.total || 0) + 'ms（按谱算 ' + (o4.expT || 0) + 'ms）· 真亮 ' + (o4.got || 0) + '/' + (o4.wantC || 0) + ' 字 · 末字实测 ' + (o4.last || 0) + 'ms · 实等 ' + (o4.waited || 0) + 'ms' + (o4.err ? ' · 异常 ' + o4.err : ''));
+
+  /* 三组现场证伪：只在内存里改数据喂给判据，产品文件一字节不动 */
+  const base3 = checkM3(SONGS, LED);
+  const fake3 = JSON.parse(JSON.stringify(LED));
+  const lb = fake3.songs.bday.lines[2];
+  lb.deg = lb.deg.split('').reverse().join('') + (lb.deg === lb.deg.split('').reverse().join('') ? 'x' : '');
+  const f3 = checkM3(SONGS, fake3);
+  chk('F1', '自证 M3 有牙齿：把账本里《生日快乐》第三句倒着写，必须当场判红', !f3.ok && f3.bad === base3.bad + 1,
+    '改前不符 ' + base3.bad + ' 句（共比 ' + base3.cmp + ' 句）· 改后不符 ' + f3.bad + ' 句 · 首处：' + (f3.d.split('首处：')[1] || '无') + ' · 产品文件零改动');
+  const fake4 = JSON.parse(JSON.stringify(LED));
+  fake4.songs.stars.lines.forEach(ln => { ln.sites = [ln.sites[0]]; });
+  const f4 = checkM4(fake4);
+  chk('F2', '自证 M4 有牙齿：把《小星星》各句削到只剩 1 个站点，必须当场判红', !f4.ok && f4.songBad === m4.songBad + 1,
+    '改前 ' + m4.d + ' · 削后「' + LED.songs.stars.title + '」（' + LED.songs.stars.lines.length + ' 句，每句削到 1 站）→ 不达标 ' + f4.songBad + ' 首 · 最低双站比例 ' + f4.worstR + ' · 产品文件零改动');
+  const fake7 = JSON.parse(JSON.stringify(LED));
+  fake7.songs.baitu.lines.forEach(ln => { ln.sites = Array.from(new Set((ln.sites || []).concat(['made-up-site']))); });
+  const f7 = checkM7(fake7, LV);
+  chk('F4', '自证 M7 有牙齿：给《小白兔》每句凭空补一个站名，让它变成“两站可对”，必须当场判红', !f7.ok && f7.sus === m7.sus + 1,
+    '改前 ' + m7.d + ' · 改后不该挂童谣 ' + f7.sus + ' 首 · 双站命中 ' + f7.dual + ' 句 · 首处：' + (f7.worst || '无') + ' · 产品文件零改动');
+  const f6base = checkM6(LV, SONGS);
+  const sv = BASE.v1u, su = BASE.u; BASE.v1u = 1; BASE.u = 0;
+  const f6 = checkM6(LV, SONGS);
+  BASE.v1u = sv; BASE.u = su;
+  chk('F3', '自证 M6 有牙齿：把「待核对」基线压到 u≤0、v1+u≤1，现在的真实分布必须判红', !f6.ok,
+    '真实分布 ' + f6base.d + ' → 判 ' + (f6base.ok ? '绿' : '红') + ' · 临时把基线收成 u≤0、v1+u≤1 后同一批数据判 ' + (f6.ok ? '绿（说明判据没牙齿）' : '红') + ' · 基线已还原为 ' + JSON.stringify(BASE));
+  chk('E5', '全程零控制台报错、零未捕获异常', PERR.length === 0, '遍历 ' + pageOut.total + ' 首 + 家长中心 · 异常 ' + PERR.length + ' 条' + (PERR.length ? ' · ' + PERR.slice(0, 2).join(' | ') : ''));
+} catch (e) {
+  chk('E0', '门自身跑完（页面、CDP、注入都没卡死）', false, String(e && e.message || e).slice(0, 220));
+} finally {
+  if (chrome) try { chrome.kill('SIGKILL'); } catch (e) { }
+  try { server.close(); } catch (e) { }
+  try { fs.rmSync(prof, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch (e) { }
+}
+
+const bad = rows.filter(r => !r.ok);
+rows.forEach(r => console.log((r.ok ? '  OK  ' : '  FAIL') + ' ' + r.id.padEnd(4) + ' ' + r.name.padEnd(44) + ' · ' + r.detail));
+fs.writeFileSync(path.join(ROOT, '_melodycheck.txt'), JSON.stringify({
+  结论: bad.length ? 'FAIL' : 'PASS',
+  计数: SONGS.map(s => s.id + ':' + (LV[s.id] || '?')),
+  读数: rows.map(r => (r.ok ? 'OK ' : 'NO ') + r.id + ' ' + r.name + ' · ' + r.detail)
+}, null, 1), 'utf8');
+console.log('\n曲谱出处门：' + rows.length + ' 项，非 success ' + bad.length + ' 个 → ' + (bad.length ? 'FAIL' : 'PASS'));
+process.exit(bad.length ? 1 : 0);

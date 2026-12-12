@@ -607,6 +607,18 @@ jobs:
         # 判据 S1–S8 / E1–E12 写在 tools/_tts-end-check.mjs 文件头。
         run: node tools/_tts-end-check.mjs
 
+      - name: 曲谱出处体检（儿歌唱的是不是那首歌，每首都得有据可查）
+        # 家长原话（第四十四批）：「我对你生成的儿歌曲子完全失望了……你根据什么生成的曲子呀」。
+        # 翻账：48 首旋律是早期凭记忆手抄进 js/rhyme.js 的，仓库里一个出处都没记；此前 33 道门里
+        # _sing-check 的 A1~A14 全部只验「字、音、拍自洽」——它能让「唱得和我写的谱一致」变红，
+        # 却永远叫不出「这根本就不是那首歌」。本门把内容层的真实性接进硬门。
+        # 分级口径：v2 = ≥90% 的整句能在 2 个以上互不隶属的谱站逐音命中；v1 = 只有 1 站；
+        # rhyme = 民间童谣（本无固定曲谱，且没有 2 个站能对上一整句）；u = 谱面证实不了。
+        # 实际读数（2026-12-12）：v2 8 · v1 14 · rhyme 17 · u 9。唯一一处确证错调《生日快乐》已按
+        # jianpujia-15835 + CSDN 蜂鸣器教程 + cnblogs arduino 三个来源逐音重写（12 个音 12 个错）。
+        # 判据 M1–M10（源码侧）/ E1–E5（真页面逐首开一遍）/ F1–F4（现场证伪）写在 tools/_melody-check.mjs 文件头。
+        run: node tools/_melody-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7
@@ -623,4 +635,5 @@ jobs:
             _gapcheck.txt
             _skipcheck.txt
             _ttsend.txt
+            _melodycheck.txt
           if-no-files-found: warn

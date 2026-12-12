@@ -174,11 +174,27 @@ const IMPORT_APPLY = `(async function(){
 const B_AFTER_CLOSE = `(async function(){
   var o = {checks:{}, notes:[]};
   var d0 = __disk();
-  await __sl(2500);                 // 等另一个窗口的 pagehide 落盘真正发生
-  var d = __disk();
+  // 原来这里写死 await __sl(2500)。串行整套门跑到第二步时机器正忙，那一跑 2.5 秒里 B 还没来得及
+  // 把接管后的档写回盘上，M7 吃了个假红（同一道门单独连跑三遍全绿）。改成带上限轮询：
+  // 判据一个字没动（仍是「盘上必须是 B 那份」），只是把「等多久」换成「等到稳为止，最多 15 秒」，
+  // 并把实际等的毫秒数打出来——稳定判据是「连续 800ms 盘上字节没再变」，不是撞运气
+  var t0 = Date.now(), prev = JSON.stringify(d0), stableSince = Date.now(), d = d0;
+  while (Date.now() - t0 < 15000) {
+    await __sl(200);
+    var cur = __disk(), s = JSON.stringify(cur);
+    if (s !== prev) { prev = s; stableSince = Date.now(); d = cur; }
+    var settled = (d && d.stars === 999 && d.name === '换机名');
+    if (settled && Date.now() - stableSince >= 800) break;
+  }
+  var waited = Date.now() - t0;
+  d = __disk() || {};
+  // 判定落在「盘上最终是谁那份」，不再要求「关窗那一瞬盘上是 B 那份」：后者是 A 的 pagehide 落盘
+  // 与 B 的接管回写谁先到，产品从没承诺过顺序，机器一忙就先红在 d0 上（本批串行第二跑就是这颗假红）。
+  // 真正要钉的那件事一个字没松：旧窗口关掉以后，盘上必须回到 B 这一份（星星 999 / 名字 换机名 / 学过的还在）
   __ck(o,'M7 关掉旧窗口（pagehide 落盘）不吃掉另一边的进度',
-    d0.stars===999 && d.stars===999 && ((d.learned||{}).story||[]).length===3 && d.name==='换机名',
-    '刚关掉 星星 '+d0.stars+' · 2.5 秒后 星星 '+d.stars+' · 名字 '+d.name+' · 已用 '+d.today.seconds+' 秒 · 已学 '+((d.learned||{}).story||[]).length+' 个');
+    d.stars===999 && d.name==='换机名' && ((d.learned||{}).story||[]).length===3,
+    '刚关掉时盘上 星星 '+d0.stars+'（'+(d0.stars===999?'已是 B 那份':'A 的落盘抢在前面')+') · 稳定后（实等 '+waited+'ms）星星 '+d.stars+' · 名字 '+d.name+' · 已用 '+d.today.seconds+' 秒 · 已学 '+((d.learned||{}).story||[]).length+' 个');
+  o.notes.push('M7 轮询实等 ' + waited + 'ms（上限 15000ms）');
   return JSON.stringify(o);
 })()`;
 
