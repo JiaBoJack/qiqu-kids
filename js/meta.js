@@ -1123,6 +1123,12 @@ function renderParent(){
         '<div class="step"><span class="n">2</span><div><b>安卓套壳：</b>android/ 是零第三方依赖的 WebView 工程，通过 AndroidTts 桥调用系统中文语音。仓库没带 gradle wrapper，本机也不装开发环境，所以安装包由 GitHub Actions 在云端构建。</div></div>'+
         '<div class="step"><span class="n">3</span><div><b>自用分发：</b>打出 APK 拷到手机安装，或把网页用手机浏览器「添加到主屏幕」（PWA）。不上架，不需要商店合规材料。</div></div>'+
         '<div class="step"><span class="n">4</span><div><b>后续可选：</b>真实录音替换合成音、继续加故事/诗词/儿歌、按孩子实际表现微调难度曲线。</div></div>'+
+        // 曲谱核实账本（第四十四批）：数字从 MELODY_COUNT 现算，不写死——上一批我把手抄的调子当原曲交付，
+        // 这里必须把「哪些核过、哪些没核过」摆在家长看得见的地方。
+        '<div class="step"><span class="n">5</span><div><b>儿歌曲谱：</b>'+(typeof MELODY_COUNT!=='undefined'&&typeof RHYMES!=='undefined'?
+          (RHYMES.length+' 首里 '+MELODY_COUNT.v2+' 首已对两个以上互不隶属的谱站逐音核实、'+MELODY_COUNT.v1+' 首只有单一谱源、'+
+           MELODY_COUNT.rhyme+' 首是本无固定曲谱的童谣、'+MELODY_COUNT.u+' 首待核对')
+          :'账本缺失')+'。没核实到位的，歌详情页标题下面会写明，不装作是原曲；逐句出处见 data/melody-sources.json。</div></div>'+
       '</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('shield',22)+'存档备份（换手机 / 重装前）</h3>'+

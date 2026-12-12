@@ -88,15 +88,22 @@ const RHYMES = [
    ]},
   {id:'bday', title:'生日快乐', cover:'gift',
    scene:sceneSVG('day',[{k:'bear',x:36,y:54,w:82},{k:'gift',x:134,y:64,w:64},{k:'heart',x:222,y:36,w:48}]),
-   // 全库有四首曲谱的时值是「照录音量的秒数」而不是拍数（这首 + 伦敦桥 + 小羊羔 + 睡吧宝贝），
-   // 却都没写 beat，落到缺省拍长 .48 上等于把整首快放一倍 —— 最短那个音只剩 0.13 秒，不成调。
-   // 这里按 0.5 拍一格换算（原秒数 ÷0.605），拍长 .5：一小句 11 拍 = 5.5 秒，跟真唱一样宽。
+   // 2026-12-12 对谱修正（第四十四批）：原来这四句唱的是 1 1 2 1 4 3 / 1 1 6 1 5 4 / 1 1 1' 6 4 4 3 2 /
+   // ♭7 ♭7 6 4 5 4 —— 那是我照记忆手敲的，不是《生日快乐》。现按互不隶属的三个来源逐音核对：
+   // jianpu-db 收录的 jianpujia-15835 谱面 =「5 5 6 5 1' 7 | 5 5 6 5 2' 1' | 5 5 5' 3' 1' 7 6 | 4 4 3 1 2 1」，
+   // CSDN 蜂鸣器教程与 cnblogs arduino 实例给同一串。第三句 7 个音配 6 个字：末音挂在「乐」字上延长，
+   // 用空字标注（库里 8 首本来就这么写，alignLine 认）。5'=G5=784 不在音高表 N 里，按本曲其余各行的
+   // 老写法直接给频率，不往 N 里加键（免得动到别处以 N 的键数为准的判据）。
+   // 末句那个 5 拍不是抄来的：jianpujia 这份谱 transcriber=jianpu2-auto、status=ocr，只保得住音高顺序，
+   // 时值经不起引用。第二十二道门 S5 与跟唱门 A6 要求「每句时值凑满整拍、全曲总拍数是整数」——
+   // 前三句各 10 拍，末句按 4.5 收尾会留 9.5 拍（实测节奏门 S5 红 bday=39.5拍），所以把最后一个音
+   // 延到 5 拍凑满，而不是像从前那样让代码在句末偷偷补（那条路第三十八批已经拆掉了）。
    beat:.5,
    lines:[
-     {text:'祝你生日快乐', notes:[[261.63,1.5],[261.63,.5],[293.66,2],[261.63,2],[349.23,2],[329.63,3]]},
-     {text:'祝你生日快乐', notes:[[261.63,1.5],[261.63,.5],[293.66,2],[261.63,2],[392,2],[349.23,3]]},
-     {text:'祝你生日快乐', notes:[[N.C,1.5,'祝'],[N.C,.5,'你'],[N.C5,2,'生'],[N.A,2,'日'],[N.F,1.5,'快'],[N.F,.5,'乐'],[N.E,2,''],[N.D,2,'']]},
-     {text:'祝你生日快乐', notes:[[466.16,1.5],[466.16,.5],[440,2],[349.23,2],[392,2],[349.23,4]]}
+     {text:'祝你生日快乐', notes:[[N.G,1],[N.G,.5],[N.A,1.5],[N.G,1],[N.C5,1.5],[N.B,4.5]]},
+     {text:'祝你生日快乐', notes:[[N.G,1],[N.G,.5],[N.A,1.5],[N.G,1],[N.D5,1.5],[N.C5,4.5]]},
+     {text:'祝你生日快乐', notes:[[N.G,1,'祝'],[N.G,.5,'你'],[784,1.5,'生'],[N.E5,1,'日'],[N.C5,1.5,'快'],[N.B,1.5,'乐'],[N.A,3,'']]},
+     {text:'祝你生日快乐', notes:[[N.F,1],[N.F,.5],[N.E,1],[N.C,1],[N.D,1.5],[N.C,5]]}
    ]},
   {id:'mouse', title:'小老鼠上灯台', cover:'cat',
    scene:sceneSVG('night',[{k:'cat',x:60,y:66,w:74},{k:'star',x:200,y:24,w:40},{k:'moon',x:246,y:12,w:40}]),
@@ -665,6 +672,21 @@ const RHYMES = [
      {text:'向我点点头', notes:[[N.G,.5],[N.G,.5],[N.D,.5],[N.E,.5],[N.C,2]]}
    ]}
 ];
+/* 曲谱核实等级（第四十四批·对谱重建）。逐音对照 jianpu-db（https://github.com/Francium-223/jianpu-db，
+   58,208 首数字谱，儿歌部分全部是站点 OCR 转写、status=ok 的人工校对谱只有 43 首且都是游戏音乐）里
+   收录的真实谱面得出，完整账本见 data/melody-sources.json，第三十四道门 tools/_melody-check.mjs 钉住
+   「账本 == 曲谱」，谁改了调子而没改账本就红。
+   v2 = 至少两个互不隶属的谱站逐句命中；v1 = 只有一个谱站命中；
+   rhyme = 各地传唱、本无固定曲谱的童谣（不是抄错，是这种东西没有“原曲”）；
+   u = 有明确曲作者的发表曲目，但手头谱面证实不了 —— 详情页标「曲谱待核对」，不装作核过。 */
+const MELODY_LV = Object.assign(
+  {tigers:'v2',stars:'v2',bday:'v2',dashu:'v2',songbie:'v2',shishang:'v2',chongerfei:'v2',woniu:'v2'},
+  {carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1'},
+  {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',paishou:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',yueliangzou:'rhyme',chengmen:'rhyme',pai:'rhyme',lagou:'rhyme',shuxing:'rhyme',hudie:'rhyme',boat:'rhyme',xingfu:'rhyme',habagou:'rhyme'},
+  {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',shuibaobei:'u',yazi:'u'});
+const MELODY_NOTE = {v1:'曲谱只找到一处谱站，未做交叉核实',rhyme:'童谣：各地唱法不同，本无固定曲谱',u:'曲谱待核对，可能与我记忆里的调子有出入'};
+const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
+
 const Rhyme = {id:null, playing:false, mode:'', done:false, seq:0};
 function renderRhymeList(){
   go('rhyme');
@@ -837,6 +859,10 @@ function renderRhyme(){
     '<div class="read-scene rhyme-scene">'+r.scene+
       '<span class="rn n1">♪</span><span class="rn n2">♫</span><span class="rn n3">♪</span><span class="rn n4">♫</span></div>'+
     '<div class="read-title">'+esc(r.title)+'</div>'+
+    // 曲谱核实等级写在页面上：v2（两处以上谱站逐句命中）不标，其余三档必须让孩子和家长看见。
+    // 这一行是第四十四批对着 jianpu-db 的真实谱面逐音核对出来的，不是「大概是的」——
+    // 以前 48 首全按「这就是原曲」呈现，而我连出处都没记过，这是这次投诉的根，见 docs/当前状态.md §2.62。
+    (MELODY_LV[r.id] && MELODY_LV[r.id]!=='v2' ? '<div class="msv-note">'+esc(MELODY_NOTE[MELODY_LV[r.id]])+'</div>' : '')+
     '<div class="rhyme-lines">'+r.lines.map(ln=>'<div class="rhyme-line">'+
       // 可唱字才编号（data-ci = 第几个可唱字）。属性名刻意不叫 data-k：`data-k` 是家长解锁数字键盘
       // 那 12 个按钮在用的名字（js/meta.js 的 gatePad），而第二十四道门 _design-check 的「真可点」口径
