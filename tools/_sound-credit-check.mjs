@@ -1,5 +1,9 @@
-// 第三十批新增的强制门：家长中心「声音来源与许可」那几句写给家长的承诺，必须就是磁盘上那 14 个 mp3（V1–V15）
+// 第三十批新增的强制门：家长中心「声音来源与许可」那几句写给家长的承诺，必须就是磁盘上那 14 个 mp3（V1–V16）
 // 用法：node tools/_sound-credit-check.mjs（要 Chromium，路径靠 CHROME_BIN）；全过退出 0，有不过退出 1。
+//
+// V16 是第四十三批（用户点头改那句假话）加的：此前十五项核的全是那三个**数**（秒数区间、峰值上界、
+// 条数、缺录音那条），没有一项看过「这一声到底走的是人声还是录音」这半句——第四十一批改成人声优先后
+// 它就地成了假话，十五项照旧全绿。V16 把这句的先后对回 js/sound.js 的 call() 源码，两头都拦。
 //
 // 为什么要这一道（本批全都实测复现过，改前读数记在 docs/当前状态.md §3.31）：
 //   家长中心那一节对着家长说了四件事，此前 **二十道门没有一道看过其中任何一件**
@@ -132,6 +136,16 @@ const wantMissing = missing.length === 1 ? (nameOf[missing[0]] || '?') : 'NO-' +
 chk('V7', '应用内的动物叫声键减 CALL_FILE 只剩一条（缺录音的那条）',
   missing.length === 1 && !!nameOf[missing[0]],
   '应用内 sound 键 ' + soundKeys.length + ' 个 · 无录音 ' + missing.length + ' 个：' + missing.map((k) => (nameOf[k] || '?') + '(' + k + ')').join('/') + ' → 屏上应写「只有' + wantMissing + '」');
+/* V16 那句「谁优先」必须就是 call() 里的那个先后（第四十三批）
+   第四十一批把这一声改成人声优先之后，开头半句「动物叫声用的是 Wikimedia Commons 上的真实录音」
+   当场成了假话（四处实测 z_*.mp3 播放 0 次），而 V1–V15 全都只核那三个**数**，没人核这句**先后**。
+   判据两头都拦：按源码现读 call() 里 chant(人声) 与 AudioFX.animal(录音) 谁在前 = 真值；
+   屏上那句说「人声优先 + 录音兜底」= 说法。两者不一致就红——所以日后谁把 call() 换回录音优先
+   而忘了改这句话，或反过来只改话不改代码，都当场抓到。 */
+const callBody = (SOUND.match(/\n  function call\(name, ?at\)\{[\s\S]*?\n  \}/) || [''])[0];
+const iChant = callBody.indexOf('chant(name');
+const iAnimal = callBody.indexOf('AudioFX.animal(');
+const voiceFirst = !!callBody && iChant >= 0 && (iAnimal < 0 || iChant < iAnimal);
 
 /* ===== 浏览器侧：真页面渲染 + 真解码 ===== */
 const boot = `
@@ -242,6 +256,16 @@ try {
       ck('V14 磁盘真实峰值逐条等于 CALL_PEAK_DB（差 ≤0.3dB），一条都不许越过屏上承诺的上界，上界也不许随手放宽',
         hit === ${JSON.stringify(diskKeys.length)} && worstPk <= 0.3 && overPk.length === 0 && (+${JSON.stringify(WANT_PEAK)} - maxPk) <= 1.0,
         '表↔磁盘最大差 ' + worstPkName + ' ' + worstPk.toFixed(2) + 'dB · 上界 ' + ${JSON.stringify(PEAKTXT)} + 'dBFS · 实测最响 ' + maxPk + 'dBFS（余量 ' + ((+${JSON.stringify(WANT_PEAK)} - maxPk).toFixed(2)) + 'dB）· 越界 ' + overPk.length + ' 条' + (overPk.length ? '：' + overPk.join('/') : ''));
+      // V16 那句的「谁优先」对回 call() 的源码先后（真值在 node 侧现读，门不在页内另立一套口径）
+      var vVoice = /叫声优先[^。；]{0,30}(系统语音|人声)/.test(sent);
+      var vFall = /(真实录音|录音)[^。；]{0,30}兜底/.test(sent);
+      var vOld = /叫声用的是[^。；]{0,24}(真实录音|Wikimedia)/.test(sent);
+      var said = vVoice && vFall && !vOld;
+      ck('V16 那句说的「谁优先」== call() 源码里的先后（人声优先与录音优先两头都拦）',
+        ${JSON.stringify(voiceFirst)} && ${JSON.stringify(!!callBody)} && said === ${JSON.stringify(voiceFirst)},
+        'call() 现读：chant 在第 ' + ${JSON.stringify(iChant)} + ' 字、AudioFX.animal 在第 ' + ${JSON.stringify(iAnimal)} +
+        ' 字 → 真值「' + (${JSON.stringify(voiceFirst)} ? '人声优先' : '录音优先') + '」· 屏上那句：人声优先=' + vVoice +
+        ' 录音兜底=' + vFall + ' 旧假话形状=' + vOld + ' → 说法「' + (said ? '人声优先' : '录音优先') + '」');
     }catch(e){
       ck('V0 探针没抛异常', false, e.message + ' @ ' + String(e.stack||'').split('\\n')[1]);
     }finally{
