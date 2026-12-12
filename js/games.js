@@ -191,9 +191,10 @@ const GAME_CFG = {
       const say = r.target.name+'！'+r.target.fact;
       // 下一题的定时器从按键这一瞬起算，而夸奖要等叫声放完才开口。只按 sayMs(say)
       // 排就会从叫声那两秒里扣时间，后半句「它爱吃什么」还没念完就被下一题切掉
-      const wait = howl + 60;
-      later(()=>speakCn(say), wait);
-      sayNext(next, say, wait + sayMs(say) + 220);
+      const wait = howl + 60, praise = speakHandle();
+      // 夸奖要等叫声放完才开口，所以先把把手交给 sayNext 挂着，念的时候再把号填进去
+      later(()=>speakCn(say, praise), wait);
+      sayNext(next, say, wait + sayMs(say) + 220, praise);
     }
   },
   colors:{
@@ -212,9 +213,9 @@ const GAME_CFG = {
       AudioFX.success();
       FX.burstAt(el, 34, 1.2);
       const say = '这是'+r.target.name+'。'+r.target.life;
-      speakCn(say);
+      const sid = speakCn(say);
       el.animate([{transform:'scale(1)'},{transform:'scale(1.25)',offset:.4},{transform:'scale(1)'}],{duration:450});
-      sayNext(next, say, 1100);
+      sayNext(next, say, 1100, sid);
     }
   },
   counting:{
@@ -299,9 +300,9 @@ const GAME_CFG = {
         hole.innerHTML = ART.shape(r.target.key, r.target.hex);
         AudioFX.success(); FX.burstAt(hole, 32, 1.1);
         const say = r.target.name+'回家啦！'+r.target.hint;
-        speakCn(say);
+        const sid = speakCn(say);
         el.classList.add('correct');
-        sayNext(next, say, 1150);
+        sayNext(next, say, 1150, sid);
       };
       later(fin, 620);
     }
@@ -342,8 +343,8 @@ const GAME_CFG = {
       if(q){ q.classList.remove('q'); q.classList.add('filled'); q.innerHTML = r.answer.svg; }
       AudioFX.success(); FX.burstAt(el,26,1);
       const say = '一组是「'+r.group+'」，一直这样重复，所以接下来是'+r.answer.label+'。';
-      speakCn(say);
-      sayNext(next, say, 1150);
+      const sid = speakCn(say);
+      sayNext(next, say, 1150, sid);
     }
   },
   compare:{
@@ -389,8 +390,8 @@ const GAME_CFG = {
     },
     onCorrect(el, r, next){
       AudioFX.success(); FX.burstAt(el,28,1.1);
-      speakCn(r.say);
-      sayNext(next, r.say, 1350);
+      const sid = speakCn(r.say);
+      sayNext(next, r.say, 1350, sid);
     },
     onWrong(el, r){
       const side = el.dataset.key==='right' ? '右边' : '左边';
@@ -433,8 +434,8 @@ const GAME_CFG = {
       el.classList.add('correct');
       AudioFX.success(); FX.burstAt(el, 26, 1);
       const say = '和'+r.target.name+'一模一样。'+(r.target.fact||'');
-      speakCn(say);
-      sayNext(next, say, 1050);
+      const sid = speakCn(say);
+      sayNext(next, say, 1050, sid);
     }
   },
   mix:{
@@ -471,8 +472,8 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       AudioFX.success(); FX.burstAt(el, 28, 1.1);
       const say = r.color.name+'的'+r.shape.name+'！颜色对，形状也要对，两个都对才算。';
-      speakCn(say);
-      sayNext(next, say, 1150);
+      const sid = speakCn(say);
+      sayNext(next, say, 1150, sid);
     },
     onWrong(el, r){
       // 只说"是红色的"会让孩子以为颜色选错了，得说清楚错的是形状还是颜色
@@ -608,8 +609,8 @@ const GAME_CFG = {
     onCorrect(el, r, next){
       AudioFX.success(); FX.burstAt(el,28,1.1);
       const say = teach(r.tell);
-      speakCn(say);
-      sayNext(next, say, 1300);
+      const sid = speakCn(say);
+      sayNext(next, say, 1300, sid);
     },
     onWrong(el, r){
       speak(r.sub ? '数数划掉的还剩几个。' : '把两边的个数合起来数一数。');
@@ -691,7 +692,7 @@ function handleAnswer(btn){
     rightAnswer(Round.game, btn);
     const cfg = GAME_CFG[Round.game];
     if(cfg.onCorrect) cfg.onCorrect(btn, Round.data, nextRound);
-    else{ AudioFX.success(); FX.burstAt(btn,26,1); const w = nm(pick(PRAISE)); speak(w); sayNext(nextRound, w, 950); }
+    else{ AudioFX.success(); FX.burstAt(btn,26,1); const w = nm(pick(PRAISE)); const sid = speak(w); sayNext(nextRound, w, 950, sid); }
     save();
   }else{
     const talk = noteWrong(Round, Round.game);
@@ -749,8 +750,8 @@ function finishCustom(id, el, say){
   Round.locked = true;
   recordSkill(id, true); rightAnswer(id, el); save();
   AudioFX.success(); FX.burstAt(el, 30, 1.1);
-  if(say) speakCn(say);
-  sayNext(nextRound, say||'', 1250);
+  const sid = say ? speakCn(say) : 0;
+  sayNext(nextRound, say||'', 1250, sid);
 }
 function orderTap(btn){
   if(Round.game!=='order' || !Round.data || Round.locked) return;

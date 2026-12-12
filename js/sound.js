@@ -360,6 +360,65 @@ function dupSay(text){
 }
 // play() 被新的 src 抢掉时抛 AbortError：那一句其实已经在播了，再退回系统语音就成了两句叠着念
 function isAbort(e){ return !!(e && e.name==='AbortError'); }
+/* ================= 「这一句真念完了」 ================= */
+// 审查第四十三批（用户定夺走 TTS 完成回调那条路）。此前全站几十处「等念完再往下走」只有一个来源：
+// sayMs() 按字数估（长句实测偏 8~9%）——估短了下一句压上一句的尾字，估长了就是第四十二批实测那
+// 4~8 秒干等。现在两边都接真信号：网页版听 SpeechSynthesisUtterance 的 onstart/onend/onerror，
+// APK 里由 MainActivity 的 UtteranceProgressListener 回抛 window.__ttsNote(号,'s'|'e')。
+// 两条纪律：① 只认「先报过 onStart 的那一句」的结束——设备上压根没造出嗓子时有的实现会直接派一个
+// onend，认了就当场跳题（数数屏会把「三条」念成「三」）；② 保险丝按估时排的那个数**一字没动**，
+// 引擎不回报也只是退回改前的行为，绝不会停死在一屏。被掐掉的那一句（换题、暂停、hush）不算念完。
+let ttsUid = 0, ttsStart = [], ttsPend = {};
+function ttsId(){ return 't' + (++ttsUid); }
+// 调用方手里的那个小把手：speakCn(text, h) 把号写进去，sayNext(..., h) 再把收尾函数挂上，
+// 两头谁先到都不挑顺序（动物乐园那句夸奖是等叫声放完才开口的，号比等待晚到）
+function speakHandle(){ return {id:0, fn:null}; }
+function ttsWatch(sp, fn){
+  if(!sp || !fn) return;
+  if(typeof sp === 'object'){ if(sp.id) ttsPend[sp.id] = fn; else sp.fn = fn; }
+  else ttsPend[sp] = fn;
+}
+function ttsVoid(){ ttsPend = {}; }
+function ttsNote(id, kind){
+  if(!id) return;
+  const at = ttsStart.indexOf(id);
+  if(kind === 's'){ if(at < 0) ttsStart.push(id); if(ttsStart.length > 12) ttsStart.shift(); return; }
+  if(at < 0) return;                      // 没开过口的「结束」不当成念完
+  ttsStart.splice(at, 1);
+  const fn = ttsPend[id];
+  delete ttsPend[id];
+  if(fn) try{ fn(); }catch(e){}
+}
+window.__ttsNote = ttsNote;
+// 递一句给引擎，返回这一句的号（0 = 这条路没走通，等待方就只按估时走）
+function ttsSend(text, h, addMode){
+  const id = ttsId();
+  if(h){ h.id = id; if(h.fn) ttsPend[id] = h.fn; }
+  const A = window.AndroidTts;
+  if(A){
+    // 老壳子没有 ...Cb 那两个方法：照旧走不带回调的 speak/enqueue，等待方退回估时，行为同改前
+    const cb = A[addMode ? 'enqueueCb' : 'speakCb'];
+    const plain = addMode ? A.enqueue : A.speak;
+    try{
+      if(typeof cb === 'function'){ cb.call(A, text, id); return id; }
+      if(typeof plain === 'function'){ plain.call(A, text); return id; }
+      // 桥在却没这两个方法（或抛了）：照改前那样落回网页版那条路，别在这儿把句子吞掉
+    }catch(e){}
+  }
+  if(!('speechSynthesis' in window)) return 0;
+  try{
+    if(!addMode) speechSynthesis.cancel();   // 排队那一串不能 cancel，cancel 会连队列一起清掉
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
+    u.rate = ttsRate(); u.pitch = 1.25; u.volume = 1;
+    u.onstart = ()=>ttsNote(id, 's');
+    u.onend = ()=>ttsNote(id, 'e');
+    u.onerror = ()=>ttsNote(id, 'e');
+    speechSynthesis.speak(u);
+    return id;
+  }catch(e){ return 0; }
+}
+
 function cacheVoices(){
   try{
     const vs = speechSynthesis.getVoices();
@@ -370,9 +429,9 @@ if('speechSynthesis' in window){ cacheVoices(); speechSynthesis.onvoiceschanged 
 // 接力的回调挂在同一个 voiceEl 上：单说一句（夸奖、点某段、赏析）之前得先把它们摘掉，
 // 否则上一句的 onerror/onloadedmetadata 会拿这一句的时长去顶自己的接力，甚至把旧句子重念一遍
 function offVoice(){ if(voiceEl){ voiceEl.onended = voiceEl.onerror = voiceEl.onloadedmetadata = null; } }
-function speak(text, key){
-  if(!S.sound) return;
-  if(dupSay(text)) return;
+function speak(text, key, h){
+  if(!S.sound) return 0;
+  if(dupSay(text)) return 0;
   hush();
   // 真人音频优先：audio/<key>.mp3 存在就播它，加载失败自动退回系统 TTS
   if(key){
@@ -381,11 +440,12 @@ function speak(text, key){
       offVoice();
       voiceEl.src = 'audio/'+key+'.mp3';
       const pr = voiceEl.play();
-      if(pr && pr.catch) pr.catch(e=>{ if(!isAbort(e)) speakTts(text); });
-      return;
+      // mp3 这条路自己有 onended 可用，不占这个号（调用方要等的是这条音频，交给 speakThen）
+      if(pr && pr.catch) pr.catch(e=>{ if(!isAbort(e)) speakTts(text, h); });
+      return 0;
     }catch(e){}
   }
-  speakTts(text);
+  return speakTts(text, h);
 }
 // 整首连着放时用音频真实时长接力：按字数估会把句间拖出长空白，宝宝就走了神
 // 合成音频两头是静音：诗词那条声音尾巴 0.63~0.69s、故事那条 0.90~0.98s，开头还各有约 0.2s
@@ -398,10 +458,11 @@ function sayCut(key, full){
 }
 function speakThen(text, key, onEnd, ms){
   let settled=false, h=null;
+  const vh = speakHandle();   // 走 TTS 兜底时这一句的号：真念完就提前接力，报不回来仍有保险丝
   const fin=()=>{ if(settled) return; settled=true; if(h){ clearTimeout(h); h=null; } if(onEnd) onEnd(); };
   const arm=mm=>{ if(h) clearTimeout(h); h=later(fin, mm); };
   const off=offVoice;
-  const back=()=>{ off(); speakTts(text); arm(sayMs(text)); };
+  const back=()=>{ off(); speakTts(text, vh); arm(sayMs(text)); ttsWatch(vh, fin); };
   // 静音也要按真实朗读时长走，否则整首诗半秒一句刷完，孩子来不及看也来不及跟。
   // 这里等的是"这句话本来该念多久"，不是引擎倍速下的时长，所以用不除 rate 的那个数
   if(!S.sound){ arm(ms ? sayCut(key,ms) : sayMsBase(text)); return; }
@@ -421,38 +482,24 @@ function speakThen(text, key, onEnd, ms){
       return;
     }catch(e){}
   }
-  speakTts(text);
+  speakTts(text, vh);
   arm(sayMs(text));
+  ttsWatch(vh, fin);
 }
-function speakTts(text){
+function speakTts(text, h){
   text = ttsPoly(cnText(text));   // 数字换成汉字、多音字换成同音单音字，都是进引擎前这一步
   // 系统语音不会自己去动 <audio>：正在念的 mp3 和正在唱的歌都得先停下，否则两句并一句
   stopVoice();
-  if(window.AndroidTts){ try{ window.AndroidTts.speak(text); return; }catch(e){} }
-  if(!('speechSynthesis' in window)) return;
-  try{
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
-    u.rate = ttsRate(); u.pitch = 1.25; u.volume = 1;
-    speechSynthesis.speak(u);
-  }catch(e){}
+  return ttsSend(text, h, false);
 }
 // 连着报一串（数鱼「一条、两条、三条」）要用排队，不能用 speakTts：安卓那边是 QUEUE_FLUSH，
 // 后一句会把前一句拦腰掐掉。一句要念多久随字数和语速变，JS 里算的间隔开多大都总会撞上一次的
 // 「尾巴还没念完」，听着就是「条」字只念一半。排队交给引擎自己接，间隔只管和动画对齐，
 // 念得比动画慢也只是整体往后拖一点，不会切字。暂停/换页调的 cancel 会连队列一起清掉。
-function speakSeq(text){
-  if(!S.sound) return;
+function speakSeq(text, h){
+  if(!S.sound) return 0;
   text = ttsPoly(cnText(text));
-  if(window.AndroidTts && window.AndroidTts.enqueue){ try{ window.AndroidTts.enqueue(text); return; }catch(e){} }
-  if(!('speechSynthesis' in window)) return;
-  try{
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = 'zh-CN'; if(zhVoice) u.voice = zhVoice;
-    u.rate = ttsRate(); u.pitch = 1.25; u.volume = 1;
-    speechSynthesis.speak(u);   // 不 cancel，浏览器自己会排着念完
-  }catch(e){}
+  return ttsSend(text, h, true);   // addMode：不 cancel，浏览器/引擎自己排着念完
 }
 // 下一题的语音会把上一句拦腰截断（TTS 是 flush 模式），所以停留时间要按字数留够。
 // 引擎是按年龄压过速的（small .85 / big .95），估时得同样除回来：不补偿的话 2-3 岁档
@@ -466,9 +513,14 @@ function sayMsBase(text){ return 700 + text.length*260; }
 function sayMs(text){ return Math.round(S.sound ? sayMsTts(text) : sayMsBase(text)); }
 // 等语音念完再往下走的那一截要登记给 ui.js 的 waitSkip：孩子戳一下屏幕就该立刻推进，不用干等
 // （run 里先摘登记，到点自己走完的情况才不会留下一个能多推一题的旧钩子）
-function sayNext(next, text, min){
-  const run = ()=>{ dropWait(); next(); };
-  setWait(later(run, Math.max(min||0, sayMs(text))), run);
+// 第四个参数 sp 是说话那一句还回来的号（speakCn/speak 的返回值，或 speakHandle() 那个把手）：
+// 引擎真念完就提前走。不传、或引擎不回报、或那一句根本没开过口——一律照改前按 sayMs 估时走。
+function sayNext(next, text, min, sp){
+  let done=false, t=0;
+  const run = ()=>{ if(done) return; done=true; clearTimeout(t); dropWait(); next(); };
+  t = later(run, Math.max(min||0, sayMs(text)));
+  setWait(t, run);
+  ttsWatch(sp, run);
 }
 // 答对以后不只夸一句，要把"为什么对"写在气泡上，孩子听得见也看得见（语音由调用方负责，别念两遍）
 function teach(text){
@@ -498,7 +550,8 @@ function cnText(t){
   });
 }
 // 数字念成中文，气泡里仍写阿拉伯数字（家长看得清楚，孩子听的是音）
-function speakCn(text){ speak(cnText(text)); }
+// 返回这一句的朗读号（0 = 没递出去），调用方拿它去接「念完就走」：sayNext(next, 那句, 地板, 号)
+function speakCn(text, h){ return speak(cnText(text), '', h); }
 /* 多音字纠音。系统中文引擎认不出「一个动作、一个名物」两读的字：实测把「数星星数到几」
    第二个数念成 shù（四声），孩子跟着学就把音学错了。做法是进引擎前把该念某个音的那个字，
    换成**同音且只有一个读音**的字（数→鼠、朝→招、还→环…），屏幕上仍是原字，只有语音受影响；
@@ -561,6 +614,7 @@ function stopVoice(){
 }
 // 暂停要把系统语音也掐掉：只 pause 掉 mp3，合成引擎还会把这一句念完
 function hush(){
+  ttsVoid();      // 被掐掉的这一句不许再当成「念完了」把流程往前推
   stopVoice();
   // 跟唱的伴奏是 WebAudio 现合成的，pause 掉 <audio> 管不着它，得单独拆
   try{ AudioFX.endSong(); }catch(e){}

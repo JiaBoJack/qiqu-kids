@@ -18,7 +18,9 @@ function restoreListScroll(kind){
   el.scrollTop = v>0 ? v : 0;   // 没有可接的位置（从首页新进、换筛选）就从顶部开始
 }
 function later(fn,ms){ const t=setTimeout(fn,ms); timers.push(t); return t; }
-function clearTimers(){ timers.forEach(clearTimeout); timers=[]; dropWait(); }
+// 掐表要连「等这一句念完」的那份登记一起摘掉：休息屏 clearTimers 之后 run 还活着的话，
+// 迟到的 onend 会替旧那一题多推一次（和第四十二批那条「残留登记多推一题」同一形状）
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; dropWait(); if(typeof ttsVoid==='function') ttsVoid(); }
 // 「等语音念完才往下走」那一截（sayNext / finishCustom 排的下一题）登记在这儿。
 // 第四十二批实测（同一道题连量两趟）：答对到下一题之间 small 档要干等 animals 8287/7039ms、
 // shapes 7037/6778、colors 6281/6288、counting 7531/4773、math 4018/4022，期间连点屏幕 16~33 下

@@ -1139,7 +1139,10 @@ function renderParent(){
       '<div class="usage-note" id="backupMsg" role="status" style="min-height:20px"></div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('music',22)+'声音来源与许可</h3>'+
-      '<div class="usage-note">动物叫声用的是 Wikimedia Commons 上的真实录音，剪到 '+callSpanLabel()+' 秒、峰值不高于 '+callPeakLabel()+'dBFS，随包离线播放；'+callMissingSay()+'。下列录音按各自许可署名（CC0 / 公有领域 / CC BY / CC BY-SA），改造方式为剪裁、高通滤波、淡入淡出和峰值归一化。</div>'+
+      // 第四十一批把这一声改成「人声优先、录音兜底」之后，这句开头半句就成了假话（四处实测 z_*.mp3 播放 0 次），
+      // 第四十三批（用户点头）重写：谁优先由 js/sound.js 的 call() 说了算，tools/_sound-credit-check.mjs V16
+      // 拿 call() 源码里 chant 与 animal 的先后对账这句 —— 改代码不改这句、或改这句不改代码，都当场红。
+      '<div class="usage-note">动物叫声优先由系统语音念出人声（喵喵、汪汪这类），孩子嗓子跟得上；Wikimedia Commons 上的真实录音只在设备没有中文朗读引擎时兜底播放，兜底的那几条剪到 '+callSpanLabel()+' 秒、峰值不高于 '+callPeakLabel()+'dBFS，随包离线播放；'+callMissingSay()+'。下列录音按各自许可署名（CC0 / 公有领域 / CC BY / CC BY-SA），改造方式为剪裁、高通滤波、淡入淡出和峰值归一化。</div>'+
       '<details class="sound-credit"><summary>展开 '+SOUND_CREDITS.length+' 条录音的原文件与作者</summary>'+
         SOUND_CREDITS.map(x=>'<div class="usage-note" style="margin:2px 0 6px">'+x[1]+' · 《'+x[2]+'》 · '+x[3]+' · '+x[4]+'</div>').join('')+
         '<div class="usage-note">以上文件均可在 commons.wikimedia.org 用文件名检索到原始页面。</div>'+

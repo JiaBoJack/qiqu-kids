@@ -10,6 +10,7 @@ import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.speech.tts.TextToSpeech
+import android.speech.tts.UtteranceProgressListener
 import android.view.WindowManager
 import android.webkit.JavascriptInterface
 import android.webkit.PermissionRequest
@@ -59,6 +60,9 @@ class MainActivity : Activity() {
         v.settings.allowFileAccess = false
         v.setBackgroundColor(0xFFFFF6E9.toInt())
         v.addJavascriptInterface(tts, "AndroidTts")
+        // 念完一句的回抛要往「当前这一个」WebView 注：交闭包而不是交实例，渲染进程被杀掉重建之后
+        // 这条路自动指向新的那个；destroyed 之后一律不打（对已 destroy 的 WebView 调注入会抛）
+        tts.attach { script -> main.post { if (!destroyed) web.evaluateJavascript(script, null) } }
         v.addJavascriptInterface(AppBridge { mode ->
             prefs.edit().putString("orient", mode).apply()
             main.post { applyOrient(mode) }
@@ -231,9 +235,13 @@ class TtsBridge(context: Context) : TextToSpeech.OnInitListener {
     private var engine: TextToSpeech? = null
     @Volatile private var ready = false
     @Volatile private var rate = 0.95f
-    // 就绪前排队的句子：(文本, 是否掐断前一句)。原来只有一个格子，冷启动那几百毫秒里
+    // 就绪前排队的句子：(文本, 是否掐断前一句, 回抛用的号)。原来只有一个格子，冷启动那几百毫秒里
     // 网页连着报「一条、两条、三条」会互相覆盖，孩子只听见最后一条
-    private val pending = ArrayList<Pair<String, Boolean>>()
+    private val pending = ArrayList<Triple<String, Boolean, String>>()
+    // 念完一句要回抛给网页（审查第四十三批「念完就走」）：这座桥不认识 WebView，由 Activity 在
+    // 建好之后把「往哪个 WebView 注入」交进来。交的是闭包，渲染进程被杀掉重建时读到的就是新那一个。
+    // 没挂上之前一次都不回抛——js/sound.js 那根按估时排的保险丝照旧顶着，流程不会停死在一屏
+    @Volatile private var eval: ((String) -> Unit)? = null
     private var retries = 0
     // 重试用的 Runnable 要留个引用，页面没了就得撤掉：不然应用已经不在了，
     // 600ms 后还是新建一个引擎并把队列里的句子念给空气听
@@ -273,22 +281,47 @@ class TtsBridge(context: Context) : TextToSpeech.OnInitListener {
         }
         e.setPitch(1.2f)
         e.setSpeechRate(rate)
+        // 完成回报要在句子开口之前挂好：挂在 speak 之后就再也等不到这一句的 onDone
+        e.setOnUtteranceProgressListener(progress)
         ready = true
         if (pending.isNotEmpty()) {
             val queued = ArrayList(pending)
             pending.clear()
             // 第一句按调用方原本的意图（speak 掐断、enqueue 接龙），后面全排队，
             // 否则每一句都是 QUEUE_FLUSH，只有最后一句留得住
-            queued.forEachIndexed { i, (text, flush) -> if (i == 0 && flush) say(text) else add(text) }
+            queued.forEachIndexed { i, (text, flush, id) -> if (i == 0 && flush) say(text, id) else add(text, id) }
         }
     }
 
-    private fun say(text: String) {
-        main.post { engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, "qiqu") }
+    private fun say(text: String, id: String = "qiqu") {
+        main.post { engine?.speak(text, TextToSpeech.QUEUE_FLUSH, null, id) }
     }
 
-    private fun add(text: String) {
-        main.post { engine?.speak(text, TextToSpeech.QUEUE_ADD, null, "qiqu") }
+    private fun add(text: String, id: String = "qiqu") {
+        main.post { engine?.speak(text, TextToSpeech.QUEUE_ADD, null, id) }
+    }
+
+    // 引擎的完成回报来自 TTS 自己的线程，不是主线程：onStart 只回抛一个「开过口」的记号，
+    // js/sound.js 那边只认开过口的那一句的结束（没造出嗓子时有的实现会直接派一个 onend）
+    private val progress = object : UtteranceProgressListener() {
+        override fun onStart(utteranceId: String?) { back(utteranceId, "s") }
+        override fun onDone(utteranceId: String?) { back(utteranceId, "e") }
+        // 只重写带错误码的那个：平台的无码版本默认就是转调这一个，重写两个反而会被 deprecation 缠上
+        override fun onError(utteranceId: String?, errorCode: Int) { back(utteranceId, "e") }
+    }
+
+    private fun back(utteranceId: String?, kind: String) {
+        // 没带号的句子（老网页走的 speak/enqueue，id 恒为 "qiqu"）不回抛，省得每句都空跑一次注入
+        if (utteranceId == null || utteranceId == "qiqu") return
+        // 这个串要拼进一段 JS 里，号是网页给的：只留字母数字和 _ -，长度截到 32，别给它留引号的后路
+        val id = utteranceId.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(32)
+        if (id.isEmpty()) return
+        eval?.invoke("window.__ttsNote&&window.__ttsNote('" + id + "','" + kind + "')")
+    }
+
+    // Activity 建好（或崩后重建）WebView 时交一条注入路进来
+    fun attach(fn: (String) -> Unit) {
+        eval = fn
     }
 
     @JavascriptInterface
@@ -303,11 +336,30 @@ class TtsBridge(context: Context) : TextToSpeech.OnInitListener {
         if (ready) add(text) else queue(text, false)
     }
 
+    // 带号的两句（审查第四十三批）：网页把「这一句」的号交进来，念完由 UtteranceProgressListener
+    // 回抛 window.__ttsNote。老网页不调这两个方法、走上面那两句，行为一字不变
+    @JavascriptInterface
+    fun speakCb(text: String, id: String) {
+        val k = keyOf(id)
+        if (ready) say(text, k) else queue(text, true, k)
+    }
+
+    @JavascriptInterface
+    fun enqueueCb(text: String, id: String) {
+        val k = keyOf(id)
+        if (ready) add(text, k) else queue(text, false, k)
+    }
+
+    private fun keyOf(id: String): String {
+        val s = id.filter { it.isLetterOrDigit() || it == '_' || it == '-' }.take(32)
+        return if (s.isEmpty()) "qiqu" else s
+    }
+
     // 引擎就绪前 @JavascriptInterface 可能在子线程被调用，队列只在主线程动，别在这里直接改
-    private fun queue(text: String, flush: Boolean) {
+    private fun queue(text: String, flush: Boolean, id: String = "qiqu") {
         main.post {
-            if (ready) { if (flush) say(text) else add(text) }
-            else if (pending.size < 32) pending.add(text to flush)
+            if (ready) { if (flush) say(text, id) else add(text, id) }
+            else if (pending.size < 32) pending.add(Triple(text, flush, id))
             // 冷启动那几百毫秒里数字游戏能连报十句以上，8 格会把总结句丢掉，
             // 而且丢得毫无痕迹。放宽到 32 句，真溢出了也要在 logcat 留一行
             else android.util.Log.w("qiqu", "TTS 就绪前排队的句子溢出，丢掉一句：" + text)
