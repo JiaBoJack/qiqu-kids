@@ -6,13 +6,13 @@
 // 用户定夺走 TTS 完成回调这条路：网页版听 SpeechSynthesisUtterance 的 onstart/onend/onerror，
 // APK 里由 MainActivity 的 UtteranceProgressListener 回抛 window.__ttsNote(号,'s'|'e')。
 // 而 **Kotlin 侧此前一道门都没有**（40 个具名步骤全跑 js/css/tools），桥的方法名两边各抄一份、
-// 谁改谁红都没人管——所以这道门连带把 JS↔Kotlin 那道接缝（S5/S6）第一次钉住。
+// 谁改谁红都没人管——所以这道门连带把 JS↔Kotlin 那道接缝（S5/S6/S8）第一次钉住。
 //
 // headless 没有嗓子，所以页内一律用**可控桩**：桩只负责在指定毫秒派 onstart/onend（或干脆不派），
 // 走的全是产品自己的 speakCn / speakThen / sayNext / hush / clearTimers，判据读的是「下一题那一跳
 // 落在第几毫秒」与「保险丝那个估时」的先后关系。真机耳验另见 docs/当前状态.md §4.1 第 51 条。
 //
-// 判据（21 项 = 静态 7 + 页内 14；页内另有 E0，只在探针自己抛错时才落一条红）：
+// 判据（22 项 = 静态 8 + 页内 14；页内另有 E0，只在探针自己抛错时才落一条红）：
 //   静态  S1 号与把手这套东西齐了（speakHandle/ttsWatch/ttsNote/window.__ttsNote）
 //         S2 sayNext 收下第四个参数，且保险丝仍是 max(min, sayMs(text))——回调只许提前，不许延后
 //         S3 games.js 每一处 sayNext 都真的把号/把手交了出去（逐条现读，不许还有三参数的调用）
@@ -20,6 +20,8 @@
 //         S5 JS 用到的 AndroidTts 方法名全部在 MainActivity 的 @JavascriptInterface 里存在
 //         S6 Kotlin 侧三条纪律：listener 在 ready=true 之前挂、回抛的号过白名单过滤、destroyed 之后不打
 //         S7 「没开过口的结束不算念完」这条挡板的源码形状（onstart 派 's'、ttsNote 里 at<0 直接 return）
+//         S8 壳子那个 listener 四个回调全覆盖（**无码 onError 才是抽象的那个**——云端编译器就是这么报的）、
+//            且都不调 super（一次错误只回抛一次）
 //   页内  E1 网页版 onstart→onend → 提前推进，且提前量对得上桩给的毫秒
 //         E2 只 onend 没 onstart → 一律不许提前（没嗓子时某些实现会直接派 onend）
 //         E3 一个事件都不派 → 仍按估时自己走完（不停死在一屏）
@@ -41,7 +43,7 @@
 //   2) E4 的提前量从「回抛那一刻」起算，不从轮询起算：先等 500ms 才报 'e'，若以轮询起点算会把
 //      桩自己那段等待算进提前量里，读数假得看不出来。
 //
-// 改前对照（git archive HEAD 的树 + 本脚本，HEAD=第四十二批收尾）：静态 S1–S7 全红，页内探针死在
+// 改前对照（git archive HEAD 的树 + 本脚本，HEAD=第四十二批收尾）：静态 S1–S8 全红，页内探针死在
 // 「ReferenceError: speakHandle is not defined」→ 8 项非 success 8 个 FAIL。落盘产物 _ttsend.txt。
 import fs from 'fs';
 import path from 'path';
@@ -142,6 +144,24 @@ nk('S7 「没开过口的结束不算念完」这块挡板在源码里（onstart
   /kind === 's'/.test(noteBody),
   'ttsNote 体 ' + noteBody.length + ' 字 · onstart 派 s ' + (/u\.onstart = \(\)=>ttsNote\(id, 's'\)/.test(SNDS) ? '在' : '缺') +
   ' · 未开口的结束被挡 ' + (/if\(at < 0\) return/.test(noteBody) ? '在' : '缺'));
+
+// S8：这个签名清单不是抄来的——云端 compileDebugKotlin 就是这么报的（run 48960929185 /
+// job 150589702607）："Class '<anonymous>' is not abstract and does not implement abstract base
+// class member 'onError'"。抽象的是**无码**那一个，只重写带码的那版编不过；本机没有 Android SDK，
+// 这条静态判据就是那台编译器唯一的本地替身。
+const pAt = KT.indexOf('private val progress');
+const progBody = pAt >= 0 ? KT.slice(pAt, KT.indexOf('\n    }', pAt) + 1) : '';
+const progSuper = (progBody.match(/super\./g) || []).length;
+nk('S8 壳子那个 listener 四个回调都得覆盖到（无码 onError 才是抽象的那个），且都不调 super 免得一次错误报两遍',
+  pAt >= 0 && /override fun onStart\(utteranceId: String\?\)/.test(progBody) &&
+  /override fun onDone\(utteranceId: String\?\)/.test(progBody) &&
+  /override fun onError\(utteranceId: String\?\) \{/.test(progBody) &&
+  /override fun onError\(utteranceId: String\?, errorCode: Int\)/.test(progBody) && progSuper === 0,
+  'listener 体 ' + progBody.length + ' 字 · onStart ' + (/override fun onStart/.test(progBody) ? '在' : '缺') +
+  ' · onDone ' + (/override fun onDone/.test(progBody) ? '在' : '缺') +
+  ' · onError 无码 ' + (/override fun onError\(utteranceId: String\?\) \{/.test(progBody) ? '在' : '缺') +
+  ' · onError 带码 ' + (/override fun onError\(utteranceId: String\?, errorCode: Int\)/.test(progBody) ? '在' : '缺') +
+  ' · 调 super ' + progSuper + ' 处');
 
 /* ===================== 页内侧 ===================== */
 const probe = `<script>
