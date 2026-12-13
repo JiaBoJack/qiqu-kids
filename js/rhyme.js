@@ -674,8 +674,14 @@ const MELODY_LV = Object.assign(
   // 整行（最长 76 字符，见证 data/melody-sources.json 的 `_sameOriginSites`），76 个字符连记号都错得
   // 一模一样不可能是两次独立 OCR。去掉同源之后它们 0 句真有 2 个上游，不配自称「已对两个谱站核实」。
   // 门里 M17 从此双向查：挂 v2 却没有九成双上游 → 红；真有九成双上游却挂在低档 → 也红。
-  {bday:'v2',songbie:'v2'},
-  {tigers:'v1',stars:'v1',shishang:'v1',chongerfei:'v1',carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
+  // tigers/stars 又回到 v2（第四十七批 R3）：这一次不是把转载站再算一遍，而是真引进来第二家——
+  // Wikimedia Commons 上的公有领域原曲 MIDI（两只老虎 = Frère Jacques、小星星 = Ah! vous dirai-je,
+  // Maman），逐句唱名在该份 MIDI 折出的首调串里都是连续子串（8/8、6/6，换算记录与 sha256 见
+  // data/melody-evidence/scores/midi-frere-jacques.txt、midi-twinkle-unison.txt）。新判据 M18 逐句
+  // 对账「声称的这个站，谱面里到底有没有这串音」，所以这两首的 v2 是被内容钉住的，不是被站名钉住的。
+  // shishang/chongerfei 仍在 v1：它们只有 jianpujia↔qupu123 那一家，没有第二个独立上游。
+  {tigers:'v2',stars:'v2',bday:'v2',songbie:'v2'},
+  {shishang:'v1',chongerfei:'v1',carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
   {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',chengmen:'rhyme',pai:'rhyme'},
   // xingfu 从 rhyme 挪进 u（第四十七批 R1）：它是 If You're Happy and You Know It 的中文填词，
   // 有明确曲谱可查（fysongs 站内就有两份），挂在「本无固定曲谱的童谣」下面等于对家长说假话。

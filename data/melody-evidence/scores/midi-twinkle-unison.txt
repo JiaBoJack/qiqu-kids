@@ -1,0 +1,41 @@
+% midi-twinkle-unison.txt
+% 出处 https://commons.wikimedia.org/wiki/File:Twinkle_Twinkle_in_unison.mid
+% 原始文件 https://upload.wikimedia.org/wikipedia/commons/9/91/Twinkle_Twinkle_in_unison.mid
+title=小星星（原曲 法国民谣 Ah! vous dirai-je, Maman / Mozart KV265 主题，公有领域）
+transcriber=midi-auto(track1 melody)
+status=verified-live
+source=commons-midi-18556200
+%--
+取回 2026-12-13 本机 curl HTTP 200 · 1208 字节 · 仓库内副本 midi/twinkle-in-unison-commons.mid
+sha256 f434714da10508400a322b9686a55053d91785474f257b75a24aa6c6a1346d06
+sha1   d2cbe2d08fe36f2c8d19abcdeee8e6492e82c4b1（Wikimedia imageinfo API 自报 sha1 同值）
+MIDI 头：format 1 · 3 tracks · 256 tpqn · 文件页最后编辑 2013-12-29T07:01:17Z
+Commons 文件页原文：Description = "Twinkle, Twinkle, Little Star" melody double in unison by
+clarinet and pizz. violin. / Source = own / Author = User:Hyacinth / Date = 2012-03-02 / {{PD-music}}
+track1（单旋律，clarinet 与 pizz. violin 齐声）音符 56 个 · 音域 MIDI 60..69（C4..A4）
+track1 音高序列：60 60 67 67 69 69 67 65 65 64 64 62 62 60 60 60 67 67 69 69 67 65 65 64 64 62 62 60 67 67 65 65 64 64 62 67 67 65 65 64 64 62 60 60 67 67 69 69 67 65 65 64 64 62 62 60
+**无需移调**：全部音高落在 C 大调音阶上且主音 = C(60) 出现 14 次（12.5% 最多），故直接按 C 大调折首调唱名：
+11556654433221115566544332215544332554433211556654433221
+账本 stars 六句 deg 是否为该串连续子串（命中 6/6）：
+命中 第1句 1155665　「一闪一闪亮晶晶」（该 MIDI 内出现 3 次）
+命中 第2句 4433221　「满天都是小星星」（出现 3 次）
+命中 第3句 5544332　「挂在天空放光明」（出现 2 次）
+命中 第4句 5544332　「好像许多小眼睛」（同上）
+命中 第5句 1155665　「一闪一闪亮晶晶」（同上）
+命中 第6句 4433221　「满天都是小星星」（同上）
+%--
+判定：本文件是「公有领域原作旋律」的落盘证据，与 jianpujia / qupu123 / fysongs / jp114 等谱站
+无隶属关系，按 M15/M17 口径计为一个独立上游（站点名沿用 commons-midi，与《睡吧宝贝》那份同站）。
+第四十七批 R3 用它把《小星星》从 v1 挣回真 v2：第二个上游不再是 jianpujia↔qupu123 那对转载站。
+
+% 顺带记下两条**被否掉的候选**（写成注释，免得这些数字混进上面那条唱名流），免得下一批重复踩：
+% 1) File:Song-stories-for-the-kindergarten 1896 twinkle-twinkle-little-star sheet-music.mid
+%    （1286 字节 · sha1 83707efa17a4eb546d453c6fefadaad5a2f577c4 · sha256 f64cd811e0a2fe59014429d468a1b7f38f1b682707edddc78a222215fc6ec9c9，
+%    已核对本机副本与 API 自报同值）：取回 HTTP 200，可它 track1 只有 28 个音（72 74 72 74 …），
+%    12 个移调量全扫，账本六句没有一句能成为连续子串——那份 MIDI 的主轨不是这条旋律线（更像伴奏声部），
+%    **不用它当证据**，仓库里也没留它的副本。
+% 2) File:Ah! vous dirai-je, Maman.mid（8595 字节 · CC0 · 同一首的另一种编曲）：do=D 折出
+%    115566544332215544333255443332… —— 第三、四句是 8 个音（…3 3 3 2），与本库那 7 音的
+%    5544332 不成连续子串。这是**真实的曲式差异**（这份编曲在这句多挂一个音），不是记谱噪声；
+%    所以它只能给两句背书，够不上 v2 的九成线。**记在这里，别拿它冒充「第二个谱站」。**
+

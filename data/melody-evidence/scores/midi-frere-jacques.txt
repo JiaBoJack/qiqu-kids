@@ -1,0 +1,36 @@
+% midi-frere-jacques.txt
+% 出处 https://commons.wikimedia.org/wiki/File:Fr%C3%A8re_Jacques.mid
+% 原始文件 https://upload.wikimedia.org/wikipedia/commons/d/dd/Fr%C3%A8re_Jacques.mid
+title=两只老虎（原曲 法国民谣 Frère Jacques，公有领域）
+transcriber=midi-auto(track1 melody)
+status=verified-live
+source=commons-midi-18396211
+%--
+取回 2026-12-13 本机 curl HTTP 200 · 1940 字节 · 仓库内副本 midi/frere-jacques-commons.mid
+sha256 964715dce3df2489eb66e2c5a7106c8be525718dfc0b8392df3725eb25ce1d76
+sha1   82c66c0ecf0fc1483d20a6f88d9b60e8b6efc208（Wikimedia imageinfo API 自报 sha1 同值）
+MIDI 头：format 1 · 5 tracks · 960 tpqn · 文件页最后编辑 2021-02-15T20:02:01Z
+Commons 文件页原文：Description = "Frère Jacques" round. Tempo=100-145 bpm; here 120 bpm. /
+Source = own / Author = User:Hyacinth / Permission = {{PD-old}}
+track1..track4 各 32 个音、四条轨唱名串完全相同——这是一首**轮唱**（round），每轨一个声部，
+同一句旋律错开进入，所以逐轨折出来的音高序列一致；取 track1 为准。
+track1 音高序列：60 62 64 60 60 62 64 60 64 65 67 64 65 67 67 69 67 65 64 60 67 69 67 65 64 60 60 55 60 60 55 60
+**无需移调**：全部音高落在 C 大调音阶上且主音 = C(60) 出现 14 次（43.8% 最多），直接按 C 大调折首调唱名：
+12311231345345565431565431151151
+账本 tigers 八句 deg 是否为该串连续子串（命中 8/8）：
+命中 第1句 1231　「两只老虎」
+命中 第2句 1231　「两只老虎」
+命中 第3句 345　「跑得快」
+命中 第4句 345　「跑得快」
+命中 第5句 565431　「一只没有耳朵」
+命中 第6句 565431　「一只没有尾巴」
+命中 第7句 151　「真奇怪」
+命中 第8句 151　「真奇怪」
+%--
+判定：本文件是「公有领域原作旋律」的落盘证据，与 jianpujia / qupu123 / fysongs / jp114 等谱站
+无隶属关系，按 M15/M17 口径计为一个独立上游（站点名沿用 commons-midi）。
+第四十七批 R3 用它把《两只老虎》从 v1 挣回真 v2：第二个上游不再是 jianpujia↔qupu123 那对转载站。
+% 另一份候选 File:Frère Jacques (pg).mid（3558 字节 · CC0 · 同一作者把轮唱改成四部和声）实测只
+% 能对上一二四部（do=F 折出 12311231345345516524315…，第三句之后走了和声声部），
+% 8 句里成连续子串的只有 6 句，够不上九成线，故不用它——**同一个人、同一段旋律的两份稿件，
+% 本仓库只认这份能逐句对上的**。

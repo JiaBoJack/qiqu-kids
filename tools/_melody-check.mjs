@@ -167,8 +167,15 @@ const LED = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/melody-sources.json
    「两个互不隶属谱站」正是这一对：它们从来只有一个上游，v2 是虚账。挤掉虚账之后
    真 v2 只剩 2 首（bday、songbie），v1+u 涨到 29。**地板数字变小不是标准放松，是账算对了**；
    代价照实记：M6 从此拦不住「已核实的歌只有 2 首」这一格，要往回抬只能靠真去找第二家
-   互不隶属的上游（Commons 公有领域原曲那一路，见账本四首的 note）。 */
-const BASE = { v2: 2, u: 9, v1u: 29, lyric: 5, leap: 5, v1zero: 0, evidence: 72, rhyme: 9 };
+   互不隶属的上游（Commons 公有领域原曲那一路，见账本四首的 note）。
+   R3 例外四处：v2 2 → 4、u 9 → 8、v1u 29 → 27、evidence 72 → 74，并新增一个基线维度 miss 48。
+   理由 —— 从 Wikimedia Commons 取回两份公有领域 MIDI（《Twinkle Twinkle in unison》《Frère Jacques》，
+   sha1/sha256 双对、逐轨唱名已落在 data/melody-evidence/），tigers / stars 各拿到**真第二家独立上游**，
+   按 R2 那条「要往回抬只能靠真去找第二家」的路子抬回 v2（u 少 1、v1 少 1，故 v1+u 29 → 27）；
+   evidence 是「入库谱面份数」的下限，本批新增 2 份 MIDI 转写谱 73 → 75，地板取 74；
+   miss 是新判据 M18 的账：389 条站点声称里仍有 48 条非 v2 句在该站入库谱面里对不上，
+   本批先如实记进基线（只减不增），v2 档另设 0 不中的硬红线。 */
+const BASE = { v2: 4, u: 8, v1u: 27, lyric: 5, leap: 5, v1zero: 0, evidence: 74, rhyme: 9, miss: 48 };
 const BEAT_CAP = 12;   // M12 单句拍数上限，第四十五批改谱后的全库实测最大值
 
 function diffSongs(a, b) { const x = new Set(a), y = new Set(b); return [a.filter(i => !y.has(i)), b.filter(i => !x.has(i))]; }
@@ -336,6 +343,17 @@ function evNorm(txt) {
   return out;
 }
 const evCache = new Map();
+/* M18 用的「整份拼接流」：简谱 OCR 的换行是版面不是乐句，所以一整份谱面拼成一条流，
+   只保留 1..7（休止符 0、附点、高音点、小节线都不算断链），再拿句子的音高序列去查连续子串。 */
+function evFlow(txt) {
+  const out = [];
+  for (let l of txt.split('\n')) {
+    l = l.trim();
+    if (!l || l.startsWith('%') || /^[a-z_]+=/.test(l) || /^\d\/\d$/.test(l)) continue;
+    out.push(l.replace(/[^1-7]/g, ''));
+  }
+  return out.join('');
+}
 function evFile(name) {
   if (!evCache.has(name)) {
     const p = path.join(EVD, name);
@@ -343,7 +361,7 @@ function evFile(name) {
     else {
       const txt = fs.readFileSync(p, 'utf8');
       const m = /^source=(.+)-\d+\s*$/m.exec(txt);
-      evCache.set(name, { site: m ? m[1] : '未知站点', lines: evNorm(txt) });
+      evCache.set(name, { site: m ? m[1] : '未知站点', lines: evNorm(txt), flow: evFlow(txt) });
     }
   }
   return evCache.get(name);
@@ -436,6 +454,50 @@ function checkM16(lv, led, base) {
     d: '童谣档 ' + rhy.length + ' 首（基线 ≤' + base + '）· 白名单外的 ' + bad.length + ' 首'
       + (bad.length ? '：' + bad.map(i => (led.songs[i] || {}).title || i).join('、') + '——它们有固定曲谱，不许躲在「本无固定曲谱」后面' : '')
       + (gone.length ? ' · 白名单里已不挂童谣的 ' + gone.length + ' 首：' + gone.map(i => (led.songs[i] || {}).title || i).join('、') : '') };
+}
+/* M18（第四十七批 R3）：账本每一句都写着「这串音在 X 站找到了」，可前面 34 道门里
+   **没有一道回头去落盘的谱面里查一遍**。M15 只查 v2 句子的谱文件在不在库里、行不行得通，
+   M17 只查站名的个数与同源关系——站名是**声称**，`scores/` 里的谱面才是**证据**，两者从不对账。
+   本批实测这个洞有多大：377 条「某句命中于某站」的声称里有 **57 条**，在该站入库谱面里
+   一个音都对不上（例如《送别》第 4/10 句 53517 写的是 jp114 的 `送别_3.txt`，
+   真身在另一份稿 `送别_4.txt`；《小星星》第 2/6 句 4433221 声称 qupu123，
+   而 qupu123 全库任何一份谱里都找不到这串音——那份是变奏谱）。
+   口径：整份谱面拼成一条流、只留 1..7、要求逐句音高序列为**连续子串**；
+   引用里的 `#N` 只是给人看的位置，不参与判定。
+   硬红线两条：v2 档一句都不许不中；「声称某站却库里没有该站的谱」与「引用不存在的谱面文件」都为零。
+   其余档位的非 v2 不中数走基线（只减不增），因为它们是 v1/rhyme 的历史账，本批先如实记账。 */
+function checkM18(led, base) {
+  let claims = 0, miss = 0, v2miss = 0, bare = 0, gone = 0;
+  const per = {}, bad = [];
+  for (const id of Object.keys(led.songs || {})) {
+    const S = led.songs[id];
+    (S.lines || []).forEach((ln, i) => {
+      const d = String(ln.deg || '').replace(/[^1-7]/g, '');
+      if (!d) return;
+      for (const site of [...new Set(ln.sites || [])]) {
+        claims++;
+        per[site] = per[site] || { n: 0, hit: 0 };
+        per[site].n++;
+        let mine = 0, hit = false;
+        for (const f of ln.files || []) {
+          const e = evFile(String(f).split('#')[0]);
+          if (!e) { gone++; continue; }
+          if (e.site !== site) continue;
+          mine++;
+          if (e.flow.includes(d)) { hit = true; break; }
+        }
+        if (hit) per[site].hit++;
+        else if (!mine) { bare++; bad.push(S.title + '第' + (i + 1) + '句→' + site + '（库里没有该站谱面）'); }
+        else { miss++; if (S.lv === 'v2') v2miss++; bad.push(S.title + '第' + (i + 1) + '句 ' + d + '→' + site + '（查了 ' + mine + ' 份不中）'); }
+      }
+    });
+  }
+  const top = Object.entries(per).sort((a, b) => b[1].n - a[1].n)
+    .map(e => e[0] + ' ' + e[1].hit + '/' + e[1].n).join(' · ');
+  return { ok: v2miss === 0 && bare === 0 && gone === 0 && miss <= base, claims, miss, v2miss, bare, gone, per,
+    d: '逐句回查落盘谱面：' + claims + ' 条「这句命中 X 站」的声称 · v2 档不中 ' + v2miss +
+      '（硬红线 0）· 其余档不中 ' + miss + '（基线 ≤' + base + '）· 声称该站却无该站入库谱面 ' + bare +
+      ' · 引用不存在的谱面文件 ' + gone + ' 处 · 分站命中 ' + top + (bad.length ? ' · 首处：' + bad[0] : '') };
 }
 function checkM14(led, base) {
   const v1 = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === 'v1');
@@ -561,6 +623,8 @@ const m16 = checkM16(LV, LED, BASE.rhyme);
 chk('M16', '「本无固定曲谱」这句话只许说给真的民间童谣听：rhyme 档必须在人手白名单里', m16.ok, m16.d);
 const m17 = checkM17(LV, LED, true);
 chk('M17', '档位与站点级同源表双向对齐：挂着 v2 就得真有两个独立上游，真有独立上游的也不许躲在低档里', m17.ok, m17.d);
+const m18 = checkM18(LED, BASE.miss);
+chk('M18', '账本每句写的「这串音在 X 站找到了」，必须真能在 X 站入库的那份谱面里逐音找到——站名不许空头', m18.ok, m18.d);
 
 /* ================= 页内：真页面里这些说明真的看得见 ================= */
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
@@ -808,25 +872,53 @@ try {
   chk('F10', '自证 M16 有牙齿：把《生日快乐》挂进 rhyme 档（它是人人都会唱的发表曲目，不是无谱童谣），必须当场判红',
     !f16.ok && f16.bad.length === m16.bad.length + 1 && f16.bad.indexOf('bday') >= 0,
     '真实读数 ' + m16.d + ' · 把 bday 改成 rhyme 后：白名单外 ' + f16.bad.length + ' 首（' + f16.bad.join(',') + '）→ 判' + (f16.ok ? '绿（说明判据没牙齿）' : '红') + ' · 等级表与产品文件零改动（只在内存里改）');
-  /* M17 的牙齿（第四十七批 R2）：把四首歌按**改档之前**的账（挂 v2）喂进去，跑两种口径——
-     旧口径（只认账本里人手声明过的同源对）：《两只老虎》《小星星》《世上只有妈妈好》《虫儿飞》
-       各拿 jianpujia+qupu123 当「两个互不隶属的谱站」，M17 看不见，判绿；
-     新口径（站点级同源表，整库逐字符相同谱行）：这四首立刻变成假 v2，判红。
-     再反向注入一次：把真有两个独立上游的《生日快乐》压成 v1，「低档埋没证据」那个方向也必须红。 */
+  /* M17 的牙齿（第四十七批 R2 立，R3 改）：把两首靠转载站冒充双站的歌按**改档之前**的账（挂 v2）喂进去，
+     跑两种口径——旧口径（只认账本里人手声明过的同源对）：《世上只有妈妈好》《虫儿飞》各拿
+     jianpujia+qupu123 当「两个互不隶属的谱站」，M17 看不见，判绿；站点级同源表立刻让它们变成假 v2，判红。
+     R2 那四首里的《两只老虎》《小星星》本批已经用 Commons 公有领域 MIDI 挣到真第二上游，不能再拿来当靶子；
+     于是加第三向自证：把 commons-midi 从这两首的站名里抹掉，它们必须立刻跌回假 v2——
+     证明本批的 v2 靠的是真落盘的第二家，不是把转载站再数一遍。最后反向注入：把真有两个独立上游的
+     《生日快乐》压成 v1，「低档埋没证据」那个方向也必须红。 */
   const fake17 = JSON.parse(JSON.stringify(LED));
-  const v2back = ['tigers', 'stars', 'shishang', 'chongerfei'].filter(i => fake17.songs[i]);
+  const v2back = ['shishang', 'chongerfei'].filter(i => fake17.songs[i]);
   v2back.forEach(i => { fake17.songs[i].lv = 'v2'; });
   const o17 = checkM17(LV, fake17, false);
   const n17 = checkM17(LV, fake17, true);
+  const fake17c = JSON.parse(JSON.stringify(LED));
+  let stripped = 0;
+  ['tigers', 'stars'].forEach(id => {
+    if (!fake17c.songs[id]) return;
+    fake17c.songs[id].lines.forEach(ln => { const b = (ln.sites || []).length; ln.sites = (ln.sites || []).filter(s => s !== 'commons-midi'); if (ln.sites.length !== b) stripped++; });
+  });
+  const c17 = checkM17(LV, fake17c, true);
   const fake17b = JSON.parse(JSON.stringify(LED));
   fake17b.songs.bday.lv = 'v1';
   const u17 = checkM17(LV, fake17b, true);
-  chk('F11', '自证 M17 有牙齿：那四首靠转载站冒充双站的歌，旧口径（只认人手声明的同源对）判绿、站点级同源表必须判红；再把真有双上游的《生日快乐》压成 v1，「埋没证据」那个方向也得红',
-    v2back.length === 4 && o17.ok && n17.over.length === 4 && u17.under.indexOf('bday') >= 0 && !u17.ok,
+  chk('F11', '自证 M17 有牙齿：靠转载站冒充双站的歌，旧口径（只认人手声明的同源对）判绿、站点级同源表必须判红；抹掉本批新挣来的 commons-midi，抬回 v2 的两首得立刻跌回假 v2；再把真有双上游的《生日快乐》压成 v1，「埋没证据」那个方向也得红',
+    v2back.length === 2 && o17.ok && n17.over.length === 2 && c17.over.length === 2 && !c17.ok && stripped > 0 && u17.under.indexOf('bday') >= 0 && !u17.ok,
     '同一批数据 · 旧口径假 v2 ' + o17.over.length + ' 首 → 判' + (o17.ok ? '绿（这就是 M15 漏检的那一格）' : '红')
       + '；新口径假 v2 ' + n17.over.length + ' 首 → 判' + (n17.ok ? '绿（说明判据没牙齿）' : '红') + '（' + n17.over.map(i => (LED.songs[i] || {}).title || i).join('、') + '）'
+      + ' · 抹掉 commons-midi（' + stripped + ' 句）后抬回 v2 的两首：假 v2 ' + c17.over.length + ' 首（' + c17.over.map(i => (LED.songs[i] || {}).title || i).join('、') + '）→ 判' + (c17.ok ? '绿（说明这轮的 v2 不是靠真上游挣的）' : '红')
       + ' · 反向把 bday 压成 v1：低档埋没证据 ' + u17.under.length + ' 首（' + u17.under.join(',') + '）→ 判' + (u17.ok ? '绿（说明判据没牙齿）' : '红')
       + ' · 本批真实读数 ' + m17.d + ' · 账本与产品文件零改动（只在内存里改）');
+  /* M18 的牙齿（第四十七批 R3）：在内存里把账本还原成改之前的两处空头声称——
+     ①《送别》第 4/10 句 53517 只引 jp114 的 `送别_3.txt`（真身在另一份稿 `送别_4.txt`，本批补引）；
+     ②《小星星》第 2 句把 qupu123 的站名挂回去（该站那份是变奏谱，全库找不到 4433221）；
+     ③再给《送别》第 9 句凭空加一个库里没有对应谱面的站名，验「有站名无该站文件」那条硬红线。
+     真实账本判绿、还原后的账本必须当场判红，且红的就是 v2 硬红线那一格。 */
+  const fake18 = JSON.parse(JSON.stringify(LED));
+  const sb = fake18.songs.songbie.lines;
+  let reverted = 0;
+  [3, 9].forEach(i => { const b = (sb[i].files || []).length; sb[i].files = (sb[i].files || []).filter(f => String(f).split('#')[0] !== '送别_4.txt'); if ((sb[i].files || []).length !== b) reverted++; });
+  const st = fake18.songs.stars.lines;
+  if (st[1].sites.indexOf('qupu123') < 0) st[1].sites.push('qupu123');
+  st[1].files.push('小星星.txt#4');
+  fake18.songs.songbie.lines[8].sites.push('jianpujia');
+  const f18 = checkM18(fake18, BASE.miss);
+  chk('F12', '自证 M18 有牙齿：把《送别》两句的补引撤掉、把《小星星》那句 qupu123 的空头站名挂回去、再凭空多写一个库里没有谱面的站名，必须当场判红',
+    m18.ok && !f18.ok && f18.v2miss === m18.v2miss + reverted + 1 && f18.bare === m18.bare + 1,
+    '真实读数 ' + m18.d + ' · 还原后（撤 ' + reverted + ' 处补引 + 挂回 1 句 qupu123 + 凭空加 1 个站名）：v2 档不中 ' + m18.v2miss + ' → ' + f18.v2miss +
+      ' · 有站名却无该站入库谱面 ' + m18.bare + ' → ' + f18.bare + ' → 判' + (f18.ok ? '绿（说明判据没牙齿）' : '红') + ' · 账本与谱面文件零改动（只在内存里改）');
   chk('E5', '全程零控制台报错、零未捕获异常', PERR.length === 0, '遍历 ' + pageOut.total + ' 首 + 家长中心 · 异常 ' + PERR.length + ' 条' + (PERR.length ? ' · ' + PERR.slice(0, 2).join(' | ') : ''));
 } catch (e) {
   chk('E0', '门自身跑完（页面、CDP、注入都没卡死）', false, String(e && e.message || e).slice(0, 220));

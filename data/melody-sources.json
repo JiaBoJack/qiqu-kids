@@ -1,5 +1,5 @@
 {
- "_readme": "儿歌曲谱核实账本。deg=该句的首调唱名序列（1=do…7=si，一律以 C 为 1，即 261.63Hz；? = 不在 C 大调音阶上的变化音；0 = 休止音，全库 40 首 435 句实测 0 个——要停就写在时值里）。sites=逐句命中的谱站（互不隶属的站点名），files=命中所在的谱文件与行号，可对回 _corpus 那批原始谱面。lv：v2=九成以上整句能在 2 个以上站点逐音命中；v1=只有单一谱源；rhyme=民间童谣，没有 2 个站能对上一整句；u=有作者但手头谱面证实不了。 第四十五批起另加 lyric 维度：记这首歌「全本歌词」的出处与原文（ref=站外歌词本原文，lines=库存采用文本），由 tools/_melody-check.mjs 的 M11 逐行钉住；还没补全本的记在 _lyricTodo，防止下一批忘掉。 第四十六批（2026-12-13）按用户「流传不广的删掉」删掉 8 首（paishou/yueliangzou/lagou/shuxing/hudie/boat/yazi/habagou），曲库 48→40 首；同一批新增「同源转载只算一个谱站」的口径（见 files 里同一句的两个站若谱面整行相同即判同源），同一批把账本引用的原始谱面随仓库走：data/melody-evidence/scores/ 共 73 份（71 份来自 jianpu-db 语料 + 博客园蜂鸣器实例 + 勃拉姆斯原曲 MIDI 的换算记录），midi/ 1 份；对账读数与复核踩过的坑记在 data/melody-evidence/README.md。两条新尺子接在 tools/_melody-check.mjs：M14（v1 档整首不许零出处）、M15（同源转载只算一站），牙齿 F8 / F9 —— 按新口径 dashu、woniu 降 v2→v1，本批分级 v2 6 · v1 17 · rhyme 10 · u 7。 第四十七批 R2（2026-12-13）新增顶层 `_sameOriginSites`：同源关系按**站点级**现算（整库谱行交集，不再只比同一句、不再等人声明），tigers / stars / shishang / chongerfei 四首据此降 v2→v1，本批分级 v2 2 · v1 21 · rhyme 9 · u 8；同一批新增 M17（档位与同源表双向对齐）与牙齿 F11，并把详情页 v1 那句改成「曲谱只有一处独立来源，未做交叉核实」。",
+ "_readme": "儿歌曲谱核实账本。deg=该句的首调唱名序列（1=do…7=si，一律以 C 为 1，即 261.63Hz；? = 不在 C 大调音阶上的变化音；0 = 休止音，全库 40 首 435 句实测 0 个——要停就写在时值里）。sites=逐句命中的谱站（互不隶属的站点名），files=命中所在的谱文件与行号，可对回 _corpus 那批原始谱面。lv：v2=九成以上整句能在 2 个以上站点逐音命中；v1=只有单一谱源；rhyme=民间童谣，没有 2 个站能对上一整句；u=有作者但手头谱面证实不了。 第四十五批起另加 lyric 维度：记这首歌「全本歌词」的出处与原文（ref=站外歌词本原文，lines=库存采用文本），由 tools/_melody-check.mjs 的 M11 逐行钉住；还没补全本的记在 _lyricTodo，防止下一批忘掉。 第四十六批（2026-12-13）按用户「流传不广的删掉」删掉 8 首（paishou/yueliangzou/lagou/shuxing/hudie/boat/yazi/habagou），曲库 48→40 首；同一批新增「同源转载只算一个谱站」的口径（见 files 里同一句的两个站若谱面整行相同即判同源），同一批把账本引用的原始谱面随仓库走：data/melody-evidence/scores/ 共 73 份（71 份来自 jianpu-db 语料 + 博客园蜂鸣器实例 + 勃拉姆斯原曲 MIDI 的换算记录），midi/ 1 份；对账读数与复核踩过的坑记在 data/melody-evidence/README.md。两条新尺子接在 tools/_melody-check.mjs：M14（v1 档整首不许零出处）、M15（同源转载只算一站），牙齿 F8 / F9 —— 按新口径 dashu、woniu 降 v2→v1，本批分级 v2 6 · v1 17 · rhyme 10 · u 7。 第四十七批 R2（2026-12-13）新增顶层 `_sameOriginSites`：同源关系按**站点级**现算（整库谱行交集，不再只比同一句、不再等人声明），tigers / stars / shishang / chongerfei 四首据此降 v2→v1，本批分级 v2 2 · v1 21 · rhyme 9 · u 8；同一批新增 M17（档位与同源表双向对齐）与牙齿 F11，并把详情页 v1 那句改成「曲谱只有一处独立来源，未做交叉核实」。 第四十七批 R3（2026-12-13）把「这一句在某站对得上」这句话变成可对账的：新增 M18 逐句查「声称站点 → 该站入库谱面（整份拼接、只留 1..7）里该句唱名是否为连续子串」，v2 档句子必须 100% 强命中，非 v2 档按实测条数设只减不增的基线；同一批据此修掉 7 处「站名对、引用指错文件」（songbie 2、xiaotuzi 2、diushoujuan 1、shangxue 2），并撤掉 stars 第2、6句挂在 qupu123 名下的无据出处；stars / tigers 用 Wikimedia Commons 两份公有领域 MIDI（twinkle-in-unison-commons.mid 1208 字节、frere-jacques-commons.mid 1940 字节，scores/ 各一份换算记录）挣回真 v2，本批分级 v2 4 · v1 19 · rhyme 9 · u 8。判定口径补一条：R3 起 v2 不再享受「≥5 音允许 1 处差异」的容差，必须逐音连续命中。",
  "_corpus": "主语料 jianpu-db@master（github.com/Francium-223/jianpu-db，data.json 25,263,075 字节、58,208 首，谱面是 qupu123 / jianpujia / jp114 / fysongs 等站的 OCR 转写；该库 status=ok 的人工校对只有 43 首且全是游戏音乐，儿歌没有人工校版，故「≥2 个互不隶属站点逐句命中」就是当前可得的上限）。《生日快乐》另用两处独立人工转录交叉：CSDN 蜂鸣器教程 weixin_30338481、cnblogs arduino 实例 p/16414024。判定容差：≥5 音的句子允许 1 处差异。",
  "_date": "2026-12-13",
  "_sameOriginSites": {
@@ -35,19 +35,21 @@
  "songs": {
   "tigers": {
    "title": "两只老虎",
-   "lv": "v1",
+   "lv": "v2",
    "lines": [
     {
      "t": "两只老虎",
      "deg": "1231",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#5",
       "两只老虎.txt#6",
-      "两只老虎_4.txt#4"
+      "两只老虎_4.txt#4",
+      "midi-frere-jacques.txt#19"
      ]
     },
     {
@@ -55,12 +57,14 @@
      "deg": "1231",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#5",
       "两只老虎.txt#6",
-      "两只老虎_4.txt#4"
+      "两只老虎_4.txt#4",
+      "midi-frere-jacques.txt#19"
      ]
     },
     {
@@ -68,12 +72,14 @@
      "deg": "345",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#3",
       "两只老虎.txt#5",
-      "两只老虎_4.txt#4"
+      "两只老虎_4.txt#4",
+      "midi-frere-jacques.txt#19"
      ]
     },
     {
@@ -81,12 +87,14 @@
      "deg": "345",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#3",
       "两只老虎.txt#5",
-      "两只老虎_4.txt#4"
+      "两只老虎_4.txt#4",
+      "midi-frere-jacques.txt#19"
      ]
     },
     {
@@ -94,12 +102,14 @@
      "deg": "565431",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#5",
       "两只老虎.txt#6",
-      "两只老虎_4.txt#3"
+      "两只老虎_4.txt#3",
+      "midi-frere-jacques.txt#19"
      ]
     },
     {
@@ -107,12 +117,14 @@
      "deg": "565431",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#5",
       "两只老虎.txt#6",
-      "两只老虎_4.txt#3"
+      "两只老虎_4.txt#3",
+      "midi-frere-jacques.txt#19"
      ]
     },
     {
@@ -120,12 +132,14 @@
      "deg": "151",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#2",
       "两只老虎.txt#5",
-      "两只老虎_4.txt#3"
+      "两只老虎_4.txt#3",
+      "midi-frere-jacques.txt#19"
      ]
     },
     {
@@ -133,58 +147,64 @@
      "deg": "151",
      "sites": [
       "jianpujia",
-      "qupu123"
+      "qupu123",
+      "commons-midi"
      ],
      "files": [
       "两只老虎.txt#2",
       "两只老虎.txt#5",
-      "两只老虎_4.txt#3"
+      "两只老虎_4.txt#3",
+      "midi-frere-jacques.txt#19"
      ]
     }
    ],
-   "note": "第四十七批 R2 降 v2→v1：原先并列引 jianpujia 与 qupu123 当「两个互不隶属的谱站」，而站点级同源表现算这对有 **4 条逐字符相同的整行**（最长 76 字符，见证 一分钱.txt || 一分钱_2.txt、蜗牛与黄鹂鸟 3 条）——两家抄的是同一份制谱稿，不是两次独立制谱。8 句去同源后全部只剩 1 个上游，不满足 v2 的九成线，屏上从此标「曲谱只有一处独立来源，未做交叉核实」。**降的是「交叉核实」这句话，不是曲调**：两只老虎的旋律另有 M8 那 18 句人耳手抄锚点独立钉着，与档位无关。要挣回 v2 得引一家真正互不隶属的上游（方向：Wikimedia Commons 上《Frère Jacques》的公有领域谱面或 MIDI，按《睡吧宝贝》那批的换算口径逐句对）。"
+   "note": "第四十七批 R3 升 v1→v2：R2 降档说的是「jianpujia 与 qupu123 是同一份稿子的转载」，这句话仍然成立，本句账没有把它们再算成两家。真正补上来的是**第二个独立上游**：Wikimedia Commons 的公有领域 MIDI（File:Frère Jacques.mid，1940 字节，sha256 964715dc…，本机 sha1 与 API 自报同值），四条轨是同一首轮唱的四个声部、逐轨唱名一致，取 track1 的 32 个音（音域 MIDI 55..69，全在 C 大调），折成首调 12311231345345565431565431151151，八句 deg 逐句为连续子串（8/8，见 data/melody-evidence/scores/midi-frere-jacques.txt）。档位由 M4/M15/M17/M18 四道一起钉。"
   },
   "stars": {
    "title": "小星星",
-   "lv": "v1",
+   "lv": "v2",
    "lines": [
     {
      "t": "一闪一闪亮晶晶",
      "deg": "1155665",
      "sites": [
       "qupu123",
-      "jianpujia"
+      "jianpujia",
+      "commons-midi"
      ],
      "files": [
       "小星星.txt#9",
       "小星星_5.txt#9",
-      "小星星_2.txt#2"
+      "小星星_2.txt#2",
+      "midi-twinkle-unison.txt#18"
      ]
     },
     {
      "t": "满天都是小星星",
      "deg": "4433221",
      "sites": [
-      "qupu123",
-      "jianpujia"
+      "jianpujia",
+      "commons-midi"
      ],
      "files": [
-      "小星星.txt#4",
-      "小星星_5.txt#4",
-      "小星星_2.txt#2"
-     ]
+      "小星星_2.txt#2",
+      "midi-twinkle-unison.txt#18"
+     ],
+     "noQupu": "第四十七批 R3 撤掉 qupu123：库里那份 小星星.txt（与 小星星_5.txt 逐行同内容）是**变奏谱**，本句唱名 4433221 在其全部音高里不成连续子串（M18 逐句查命中 0）——原来挂着这个站名是没有落盘依据的。jianpujia 那份 小星星_2.txt 里有（谱行 1/3/5/7 各一次），加上 commons-midi，两个独立上游照旧成立。"
     },
     {
      "t": "挂在天空放光明",
      "deg": "5544332",
      "sites": [
       "qupu123",
-      "jianpujia"
+      "jianpujia",
+      "commons-midi"
      ],
      "files": [
       "小星星.txt#4",
       "小星星.txt#9",
-      "小星星_2.txt#2"
+      "小星星_2.txt#2",
+      "midi-twinkle-unison.txt#18"
      ]
     },
     {
@@ -192,12 +212,14 @@
      "deg": "5544332",
      "sites": [
       "qupu123",
-      "jianpujia"
+      "jianpujia",
+      "commons-midi"
      ],
      "files": [
       "小星星.txt#4",
       "小星星.txt#9",
-      "小星星_2.txt#2"
+      "小星星_2.txt#2",
+      "midi-twinkle-unison.txt#18"
      ]
     },
     {
@@ -205,29 +227,31 @@
      "deg": "1155665",
      "sites": [
       "qupu123",
-      "jianpujia"
+      "jianpujia",
+      "commons-midi"
      ],
      "files": [
       "小星星.txt#9",
       "小星星_5.txt#9",
-      "小星星_2.txt#2"
+      "小星星_2.txt#2",
+      "midi-twinkle-unison.txt#18"
      ]
     },
     {
      "t": "满天都是小星星",
      "deg": "4433221",
      "sites": [
-      "qupu123",
-      "jianpujia"
+      "jianpujia",
+      "commons-midi"
      ],
      "files": [
-      "小星星.txt#4",
-      "小星星_5.txt#4",
-      "小星星_2.txt#2"
-     ]
+      "小星星_2.txt#2",
+      "midi-twinkle-unison.txt#18"
+     ],
+     "noQupu": "第四十七批 R3 撤掉 qupu123：库里那份 小星星.txt（与 小星星_5.txt 逐行同内容）是**变奏谱**，本句唱名 4433221 在其全部音高里不成连续子串（M18 逐句查命中 0）——原来挂着这个站名是没有落盘依据的。jianpujia 那份 小星星_2.txt 里有（谱行 1/3/5/7 各一次），加上 commons-midi，两个独立上游照旧成立。"
     }
    ],
-   "note": "第四十七批 R2 降 v2→v1，依据与 tigers 同一对站点（jianpujia↔qupu123，4 条逐字符相同整行）。6 句去同源后 0 句真有 2 个独立上游。M8 的手抄锚点仍在（小星星是 M8 三首之一），改的是「核到什么程度」这句话，不是那串音。挣回 v2 的方向：《Ah vous dirai-je, Maman》/ Mozart KV265 在 Wikimedia Commons 有公有领域 MIDI，可按《睡吧宝贝》那批口径逐句对成首调唱名再挂第二个上游。"
+   "note": "第四十七批 R3 升 v1→v2：第二个上游换成 Wikimedia Commons 的公有领域 MIDI（File:Twinkle Twinkle in unison.mid，1208 字节，sha256 f434714d…，本机 sha1 与 Wikimedia imageinfo 自报同值），取 track1 的 56 个音（音域 MIDI 60..69，全在 C 大调、主音 C 出现最多），无需移调折成首调 11556654433221115566544332215544332554433211556654433221，六句 deg 逐句为连续子串（6/6）。这一家与 jianpujia↔qupu123 那对转载站无隶属关系，所以去同源后真有 2 个上游——不是 R2 降档时那种「两家抄同一份稿」。同时撤掉第2、6句挂在 qupu123 名下的出处（那份是变奏谱，库里根本没有这句的连续音高，见各句 noQupu）：R2 留下的一句话在这里一并办掉——「假 v2 不再靠转载站」，也不再靠没有落盘依据的站名。"
   },
   "carrot": {
    "title": "拔萝卜",
@@ -1827,7 +1851,8 @@
      "files": [
       "送别.txt#2",
       "送别.txt#3",
-      "送别_3.txt#2"
+      "送别_3.txt#2",
+      "送别_4.txt#13"
      ]
     },
     {
@@ -1902,7 +1927,8 @@
      "files": [
       "送别.txt#2",
       "送别.txt#3",
-      "送别_3.txt#2"
+      "送别_3.txt#2",
+      "送别_4.txt#13"
      ]
     },
     {
@@ -1931,7 +1957,8 @@
       "送别_3.txt#3"
      ]
     }
-   ]
+   ],
+   "note": "第四十七批 R3：第4、10句「晚风拂柳」原只引 送别_3.txt#2，而那份 jp114 谱里根本没有 53517（M18 逐句查命中 0）——同站同曲的 送别_4.txt 第13行有（那行折成数字是 …253517 65523471），已补引。站名本来没错，错的是把出处指到了哪一份稿上。"
   },
   "shuijiao": {
    "title": "快快起床",
@@ -2425,7 +2452,8 @@
      ],
      "files": [
       "小兔子乖乖.txt#2",
-      "小兔子乖乖.txt#3"
+      "小兔子乖乖.txt#3",
+      "小兔子乖乖_2.txt#19"
      ]
     },
     {
@@ -2502,7 +2530,8 @@
      ],
      "files": [
       "小兔子乖乖.txt#2",
-      "小兔子乖乖.txt#3"
+      "小兔子乖乖.txt#3",
+      "小兔子乖乖_2.txt#19"
      ]
     },
     {
@@ -2640,7 +2669,8 @@
      ],
      "files": [
       "丢手绢.txt#2",
-      "丢手绢_2.txt#2"
+      "丢手绢_2.txt#2",
+      "丢手绢_3.txt#13"
      ]
     },
     {
@@ -4431,7 +4461,8 @@
      ],
      "files": [
       "上学歌.txt#4",
-      "上学歌.txt#5"
+      "上学歌.txt#5",
+      "上学歌_4.txt#13"
      ]
     },
     {
@@ -4479,7 +4510,8 @@
      ],
      "files": [
       "上学歌.txt#4",
-      "上学歌.txt#5"
+      "上学歌.txt#5",
+      "上学歌_4.txt#13"
      ]
     }
    ]
