@@ -530,6 +530,142 @@ function checkM19(led) {
       ' · 最低 ' + ((led.songs[worst.id] || {}).title || '无') + ' ' + worst.n + '/' + worst.tot + '（' + pct(worst.r) + '）' +
       ' · 分档全库 ' + ['v1', 'u', 'rhyme', 'v2'].map(k => k + ' ' + g[k]).join(' · ') };
 }
+/* ================= 第四十七批 R5：证据库那份说明书自己也得对过户 =================
+   data/melody-evidence/README.md 是给复核者（以及下一次的我）看的入口文档，
+   可此前 34 道门里没有任何一道读过它。于是 R3/R4 把 scores/ 从 73 份加到 75 份、midi/ 从 1 份加到 3 份、
+   账本站点声称从 377 涨到 392，说明书照旧写 73 / 1 / 377；更糟的是它那句「APK 要把 data/ 整份打进 assets」
+   与 android/app/build.gradle.kts 的 syncWebApp 白名单（index.html、manifest.webmanifest、sw.js、
+   css、js、icons、audio——没有 data）直接矛盾。M20 把说明书里每条自报读数拿去跟
+   fs 现算、账本现算、gradle 现解析逐字对齐：错一个数字就红，删一条声明也红。 */
+const EVROOT = path.join(ROOT, 'data/melody-evidence');
+const NUM = s => Number(String(s).replace(/,/g, ''));
+function dirStat(dir) {
+  const o = { n: 0, b: 0, files: new Set() };
+  if (!fs.existsSync(dir)) return o;
+  (function walk(rel) {
+    for (const e of fs.readdirSync(path.join(dir, rel), { withFileTypes: true })) {
+      const r = rel ? rel + '/' + e.name : e.name;
+      if (e.isDirectory()) walk(r);
+      else { o.n++; o.b += fs.statSync(path.join(dir, r)).size; o.files.add(r); }
+    }
+  })('');
+  return o;
+}
+function checkM20(txt, led, mainTxt) {
+  const bad = [], L = txt.split('\n');
+  let wl = [];
+  const img = { rows: 0, uniq: 0, sum: 0, usum: 0 };
+  const ds = {};
+  // 1) 三个子目录行「N 份 · M 字节」必须等于磁盘现算
+  for (const d of ['scores', 'midi', 'session-b']) {
+    ds[d] = dirStat(path.join(EVROOT, d));
+    const row = L.find(x => x.indexOf('| `' + d + '/` |') === 0);
+    const c = row ? /([\d,]+) 份 · ([\d,]+) 字节/.exec(row) : null;
+    if (!c) { bad.push(d + '/ 那行没写「N 份 · M 字节」'); continue; }
+    if (NUM(c[1]) !== ds[d].n || NUM(c[2]) !== ds[d].b)
+      bad.push(d + '/ 说明书 ' + c[1] + ' 份·' + c[2] + ' 字节，磁盘现算 ' + ds[d].n + ' 份·' + ds[d].b + ' 字节');
+  }
+  // 2) 合计（不含本 README——含进去就成了自己引用自己的字节数，改一个字就对不上）
+  const all = dirStat(EVROOT), rds = fs.statSync(path.join(EVROOT, 'README.md')).size;
+  const tr = L.find(x => /^\| \*\*合计（不含本 README）\*\*/.test(x));
+  const tc = tr ? /(\d[\d,]*) 个文件 · ([\d,]+) 字节/.exec(tr) : null;
+  if (!tc) bad.push('合计那行缺失或没写「N 个文件 · M 字节」');
+  else if (NUM(tc[1]) !== all.n - 1 || NUM(tc[2]) !== all.b - rds)
+    bad.push('合计 说明书 ' + tc[1] + ' 个·' + tc[2] + ' 字节，现算（不含 README ' + rds + ' 字节）' + (all.n - 1) + ' 个·' + (all.b - rds) + ' 字节');
+  // 3) 账本 ↔ scores/ 双向对账（这条不是比字符串：账本一改就得重算）
+  const ref = new Set();
+  for (const id of Object.keys(led.songs || {})) for (const x of (led.songs[id].lines || [])) for (const f of (x.files || [])) ref.add(String(f).split('#')[0]);
+  const have = ds.scores ? ds.scores.files : new Set();
+  const missing = [...ref].filter(f => !have.has(f)), orphan = [...have].filter(f => !ref.has(f));
+  const c1 = /谱文件名去重 \*\*([\d,]+) 个\*\*/.exec(txt), c2 = /`scores\/` 里 \*\*([\d,]+) 份\*\*/.exec(txt);
+  const c3 = /引用而库里没有的 (\d+) 个，库里躺着没人引用的 (\d+) 个/.exec(txt);
+  if (!c1 || !c2 || !c3) bad.push('对账段三处读数缺一处');
+  else {
+    if (NUM(c1[1]) !== ref.size) bad.push('去重引用 说明书 ' + c1[1] + '，现算 ' + ref.size);
+    if (NUM(c2[1]) !== have.size) bad.push('scores 份数 说明书 ' + c2[1] + '，现算 ' + have.size);
+    if (NUM(c3[1]) !== missing.length) bad.push('引用而缺 说明书 ' + c3[1] + '，现算 ' + missing.length + (missing.length ? '（' + missing.slice(0, 3).join('、') + '）' : ''));
+    if (NUM(c3[2]) !== orphan.length) bad.push('入库没人引用 说明书 ' + c3[2] + '，现算 ' + orphan.length + (orphan.length ? '（' + orphan.slice(0, 3).join('、') + '）' : ''));
+  }
+  // 4) 站点命中总次数与分站逐项
+  const sf = {};
+  for (const id of Object.keys(led.songs || {})) for (const x of (led.songs[id].lines || [])) for (const s of (x.sites || [])) sf[s] = (sf[s] || 0) + 1;
+  const tot = Object.values(sf).reduce((a, b) => a + b, 0);
+  const sc = /站点命中总次数 \*\*([\d,]+)\*\*：([^\n]+)/.exec(txt);
+  if (!sc) bad.push('站点命中总次数那句缺失');
+  else {
+    const claim = {}; for (const m of sc[2].matchAll(/([a-z0-9-]+) ([\d,]+)/g)) claim[m[1]] = NUM(m[2]);
+    if (NUM(sc[1]) !== tot) bad.push('总次数 说明书 ' + sc[1] + '，现算 ' + tot);
+    for (const k of new Set([...Object.keys(sf), ...Object.keys(claim)]))
+      if (NUM(claim[k] || 0) !== (sf[k] || 0)) bad.push(k + ' 说明书 ' + (claim[k] === undefined ? '未列' : claim[k]) + '，现算 ' + (sf[k] || 0));
+  }
+  // 5) 说明书引用的门内基线必须就是 BASE 里的值
+  const bc = /BASE\.evidence = (\d+)/.exec(txt);
+  if (!bc) bad.push('没写 BASE.evidence');
+  else if (NUM(bc[1]) !== BASE.evidence) bad.push('BASE.evidence 说明书 ' + bc[1] + '，门里 ' + BASE.evidence);
+  // 6) 被 DNS 挡住的站，账本句数也得跟着账本走（旧文档写 114，账本现算 113）
+  const qc = /`qupu123\.com`[^\n]*?账本 (\d+) 句/.exec(txt);
+  if (!qc) bad.push('qupu123 那行没记账本句数');
+  else if (NUM(qc[1]) !== (sf.qupu123 || 0)) bad.push('qupu123 句数 说明书 ' + qc[1] + '，现算 ' + (sf.qupu123 || 0));
+  // 7) 「进不进 APK」这句必须跟构建脚本对齐：当场解析 syncWebApp，不抄任何文档
+  const gp = path.join(ROOT, 'android', 'app', 'build.gradle.kts');
+  if (!fs.existsSync(gp)) bad.push('读不到 build.gradle.kts');
+  else {
+    wl = [...fs.readFileSync(gp, 'utf8').matchAll(/from\(web\.resolve\("([^"]+)"\)\)/g)].map(m => m[1]);
+    const row = L.find(x => x.indexOf('syncWebApp` 的白名单：') >= 0) || '';
+    const seg = row.slice(row.indexOf('的白名单：') + 5).split('——')[0];
+    const claim = [...seg.matchAll(/`([^`]+)`/g)].map(m => m[1]);
+    if (!claim.length) bad.push('没写 syncWebApp 白名单那一行');
+    else if (claim.length !== new Set(claim).size || new Set(claim).size !== wl.length || wl.some(k => !claim.includes(k)))
+      bad.push('白名单 说明书 ' + claim.join(',') + '，gradle 现解析 ' + wl.join(','));
+    if (!/`data\/` 不在其中/.test(row)) bad.push('白名单那句没写明 data/ 不在其中');
+  }
+  // 假话可以留在文档里，但只能以「订正」的形式出现——同一行必须带着「假话」二字
+  for (const l of L) if (/APK 要把 `data\/` 整份打进 assets/.test(l) && !/假话/.test(l)) bad.push('正文仍写着「APK 要把 data/ 整份打进 assets」');
+  // 7b) 主 README 那句「构建时自动把 … 同步进 assets」也同一个来源：清单必须等于 gradle 现解析集合
+  const MLP = path.join(ROOT, 'README.md');
+  const MT = mainTxt !== undefined ? mainTxt : (fs.existsSync(MLP) ? fs.readFileSync(MLP, 'utf8') : '');
+  if (!MT) bad.push('读不到主 README');
+  else {
+    const ml = (MT.split('\n').find(x => x.indexOf('同步进 assets') >= 0) || '');
+    if (!ml) bad.push('主 README 没有那句同步清单');
+    else {
+      const seg2 = ml.slice(ml.indexOf('自动把') + 3, ml.indexOf('同步进 assets'));
+      const mc = [...seg2.matchAll(/`([^`]+)`/g)].map(x => x[1].replace(/\/$/, ''));
+      if (!mc.length) bad.push('主 README 那句没写出反引号清单');
+      else if (mc.length !== new Set(mc).size || new Set(mc).size !== wl.length || wl.some(k => !mc.includes(k)))
+        bad.push('主 README 同步清单 ' + mc.join(',') + '，gradle 现解析 ' + wl.join(','));
+    }
+  }
+  // 8) 图片清单：行数 / 去重张数 / 逐行字节 / 去重字节
+  const ip = path.join(EVROOT, 'session-b', 'IMAGES-NOT-IN-REPO.sha256.csv');
+  if (!fs.existsSync(ip)) bad.push('读不到图片 sha256 清单');
+  else {
+    const rows = fs.readFileSync(ip, 'utf8').split('\n').filter(x => x.trim());
+    const seen = new Set();
+    for (const r of rows) { const q = r.split(','); const b = NUM(q[1] || 0); img.sum += b; if (!seen.has(q[0])) { seen.add(q[0]); img.uniq++; img.usum += b; } }
+    img.rows = rows.length;
+    const i1 = /现算读数：\*\*(\d+) 行\*\*/.exec(txt), i2 = /去重 sha256 只有 (\d+) 张/.exec(txt);
+    const i3 = /逐行字节合计 \*\*([\d,]+)\*\*，去重后 \*\*([\d,]+)\*\*/.exec(txt);
+    if (!i1 || !i2 || !i3) bad.push('图片清单三处读数缺一处');
+    else {
+      if (NUM(i1[1]) !== img.rows) bad.push('截图行数 说明书 ' + i1[1] + '，现算 ' + img.rows);
+      if (NUM(i2[1]) !== img.uniq) bad.push('去重张数 说明书 ' + i2[1] + '，现算 ' + img.uniq);
+      if (NUM(i3[1]) !== img.sum || NUM(i3[2]) !== img.usum) bad.push('截图字节 说明书 ' + i3[1] + '/' + i3[2] + '，现算 ' + img.sum + '/' + img.usum);
+    }
+  }
+  return { ok: bad.length === 0, bad, n: Object.keys(sf).length,
+    d: '说明书 ' + (bad.length ? '有 ' + bad.length + ' 条对不上现算' :
+      '全部自报读数与现算逐字相等（比对 29 处：三个子目录的份数与字节 6 · 合计 2 · 账本双向对账 4 · 站点声称 1+6 · 门内基线 1 · qupu123 句数 1 · gradle 白名单与 data 声明 2 · 假话句 1 · 主 README 同步清单 1 · 截图清单 4）') +
+      ' · scores ' + ds.scores.n + ' 份 · ' + ds.scores.b.toLocaleString('en') + ' 字节' +
+      ' · midi ' + ds.midi.n + ' 份 · ' + ds.midi.b.toLocaleString('en') + ' 字节' +
+      ' · session-b ' + ds['session-b'].n + ' 份 · ' + ds['session-b'].b.toLocaleString('en') + ' 字节' +
+      ' · 合计（不含 README ' + rds.toLocaleString('en') + ' 字节）' + (all.n - 1) + ' 个 · ' + (all.b - rds).toLocaleString('en') + ' 字节' +
+      ' · 引用去重 ' + ref.size + ' ↔ 入库 ' + have.size + ' · 引用而缺 ' + missing.length + ' · 没人引用 ' + orphan.length +
+      ' · 声称 ' + tot + '（' + Object.keys(sf).map(k => k + ' ' + sf[k]).join(' · ') + '）' +
+      ' · BASE.evidence ' + BASE.evidence + ' · gradle 白名单 ' + wl.join('/') +
+      ' · 截图清单 ' + img.rows + ' 行 / 去重 ' + img.uniq + ' 张 / ' + img.sum.toLocaleString('en') + ' → 去重 ' + img.usum.toLocaleString('en') + ' 字节' +
+      (bad.length ? ' —— 对不上的：' + bad.slice(0, 4).join('；') : '') };
+}
 function checkM14(led, base) {
   const v1 = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === 'v1');
   const zero = v1.filter(id => !(led.songs[id].lines || []).some(l => (l.sites || []).length || (l.files || []).length));
@@ -658,6 +794,10 @@ const m18 = checkM18(LED, BASE.miss);
 chk('M18', '账本每句写的「这串音在 X 站找到了」，必须真能在 X 站入库的那份谱面里逐音找到——站名不许空头', m18.ok, m18.d);
 const m19 = checkM19(LED);
 chk('M19', '档位那句「只有一处独立来源」得整首都对得上：v1 的逐句出处覆盖率必须 ≥90%，做不到就挂「待核对」', m19.ok, m19.d);
+const EVR = path.join(EVROOT, 'README.md');
+const EVR_TXT = fs.existsSync(EVR) ? fs.readFileSync(EVR, 'utf8') : '';
+const m20 = checkM20(EVR_TXT, LED);
+chk('M20', '证据库那份说明书（data/melody-evidence/README.md）里每一条自报读数——份数、字节、双向对账、站点声称、基线、截图清单、乃至「这些文件进不进 APK」——都必须与磁盘现算、账本现算、build.gradle.kts 现解析逐字相等', m20.ok, m20.d);
 
 /* ================= 页内：真页面里这些说明真的看得见 ================= */
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
@@ -968,6 +1108,39 @@ try {
     m19.ok && !t19a.ok && t19a.bad.indexOf('chuntianzaina') >= 0 && !t19b.ok && t19b.bad.indexOf(tiny) >= 0 && t19b.worst.r < V1_COV,
     '真实读数 ' + m19.d + ' · 把 chuntianzaina 挂回 v1：不满九成 ' + t19a.bad.length + ' 首（' + t19a.bad.map(i => LED.songs[i].title).join('、') + '）→ 判' + (t19a.ok ? '绿（说明判据没牙齿）' : '红') +
       ' · 删《' + LED.songs[tiny].title + '》第 1 句出处（' + (LED.songs[tiny].lines.length - 1) + '/' + LED.songs[tiny].lines.length + ' 句）：最低覆盖率降到 ' + Math.round(t19b.worst.r * 100) + '% → 判' + (t19b.ok ? '绿（说明判据没牙齿）' : '红') + ' · 账本与产品文件零改动（只在内存里改）');
+  /* M20 的牙齿（第四十七批 R5）：三个方向都咬——
+     ① 把说明书还原成「R3/R4 动过证据之后没改文档」那一份（scores 73 份、midi 1 份、声称 377、
+        BASE.evidence 72、qupu123 114 句），必须红——这正是本轮真实发现的状态；
+     ② 把「这些文件进不进 APK」那一节整节删掉、图片段改回「APK 要把 data/ 整份打进 assets」，
+        必须红两处（白名单没声明 + 假话仍在）；
+     ③ 账本（只在内存里）给某句加一个库里没有的谱文件，README 声称「引用而缺 0」就得红——
+        证明那一格是真算出来的，不是抄上去的。 */
+  const t20a = checkM20(EVR_TXT
+    .replace('75 份 · 62,515 字节', '73 份 · 56,418 字节')
+    .replace('3 份 · 6,196 字节', '1 份 · 3,048 字节')
+    .replace('谱文件名去重 **75 个**', '谱文件名去重 **73 个**')
+    .replace('`scores/` 里 **75 份**', '`scores/` 里 **73 份**')
+    .replace('站点命中总次数 **392**：jianpujia 212 · qupu123 113 · commons-midi 22 · fysongs 21',
+      '站点命中总次数 **377**：jianpujia 211 · qupu123 114 · commons-midi 8 · fysongs 20')
+    .replace('BASE.evidence = 74', 'BASE.evidence = 72')
+    .replace('账本 113 句', '账本 114 句'), LED);
+  const t20b = checkM20(EVR_TXT
+    .replace(/## 这些文件进不进 APK[\s\S]*?(?=\n## )/, '')
+    .replace('`session-b` 那边交来的谱面截图**只记清单不存原图**',
+      '`session-b` 那边一共 25 张谱面截图（6.4MB）。APK 要把 `data/` 整份打进 assets，为几张截图给家长多塞 6MB 不值，所以**只记清单不存原图**'), LED);
+  const fake20 = JSON.parse(JSON.stringify(LED));
+  fake20.songs.bday.lines[0].files = (fake20.songs.bday.lines[0].files || []).concat('不存在的谱.txt#1');
+  const t20c = checkM20(EVR_TXT, fake20);
+  /* ④ 主 README 那句同步清单还原成第四十六批那五项（漏了 manifest.webmanifest 与 sw.js）→ 必须红 */
+  const MAIN = fs.readFileSync(path.join(ROOT, 'README.md'), 'utf8');
+  const t20d = checkM20(EVR_TXT, LED, MAIN.replace('`index.html`/`manifest.webmanifest`/`sw.js`/`css`/`js`/`icons`/`audio` 同步进 assets', '`index.html`/`css`/`js`/`audio`/`icons` 同步进 assets'));
+  chk('F14', '自证 M20 有牙齿：把说明书还原成 R3/R4 改完证据却没改文档的那一份必须红；删掉「进不进 APK」那节并写回「APK 要把 data/ 整份打进 assets」必须红；账本里凭空多引用一个没入库的谱文件必须红；主 README 那句同步清单少列两项也必须红',
+    m20.ok && !t20a.ok && t20a.bad.length >= 5 && !t20b.ok && t20b.bad.some(x => /白名单/.test(x)) && t20b.bad.some(x => /打进 assets/.test(x)) &&
+      !t20c.ok && t20c.bad.some(x => /引用而缺/.test(x)) && !t20d.ok && t20d.bad.some(x => /主 README 同步清单/.test(x)),
+    '还原旧说明书：' + t20a.bad.length + ' 条对不上（' + t20a.bad.slice(0, 3).join('；') + '）→ 判' + (t20a.ok ? '绿（说明判据没牙齿）' : '红') +
+      ' · 删节 + 写回假话：' + t20b.bad.length + ' 条（' + t20b.bad.join('；') + '）→ 判' + (t20b.ok ? '绿（说明判据没牙齿）' : '红') +
+      ' · 账本内存里加一个没入库的谱文件：' + t20c.bad.length + ' 条（' + t20c.bad.join('；') + '）→ 判' + (t20c.ok ? '绿（说明判据没牙齿）' : '红') +
+      ' · 主 README 同步清单还原成那五项：' + t20d.bad.length + ' 条（' + t20d.bad.join('；') + '）→ 判' + (t20d.ok ? '绿（说明判据没牙齿）' : '红') + ' · README、账本、gradle 零改动（只在内存里改）');
   chk('E5', '全程零控制台报错、零未捕获异常', PERR.length === 0, '遍历 ' + pageOut.total + ' 首 + 家长中心 · 异常 ' + PERR.length + ' 条' + (PERR.length ? ' · ' + PERR.slice(0, 2).join(' | ') : ''));
 } catch (e) {
   chk('E0', '门自身跑完（页面、CDP、注入都没卡死）', false, String(e && e.message || e).slice(0, 220));
