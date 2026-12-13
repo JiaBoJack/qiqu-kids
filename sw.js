@@ -1,10 +1,10 @@
-const CACHE = 'qiqu-v79';
+const CACHE = 'qiqu-v80';
 // 音频单独一个缓存，且不跟版本号走：1296 条旁白 + 14 条动物叫声一共 27MB，
 // 每次发版把 CACHE 顶一号就整批删掉，PWA 用户听过的每一句都要重新下。
 const AUDIO_CACHE = 'qiqu-audio-v1';
 const CORE = ['./', './index.html', './css/app.css',
   './js/core.js', './js/art.js', './js/sound.js', './js/ui.js', './js/home.js', './js/games.js',
-  './js/story.js', './js/poem.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
+  './js/story.js', './js/poem.js', './js/recordings.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {
@@ -41,7 +41,8 @@ async function ranged(hit, req){
   // 会得到空 body 却带着负数 Content-Length，部分播放器会当成文件坏了
   if(end < start) return new Response(null, {status: 416, headers: {'Content-Range': 'bytes */' + total}});
   const headers = new Headers();
-  headers.set('Content-Type', hit.headers.get('Content-Type') || 'audio/mpeg');
+  // 真人演唱那批是 .ogg（第四十八批），兜底 MIME 不能一律写 audio/mpeg
+  headers.set('Content-Type', hit.headers.get('Content-Type') || (/\.ogg(\?|$)/i.test(req.url) ? 'audio/ogg' : 'audio/mpeg'));
   headers.set('Accept-Ranges', 'bytes');
   headers.set('Content-Length', String(end - start + 1));
   headers.set('Content-Range', 'bytes ' + start + '-' + end + '/' + total);

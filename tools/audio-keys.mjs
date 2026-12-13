@@ -17,7 +17,7 @@ import path from 'path';
 import {readJs, JS_ORDER} from './src.mjs';
 
 const SELF = path.join(import.meta.dirname, 'audio-keys.mjs');
-const DATA = ['story', 'poem', 'rhyme', 'sound'];
+const DATA = ['story', 'poem', 'rhyme', 'sound', 'recordings'];
 export function sourceMap(){
   const m = {};
   DATA.forEach(f => m[f] = readJs(f));
@@ -108,13 +108,15 @@ export function keySites(S = sourceMap()){
 export const FAM_CLASS = {
   'story-intro': 's/0', 'story-page': 's/IDX',
   'poem-intro': 'p/0', 'poem-line': 'p/IDX',
-  'talk': 'x/PLAIN', 'song': 'r/PLAIN', 'call': 'z/PLAIN',
+  'talk': 'x/PLAIN', 'song': 'r/PLAIN', 'call': 'z/PLAIN', 'song-rec': 'v/PLAIN',
 };
 
 // 键 → {text, fam}。
-// song（儿歌演唱）是有意留空的：README「声音来源」写明 TTS 只会念歌词、会把调子念歪，
+// song（跟唱儿歌的 r_<id>.mp3）是有意留空的：README「声音来源」写明 TTS 只会念歌词、会把调子念歪，
 // 所以 audio/r_*.mp3 一个都不放，缺文件时「听演唱」按钮自己不出（js/rhyme.js:764）——
 // 它算「已知留空」，既不算缺、也不算孤儿。
+// song-rec（第四十八批真人演唱 v_<id>.ogg）是另一种情况：文件是真的在包里，所以它不进 skipFam，
+// 少一条就该报缺；当年 r_ 一族整个漏登记时门是静默的，这一族必须响。
 export function universeFrom(S, opt = {}){
   const map = new Map();
   const miss = [];
@@ -145,6 +147,9 @@ export function universeFrom(S, opt = {}){
   });
   Object.entries(talks(S)).forEach(([id, tk]) => add('x_' + id, tk[0] + tk[1], 'talk'));
   rhymes(S).forEach(id => add('r_' + id, '', 'song'));
+  // 真人演唱：文件名 audio/v_<id>.ogg 在磁盘上是真的，text 必须留空——它是「放歌」不是「念这句话」，
+  // 填了文案 stale-audio 就会拿歌词去比音频，比出来的漂移没有意义
+  recordings(S).forEach(id => add('v_' + id, '', 'song-rec'));
   (call || []).forEach(n => add('z_' + n, '', 'call'));
   if(opt.reportMiss) opt.reportMiss(miss);
   return map;
@@ -178,9 +183,19 @@ export function reconcile({browser, disk, uni, sites = keySites(), skipFam = ['s
   return {nodeOnly, browserOnly, orphan, missing, unmodeled, deadFam};
 }
 
-// 音频文件目录（去掉 .mp3）
+// 音频文件目录（去掉扩展名）。第四十八批起 audio/ 里不只有 mp3：真人演唱那批是 .ogg，
+// 口径若还只看 .mp3，这 55 条既不会被算成孤儿也不会被算成在用——整批内容对门隐形。
 export function diskKeys(dir = path.join(import.meta.dirname, '..', 'audio')){
-  return new Set(fs.readdirSync(dir).filter(f => f.endsWith('.mp3')).map(f => f.replace(/\.mp3$/, '')));
+  return new Set(fs.readdirSync(dir).filter(f => /\.(mp3|ogg)$/.test(f)).map(f => f.replace(/\.(mp3|ogg)$/, '')));
+}
+// 真人演唱曲库（第四十八批）：js/recordings.js 里那批是 .ogg，走 'audio/v_'+id 这条拼键，
+// 和上面 song 一族（r_<id>.mp3，有意一条都不放）是两个族、两套文件名，不会撞键。
+// 条数一律从 js/recordings.js 现算，门里不许手抄 55。
+export function recordings(S = sourceMap()){
+  if(!S.recordings) return [];
+  const seg = S.recordings.match(/const REC_SONGS = (\[[\s\S]*?\n\]);/);
+  if(!seg) throw new Error('js/recordings.js 里找不到 REC_SONGS 数组');
+  return JSON.parse(seg[1]).map(r => r.id);
 }
 
 if(process.argv[1] && path.resolve(process.argv[1]) === SELF){

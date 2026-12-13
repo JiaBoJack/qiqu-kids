@@ -623,6 +623,20 @@ jobs:
         # / E1–E5（真页面逐首开一遍）/ F1–F7（现场证伪，F5–F7 验新三条判据有牙齿）写在 tools/_melody-check.mjs 文件头。
         run: node tools/_melody-check.mjs
 
+      - name: 真人演唱落地体检（音轨本身、表里写的读数、歌词三样必须同时对上）
+        run: |
+          # 第四十八批把用户下载的一包成品录音做成了 55 首真人演唱（audio/v_*.ogg + js/recordings.js 的歌词）。
+          # 这批和以前所有内容层不一样：**文件是我从外部带进来的**，不是工具生成出来的，
+          # 所以任何一条读数只要没人对着磁盘重量，就可以永远写着而没人知道它对不对。
+          # CI runner 里没有 ffmpeg（上面只 apt-get 字体和 chrome deb），所以这一门自己解 Ogg 页：
+          # 逐页验签名/页序/CRC、末页 EOS、OpusHead 单声道、granule 换算的时长，再和
+          # docs/儿歌录音来源.tsv 写的字节数与时长逐项比；歌词单独过三条（条数、时间轴单调、
+          # 末句不许越过录音实长、不许混进「作词 / ---End--- / (Music) / （经典儿歌）」这种非歌词行）。
+          # 实测读数：55 首 · 130.1 分钟 · 34,693,392 字节 · 7,948 个 Ogg 页 · 1,530 行歌词 · 带时间轴 50 首。
+          # 36 项判据 A1~A10 / B1~B10 / C1~C4 / D1~D3 / E1~E9（E 组是注入证伪，含「改一个字节 CRC 必须红」），
+          # 判据清单写在 tools/_recording-check.mjs 文件头。
+          node tools/_recording-check.mjs
+
       - name: 上传完整日志
         if: always()
         uses: actions/upload-artifact@v7
@@ -640,4 +654,5 @@ jobs:
             _skipcheck.txt
             _ttsend.txt
             _melodycheck.txt
+            _recread.txt
           if-no-files-found: warn

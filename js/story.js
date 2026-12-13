@@ -73,7 +73,7 @@ function openRandom(kind){
   saveListScroll(kind);   // 随机打开一篇也是从这里离开列表，回来时接上原来的位置
   if(kind==='story'){ const x = randOf(ageList(STORIES,'story'), Story.id); openStory(x.id); }
   if(kind==='poem'){ const x = randOf(poemPool(), Poem.id); openPoem(x.id); }
-  if(kind==='rhyme'){ const x = randOf(ageList(RHYMES,'rhyme'), Rhyme.id); openRhyme(x.id); }
+  if(kind==='rhyme'){ const x = randOf(rhymePool(), Rhyme.id); openRhyme(x.id); }
   if(kind==='hanzi'){ const x = randOf(ageList(HANZI,'hanzi'), Hanzi.id); openHanzi(x.id); }
 }
 const STORIES = [

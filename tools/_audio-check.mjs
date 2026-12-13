@@ -10,11 +10,16 @@
 import fs from 'fs';
 import path from 'path';
 import {execFileSync} from 'child_process';
-import {keyUniverse, keySites, reconcile, calls, callSeconds} from './audio-keys.mjs';
+import {keyUniverse, keySites, reconcile, calls, callSeconds, diskKeys} from './audio-keys.mjs';
 const ROOT = path.join(import.meta.dirname, '..');
 const AU = path.join(ROOT, 'audio');
 const CHROME_BIN = (process.env.CHROME_BIN || (typeof process.getBuiltinModule === "function" ? ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Google/Chrome/Application/chrome.exe","/usr/bin/chromium-browser","/usr/bin/chromium","/usr/bin/google-chrome","/snap/bin/chromium","/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => process.getBuiltinModule("fs").existsSync(p)) : "chrome") || "chrome");
-const have = fs.readdirSync(AU).filter(f => f.endsWith('.mp3'));
+// 探针这侧要按「带后缀的文件名」判存在（mp3 / ogg 两套后缀都有），node 那侧的键集合走
+// tools/audio-keys.mjs 的 diskKeys()。此前这里只 filter .mp3，
+// 第四十八批那 55 条真人演唱 .ogg 既不会被算成「在用」也不会被算成孤儿——整批内容对门隐形，
+// 正是这一门当初要抓的那类错（探针和口径各抄一份，一边漂了另一边不知道）。
+const AUDIO_FILE = /\.(mp3|ogg)$/;
+const have = fs.readdirSync(AU).filter(f => AUDIO_FILE.test(f));
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
 // 口径先推一遍：CALL_FILE 是 js/sound.js 闭包里的局部表（页面全局取不到），
 // 所以把 z_ 一族从 node 侧注入探针，浏览器侧照样能参与「谁在用这个文件」的对账
@@ -26,7 +31,7 @@ var HAVE = new Set(${JSON.stringify(have)});
 var CALLK = ${JSON.stringify(callKeys)};
 window.__err=[]; window.addEventListener('error',function(e){ __err.push(String(e.message||e.error)); });
 setTimeout(function(){ try{
-  var miss={诗句:[],讲解:[],故事页:[],故事报题:[],演唱:[]}, used=new Set();
+  var miss={诗句:[],讲解:[],故事页:[],故事报题:[],演唱:[],演唱实录:[]}, used=new Set();
   POEMS.forEach(function(p){
     // 报题那句（进诗页先念「咏鹅，唐，骆宾王」）走 p_<id>_0，见 js/poem.js:1104
     used.add('p_'+p.id+'_0'); if(!HAVE.has('p_'+p.id+'_0.mp3')) miss['故事报题'].push('p_'+p.id+'_0');
@@ -39,6 +44,10 @@ setTimeout(function(){ try{
     st.pages.forEach(function(_,i){ var k='s_'+st.id+'_'+(i+1); used.add(k); if(!HAVE.has(k+'.mp3')) miss.故事页.push(k); });
   });
   RHYMES.forEach(function(r){ used.add('r_'+r.id); if(!HAVE.has('r_'+r.id+'.mp3')) miss.演唱.push('r_'+r.id); });
+  // 真人演唱那批（第四十八批）：键是 'audio/v_'+id+'.ogg'，由 js/rhyme.js 的 songFile() 现拼。
+  // 这一族是「文件真在包里」的，缺一条就是缺一条，不许像 r_ 那族一样当有意留空放过
+  var RECS = (typeof REC_SONGS!=='undefined' && Array.isArray(REC_SONGS)) ? REC_SONGS : [];
+  RECS.forEach(function(r){ var k='v_'+r.id; used.add(k); if(!HAVE.has(k+'.ogg')) miss['演唱实录'].push(k); });
   // 真动物叫声按 js/sound.js 的 CALL_FILE 点名（node 侧读表注入），不再 /^z_/ 一刀切放行：
   // 一刀切等于「任何 z_ 开头的文件都算在用」，塞一个没人念的 z_dinosaur.mp3 也查不出来
   CALLK.forEach(function(k){ used.add(k); });
@@ -51,13 +60,20 @@ setTimeout(function(){ try{
     if(!a || a.length < p.lines.length+1 || a.some(function(v){return !v;})){ if(pd.例.length<6) pd.例.push(p.id+':'+(a?a.length:'-')); }
   });
   var need=[...used].sort();
-  var orphan=HAVE.size?[...new Set([...HAVE].map(function(f){return f.replace(/\.mp3$/,'')}))].filter(function(k){return !used.has(k);}).sort():[];
+  // 去后缀不能用 /\.mp3$/ —— 探针这段是模板字符串，反斜杠会被吃掉；lastIndexOf('.') 没有这个坑，
+  // 也顺带把第四十八批的 .ogg 算进孤儿口径（只看着 mp3 的话，塞进 audio/ 的 ogg 永远查不出来）
+  function stemx(f){ var i=f.lastIndexOf('.'); return i>0?f.slice(0,i):f; }
+  var orphan=HAVE.size?[...new Set([...HAVE].map(stemx))].filter(function(k){return !used.has(k);}).sort():[];
   var p=document.createElement('pre'); p.id='geo';
   p.textContent=JSON.stringify({
     规模:{诗:POEMS.length, 词:POEMS.filter(function(x){return x.kind==='ci';}).length, 讲解:Object.keys(POEM_TALK).length,
-      故事:STORIES.length, 儿歌:RHYMES.length, 真叫声:CALLK.length, 磁盘mp3:HAVE.size},
-    缺:{诗句:miss.诗句.length, 讲解:miss.讲解.length, 故事页:miss.故事页.length, 故事报题:miss.故事报题.length, 演唱:miss.演唱.length},
+      故事:STORIES.length, 儿歌:RHYMES.length, 真叫声:CALLK.length, 真人演唱:RECS.length,
+      磁盘mp3:[...HAVE].filter(function(f){return f.slice(-4)==='.mp3'}).length,
+      磁盘ogg:[...HAVE].filter(function(f){return f.slice(-4)==='.ogg'}).length},
+    缺:{诗句:miss.诗句.length, 讲解:miss.讲解.length, 故事页:miss.故事页.length, 故事报题:miss.故事报题.length,
+      演唱:miss.演唱.length, 演唱实录:miss['演唱实录'].length},
     缺句例:miss.诗句.slice(0,10), 缺讲解例:miss.讲解.slice(0,10), 缺故事例:miss.故事页.slice(0,10), 缺报题例:miss.故事报题.slice(0,10),
+    缺实录例:miss['演唱实录'].slice(0,10),
     PD:pd, 浏览器键数:need.length, 需要键:need, 孤儿数:orphan.length, 孤儿例:orphan.slice(0,12), 孤儿键:orphan,
     报错:window.__err},null,1);
   document.body.appendChild(p);
@@ -85,7 +101,7 @@ if(!out || out.THROW || !Array.isArray(out.需要键)){
 
 // ---- node 侧独立推导 + 三方对账（uni 已在前面推出，用于给探针注入 z_ 一族）----
 const browser = new Set(out.需要键);
-const disk = new Set(have.map(f => f.replace(/\.mp3$/, '')));
+const disk = diskKeys(AU);
 const rc = reconcile({browser, disk, uni});
 const callNoFile = calls().filter(n => !disk.has('z_' + n));
 const callNoSec = calls().filter(n => !callSeconds().includes(n));

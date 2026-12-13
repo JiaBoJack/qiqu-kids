@@ -17,7 +17,7 @@
 import fs from 'fs';
 import path from 'path';
 import {execFileSync} from 'child_process';
-import {keyUniverse, keySites, reconcile, FAM_CLASS, calls, VOICE_OF, universeFrom, sourceMap, stories, poems} from './audio-keys.mjs';
+import {keyUniverse, keySites, reconcile, FAM_CLASS, calls, VOICE_OF, universeFrom, sourceMap, stories, poems, recordings, diskKeys} from './audio-keys.mjs';
 import {staleReport, lastTouch} from './stale-audio.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -28,22 +28,24 @@ function chk(id, name, pass, detail){ rows.push({id, name, ok: !!pass, detail: S
 // 第四十六批删掉 8 首没证据的歌时，门红的是「数字对不上手抄表」而不是产品坏了——
 // 会随内容涨跌的量一律现算，只有和内容无关的固定基线（64 故事 / 117 诗 / 14 叫声）才留在门里。
 const NRHY = (fs.readFileSync(path.join(ROOT, 'js', 'rhyme.js'), 'utf8').match(/^\s*\{id:'/gm) || []).length;
+// 真人演唱条数同样从 js/recordings.js 现算（第四十八批）
+const NREC = recordings().length;
 const uni = keyUniverse();
 const famCount = {};
 uni.forEach(v => famCount[v.fam] = (famCount[v.fam] || 0) + 1);
-const diskFiles = fs.readdirSync(path.join(ROOT, 'audio')).filter(f => f.endsWith('.mp3'));
-const disk = new Set(diskFiles.map(f => f.replace(/\.mp3$/, '')));
+// 磁盘口径必须两种后缀都看：只看 .mp3 的话，真人演唱那 55 条 .ogg 在这个门里根本不存在
+const disk = diskKeys(path.join(ROOT, 'audio'));
 
 // ---------- A 口径规模 ----------
-const WANT = {'story-intro':64, 'story-page':485, 'poem-intro':117, 'poem-line':513, 'talk':117, 'song':NRHY, 'call':14};
+const WANT = {'story-intro':64, 'story-page':485, 'poem-intro':117, 'poem-line':513, 'talk':117, 'song':NRHY, 'song-rec':NREC, 'call':14};
 const WANT_SUM = Object.values(WANT).reduce((a, b) => a + b, 0);
 chk('A1', `键总数 = 各族条数之和 ${WANT_SUM}`, uni.size === WANT_SUM, uni.size);
-chk('A2', `七个族的条数一字不差（六族固定基线 + song 现算 ${NRHY} 首）`,
+chk('A2', `八个族的条数一字不差（六族固定基线 + song 现算 ${NRHY} 首 + song-rec 现算 ${NREC} 首）`,
   Object.keys(WANT).every(k => famCount[k] === WANT[k]) && Object.keys(famCount).length === Object.keys(WANT).length,
   JSON.stringify(famCount));
 const sum = Object.values(famCount).reduce((a, b) => a + b, 0);
 chk('A3', '族内无重复键（分族相加=总数）', sum === uni.size, sum + ' vs ' + uni.size);
-chk('A4', '磁盘 mp3 = 口径减演唱', disk.size === uni.size - famCount.song, disk.size + ' vs ' + (uni.size - famCount.song));
+chk('A4', '磁盘音频（mp3+ogg）= 口径减有意留空的演唱族', disk.size === uni.size - famCount.song, disk.size + ' vs ' + (uni.size - famCount.song));
 // 报题文案必须由 js/*.js 里那两个真函数现算：断言写成「含当前标题/作者、句式没漂」，
 // 不锁死整句 —— 否则家长改个故事标题就得先来改门；但函数一旦不再带标题（漏传字段、
 // 退成写死的一句），这里当场红
@@ -55,7 +57,8 @@ const gp = poems().find(p => p.id === 'goose');
 const pp = universeFrom(sourceMap()).get('p_goose_0').text;
 chk('A6', '诗词报题由 poemIntro 现算（题目+朝代+作者都在）',
   !!gp && pp.includes(gp.title.split(/[（(]/)[0]) && gp.author.split(' · ').every(a => pp.includes(a)) && /。$/.test(pp), pp);
-chk('A7', '每族都配了音色语速', Object.keys(WANT).filter(k => k !== 'song' && k !== 'call').every(k => !!VOICE_OF[k]),
+chk('A7', '该配音色语速的族都配了（song/song-rec/call 三族不是 TTS，不配）',
+  Object.keys(WANT).filter(k => k !== 'song' && k !== 'song-rec' && k !== 'call').every(k => !!VOICE_OF[k]),
   Object.keys(VOICE_OF).join(','));
 
 // ---------- B 三方对账（跑真浏览器探针） ----------
@@ -199,7 +202,7 @@ const auOut = (() => { const a = auRaw.indexOf('{'), b = auRaw.lastIndexOf('}');
   try{ return a >= 0 && b > a ? JSON.parse(auRaw.slice(a, b + 1)) : null; }catch(e){ return null; } })();
 chk('F3', '_audio-check 的字段名与 _selfcheck 的 E 判据一一对得上',
   !!auOut && ['缺', '规模', '双路差异数', '未建模拼键', '空转族', '孤儿数', 'PD', '报错'].every(k => k in auOut) &&
-  ['诗句', '讲解', '故事页', '故事报题', '演唱'].every(k => k in auOut['缺']),
+  ['诗句', '讲解', '故事页', '故事报题', '演唱', '演唱实录'].every(k => k in auOut['缺']),
   auOut ? Object.keys(auOut).length + ' 个顶层字段齐' : '解析不出 JSON');
 
 // lastTouch 靠 --diff-filter=AM 认「这条录音哪次动过」。音频文件一旦改名，AM 看不到它，
@@ -252,6 +255,14 @@ let dup = '';
 try{ universeFrom({...sourceMap(), story: sourceMap().story.replace("{id:'alibaba'", "{id:'antbread'")}); dup = '没抛'; }
 catch(e){ dup = e.message; }
 chk('E9', '两族撞同一个键 → 口径当场抛错', /音频键重复/.test(dup), dup.slice(0, 70));
+// 第四十八批新增的真人演唱一族。它和 song 那族长得像（同一个字母表、都是「唱歌」），
+// 但性质相反：r_ 一族是有意一条都不放，v_ 一族是每条都必须有文件。这两件事都得有牙齿。
+const e10 = rec({uni: dropFam('song-rec')});
+chk('E10', `证伪：口径漏掉 song-rec 一族 → 报 ${NREC} 孤儿 + ${NREC} 页面独有`,
+  e10.orphan.length === NREC && e10.browserOnly.length === NREC, e10.orphan.length + '/' + e10.browserOnly.length);
+const e11 = rec({disk: new Set([...disk].filter(k => k !== 'v_stars'))});
+chk('E11', '藏掉一条 v_stars.ogg → 判成缺文件（这一族不许当「有意留空」放过）',
+  e11.missing.length === 1 && e11.missing[0] === 'v_stars', e11.missing.join(','));
 
 // ---------- 汇总 ----------
 const bad = rows.filter(r => !r.ok);

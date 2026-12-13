@@ -703,6 +703,22 @@ const MELODY_NOTE = {v1:'曲谱只有一处独立来源，未做交叉核实',rh
 const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
 
 const Rhyme = {id:null, playing:false, mode:'', done:false, seq:0};
+/* 真人演唱曲库（第四十八批）：曲目录音来自 js/recordings.js，那份读数由 tools/_recording-check.mjs
+   逐条对着磁盘上的 audio/*.ogg 现量现比。这批歌刻意**不进 RHYMES**：RHYMES 的每条都带着逐句音符
+   （lines[].notes），是第四十四批起逐音对过谱的东西；这 55 首我只核了「录音 + 歌词文本」，
+   没有逐音核过谱，塞进 RHYMES 就等于让「播放跟唱」拿我脑子里的调子冒充原曲——正是 R4 刚砍掉的那种事。
+   所以它们走单独一条渲染路（renderRecSong）：只有成品演唱 + 歌词，没有跟唱旋律。 */
+const REC_LIST = (typeof REC_SONGS!=='undefined' && Array.isArray(REC_SONGS)) ? REC_SONGS : [];
+const REC_ONLY = REC_LIST.filter(r=>!RHYMES.some(x=>x.id===r.id));
+function recOf(id){ return REC_ONLY.some(r=>r.id===id) ? REC_BY_ID[id] : null; }
+// 曲谱表里有没有这条的录音（含与 40 首跟唱重名的那些）
+function recAny(id){ return REC_LIST.some(r=>r.id===id) ? REC_BY_ID[id] : null; }
+// 演唱文件名：全站只在这一处拼。真人演唱那批是 audio/v_<id>.ogg（v=vocal），落回旧口径才是 r_<id>.mp3；
+// 前缀写成拼接而不是把整个文件名抄进 js/recordings.js，是为了 tools/audio-keys.mjs 能从源码里扫到
+// 「v_ 这一族」——表里若存整串文件名，扫不到拼键点，这 55 条对门就是隐形的（当年探针漏登记 s_<id>_0
+// 那一族，64 条在用的报题录音被整批报成孤儿、同时「报题丢了」查不出来，见 tools/audio-keys.mjs 开头）
+function songFile(id){ return recAny(id) ? 'audio/v_'+id+'.ogg' : 'audio/r_'+id+'.mp3'; }
+function rhymePool(){ return ageList(RHYMES,'rhyme').concat(REC_ONLY.map(r=>({id:r.id,title:r.title,rec:true}))); }
 function renderRhymeList(){
   go('rhyme');
   stopRhyme();   // 同屏换列表时 go() 不会停声，这里自己兜住：歌不能跟着孩子回列表
@@ -716,7 +732,12 @@ function renderRhymeList(){
     list.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--pink);--cd:var(--pink-d)">'+
       (S.learned.rhyme.includes(r.id)?'<span class="learn-badge">已学</span>':'')+
       '<span class="lc-art">'+ART[r.cover]()+'</span><span class="lc-txt"><b>'+esc(r.title)+'</b><i>'+r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':'')+'</i></span>'+
-      '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
+      '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('')+
+    // 真人演唱那一组排在跟唱后面：两种声音不是一回事，混在一个列表里孩子会以为点哪首都能跟唱
+    (REC_ONLY.length? '<div class="chart-empty">下面 '+REC_ONLY.length+' 首是真人演唱，只有歌和词，不带跟唱旋律</div>'+
+      REC_ONLY.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--grape);--cd:var(--grape-d)">'+
+      '<span class="lc-art">'+ART.note()+'</span><span class="lc-txt"><b>'+esc(r.title)+'</b><i>'+r.lines.length+' 句歌词 · 真人演唱'+(r.artist?' · '+esc(r.artist):'')+'</i></span>'+
+      '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('') : '');
   $('#wrap-rhyme').onclick = e=>{
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('rhyme'); return; }
@@ -728,7 +749,10 @@ function renderRhymeList(){
 }
 function openRhyme(id){
   Rhyme.id=id; Rhyme.playing=false; Rhyme.mode=''; Rhyme.done=false; Rhyme.seq++;
-  $('#wrap-rhyme').classList.remove('is-list','is-quiz'); renderRhyme();
+  $('#wrap-rhyme').classList.remove('is-list','is-quiz');
+  const rc = recOf(id);
+  if(rc){ renderRecSong(rc); if(S.sound) playRec(rc); return; }   // 和跟唱一致：进去就响，不等孩子找按钮
+  renderRhyme();
   // 诗词、故事进去就自己念，「儿歌」却要孩子先找到「播放跟唱」再按一下——
   // 两岁多的孩子站在屏幕前等，家长以为坏了。打开就唱，和另外两个听读模块一致
   startRhymePlay(true);
@@ -785,9 +809,9 @@ function clearLit(){
   document.querySelectorAll('#wrap-rhyme .rc.lit').forEach(el=>el.classList.remove('lit'));
 }
 function nextRhymeId(){
-  const list = ageList(RHYMES,'rhyme');
-  const i = list.findIndex(x=>x.id===Rhyme.id);
-  return list[(i+1)%list.length].id;
+  const ids = rhymePool().map(x=>x.id);          // 真人演唱那批也算进「下一首」，不然孩子在这类里点下一首会跳回第一首跟唱
+  const i = ids.indexOf(Rhyme.id);
+  return ids[(i+1)%ids.length];
 }
 // 跟唱一条链：亮词、逐字、结算。auto=true 是「进详情自动唱」，静音时安静地不唱，
 // 不弹提示（孩子没按任何按钮，突然冒一句提示反而怪）。
@@ -835,8 +859,10 @@ function startRhymePlay(auto, from){
 function probeSong(id){
   const btn = ()=>document.querySelector('#wrap-rhyme [data-action="r-song"]');
   if(SONG_HAS[id]===true){ const el=btn(); if(el) el.hidden=false; return; }
+  // 真人演唱曲谱表里有的这一首，文件名是现量出来的，不用再去试探一次 404
+  if(recAny(id)){ SONG_HAS[id]=true; const el=btn(); if(el) el.hidden=false; return; }
   if(SONG_HAS[id]===false) return;   // 这一版没有这条演唱：别再每次进详情都去加载一遍不存在的文件
-  const a = new Audio('audio/r_'+id+'.mp3');
+  const a = new Audio(songFile(id));
   a.preload = 'metadata';
   a.onloadedmetadata = ()=>{ SONG_HAS[id]=true; const el=btn(); if(el && Rhyme.id===id) el.hidden=false; };
   a.onerror = ()=>{ SONG_HAS[id]=false; };
@@ -934,7 +960,7 @@ function renderRhyme(){
       songEl.onended = settle;
       // 已经切到「跟唱」时，上一首演唱的加载/解码错误不该再把新的旋律停掉
       songEl.onerror = ()=>{ if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); };
-      songEl.src = 'audio/r_'+r.id+'.mp3';
+      songEl.src = songFile(r.id);   // 文件名不再手抄后缀：曲谱表里是 .ogg，旧的那批还是 .mp3
       const startSong = ()=>{
         const total = isFinite(songEl.duration) && songEl.duration>0 ? songEl.duration*1000 : r.lines.length*2600;
         const per = total/r.lines.length;
@@ -955,4 +981,75 @@ function renderRhyme(){
       return;
     }
   };
+}
+
+/* ===== 真人演唱那一组的详情页（第四十八批）=====
+   和 renderRhyme 分开写，是因为这一类没有逐句音符：跟唱那条路（startRhymePlay）依赖
+   lines[].notes，而这批歌的谱我没逐音核过，宁可只给「听 + 看词」，也不拿记忆里调子配亮词。
+   亮词只在拿到同一份录音的时间轴时才做（sync=true，判据见 js/recordings.js 头注与
+   tools/_recording-check.mjs 的 R3）；拿不到就整首不做高亮——错半拍的卡拉OK比不做更坏。 */
+function renderRecSong(rc){
+  const wrap = $('#wrap-rhyme');
+  paintBackBtn();
+  wrap.innerHTML =
+    '<div class="read-scene rhyme-scene">'+ART.note()+
+      '<span class="rn n1">♪</span><span class="rn n2">♫</span><span class="rn n3">♪</span><span class="rn n4">♫</span></div>'+
+    '<div class="read-title">'+esc(rc.title)+'</div>'+
+    '<div class="msv-note">'+(rc.sync?'真人演唱 · 歌词跟着这句的录音时间亮':'真人演唱 · 这条歌词的时间轴没核到同一份录音，只做歌词，不做亮词')+'</div>'+
+    (rc.artist?'<div class="chart-empty">演唱：'+esc(rc.artist)+'</div>':'')+
+    '<div class="rhyme-lines">'+rc.lines.map(ln=>'<div class="rhyme-line">'+
+      [...(ln[1]||'')].map(ch=>'<span class="rc">'+esc(ch)+'</span>').join('')+'</div>').join('')+'</div>'+
+    '<div class="read-btns pri-btns">'+
+      '<button class="m-btn pri-btn deep" type="button" data-action="r-song" style="--cta:var(--grape-d)">'+icon('soundOn',20)+'听演唱</button>'+
+      '<div class="pri-sub">'+
+      '<button class="m-btn" type="button" data-action="r-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('next',20)+'下一首</button>'+
+      '<button class="m-btn" type="button" data-action="r-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
+      '</div>'+
+    '</div>';
+  paintRecBtns();
+  wrap.onclick = e=>{
+    const a = e.target.closest('[data-action]');
+    if(a && a.dataset.action==='r-list'){ stopRhyme(); renderRhymeList(); return; }
+    if(a && a.dataset.action==='r-next'){ stopRhyme(); openRhyme(nextRhymeId()); return; }
+    if(a && a.dataset.action==='r-song'){
+      if(Rhyme.playing && Rhyme.mode==='song'){ stopRhyme(); return; }
+      if(!S.sound){ toast('已静音，先点右上角打开声音'); return; }
+      playRec(rc); return;
+    }
+    // 点某一句：有同一份录音的时间轴才跳得准，没有就干脆不动，别跳到一个错的位置
+    const li = e.target.closest('.rhyme-line');
+    if(li && rc.sync){
+      const idx=[...wrap.querySelectorAll('.rhyme-line')].indexOf(li);
+      if(!Rhyme.playing || Rhyme.mode!=='song') playRec(rc);
+      if(songEl && idx>=0) songEl.currentTime = rc.lines[idx][0]||0;
+      return;
+    }
+    if(e.target.closest('.rhyme-scene')){ if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); else playRec(rc); }
+  };
+}
+function paintRecBtns(){
+  const s = $('#wrap-rhyme [data-action="r-song"]');
+  if(s) s.innerHTML = (Rhyme.playing && Rhyme.mode==='song') ? icon('soundOff',20)+'停止'
+    : icon(Rhyme.done?'replay':'soundOn',20)+(Rhyme.done?'再唱一遍':'听演唱');
+  const sc = $('#wrap-rhyme .read-scene');
+  if(sc) sc.classList.toggle('is-singing', Rhyme.playing && Rhyme.mode==='song');
+}
+function playRec(rc){
+  Rhyme.seq++; const seq=Rhyme.seq;
+  Rhyme.playing=true; Rhyme.mode='song'; Rhyme.done=false;
+  hush();
+  paintRecBtns();
+  if(!songEl) songEl = new Audio();
+  songEl.onended = ()=>{ if(!Rhyme.playing || Rhyme.seq!==seq) return; stopRhyme(); Rhyme.done=true; paintRecBtns(); };
+  songEl.onerror = ()=>{ if(Rhyme.playing && Rhyme.seq===seq) stopRhyme(); };
+  songEl.ontimeupdate = ()=>{
+    if(!rc.sync || !Rhyme.playing || Rhyme.seq!==seq) return;
+    const t = songEl.currentTime; let k=-1;
+    for(let i=0;i<rc.lines.length;i++){ if(rc.lines[i][0]!=null && rc.lines[i][0]<=t+0.25) k=i; }
+    const els = document.querySelectorAll('#wrap-rhyme .rhyme-line');
+    els.forEach((el,j)=>{ el.classList.toggle('on',j===k); el.classList.toggle('done',j<k); });
+    if(k>=0 && els[k] && els[k].classList.contains('on')) revealNextLine(els[k], $('#wrap-rhyme .rhyme-lines'));
+  };
+  songEl.src = songFile(rc.id);
+  songEl.play().catch(e=>{ if(isAbort(e)) return; if(Rhyme.playing && Rhyme.seq===seq) stopRhyme(); });
 }
