@@ -28,6 +28,11 @@
 // 两条各配一颗牙齿（F8 / F9）。F9 是拿同一批数据跑「只数站名的旧口径」与「查同源的新口径」，
 // 旧口径必须判绿、新口径必须判红——否则这条尺子等于没牙。
 //
+// R1 再加一条：M16「本无固定曲谱」只许说给真的民间童谣听——rhyme 档必须落在人手白名单 RHYME_OK 里。
+// 立案依据：xingfu《如果感到幸福你就拍拍手》24 句整首零出处却挂 rhyme，而它是 If You're Happy and You Know It
+// 的中文填词、fysongs 站内有两份署名谱（38990/49760）——对家长说了「本无固定曲谱」这句假话。本批把它降 u，
+// 牙齿 F10 把 bday 挂进 rhyme 证明这条尺子抓得住。M7 管的是「童谣里不许出现双站命中」，管不到这种挂错档。
+//
 // 证据随仓库走：data/melody-evidence/{scores,midi}，份数由 BASE.evidence 只增不减地守着
 // （证据目录被清空时 M15 不许静默变绿）。口径与踩过的坑写在 data/melody-evidence/README.md。
 //
@@ -141,8 +146,11 @@ if (NOTEDEF) for (const m4 of NOTEDEF[1].matchAll(/(v1|rhyme|u):'([^']+)'/g)) NO
 const LED = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/melody-sources.json'), 'utf8'));
 
 /* ================= 纯函数：所有判据都写成可对入参调用的形式，证伪时喂改过的数据 ================= */
-/* 基线（第四十四批定案时的实际读数；只许往更好的方向改） */
-const BASE = { v2: 6, u: 9, v1u: 24, lyric: 5, leap: 5, v1zero: 0, evidence: 72 };
+/* 基线（第四十四批定案时的实际读数；只许往更好的方向改）
+   R1 例外一处：v1u 24 → 25。理由 ——《如果感到幸福你就拍拍手》整首零谱却挂着 rhyme
+   （屏上写「童谣：各地唱法不同，本无固定曲谱」），这是假话；降到 u（待核对）后
+   v1+u 从 24 变 25。方向是「假话少一句」，代价是「待核对多一首」，不是内容退步。 */
+const BASE = { v2: 6, u: 9, v1u: 25, lyric: 5, leap: 5, v1zero: 0, evidence: 72, rhyme: 9 };
 const BEAT_CAP = 12;   // M12 单句拍数上限，第四十五批改谱后的全库实测最大值
 
 function diffSongs(a, b) { const x = new Set(a), y = new Set(b); return [a.filter(i => !y.has(i)), b.filter(i => !x.has(i))]; }
@@ -322,6 +330,22 @@ function evFile(name) {
   }
   return evCache.get(name);
 }
+/* M16（第四十七批 R1）：`rhyme` 那句说明写的是「各地唱法不同，本无固定曲谱」——这是**关于这首歌本身的断言**，
+   不是「我没查到谱」的委婉说法。M7 只拦「童谣里冒出双站命中」，拦不住「一首有固定曲谱的发表曲目被挂成童谣」：
+   《如果感到幸福你就拍拍手》xingfu 正是这种（If You're Happy and You Know It 的中文填词，fysongs.cn 站内有
+   两份署名谱 38990/49760，本批实测库里那四种句型在四份同名谱里逐句 0 命中），此前 24 句零出处还挂着童谣档，
+   对家长说的是一句假话。口径：rhyme 档只许出现在下面这份**人手白名单**里（都是各地唱法确不同的民间童谣），
+   白名单外的曲子挂 rhyme 就红；要往白名单里加歌得由人写理由，脚本不自动扩。 */
+const RHYME_OK = ['mouse', 'lullaby', 'hama', 'laju', 'baitu', 'piqiu', 'sanlun', 'chengmen', 'pai'];
+function checkM16(lv, led, base) {
+  const rhy = Object.keys(lv || {}).filter(id => lv[id] === 'rhyme');
+  const bad = rhy.filter(id => !RHYME_OK.includes(id));
+  const gone = RHYME_OK.filter(id => lv[id] !== 'rhyme');
+  return { ok: bad.length === 0 && rhy.length <= base, bad, gone, n: rhy.length,
+    d: '童谣档 ' + rhy.length + ' 首（基线 ≤' + base + '）· 白名单外的 ' + bad.length + ' 首'
+      + (bad.length ? '：' + bad.map(i => (led.songs[i] || {}).title || i).join('、') + '——它们有固定曲谱，不许躲在「本无固定曲谱」后面' : '')
+      + (gone.length ? ' · 白名单里已不挂童谣的 ' + gone.length + ' 首：' + gone.map(i => (led.songs[i] || {}).title || i).join('、') : '') };
+}
 function checkM14(led, base) {
   const v1 = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === 'v1');
   const zero = v1.filter(id => !(led.songs[id].lines || []).some(l => (l.sites || []).length || (l.files || []).length));
@@ -411,6 +435,8 @@ const m14 = checkM14(LED, BASE.v1zero);
 chk('M14', 'v1 档整首不许一个谱面出处都没有（挂了「找到一处谱站」就得真有一处）', m14.ok, m14.d);
 const m15 = checkM15(LED, true, BASE.evidence);
 chk('M15', '同源转载只算一个谱站：v2 的每一句都要能在两个不同上游的谱面里各自命中', m15.ok, m15.d);
+const m16 = checkM16(LV, LED, BASE.rhyme);
+chk('M16', '「本无固定曲谱」这句话只许说给真的民间童谣听：rhyme 档必须在人手白名单里', m16.ok, m16.d);
 
 /* ================= 页内：真页面里这些说明真的看得见 ================= */
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
@@ -650,6 +676,14 @@ try {
     '同一批数据 · 旧口径（只数站名）不达标 ' + f15plain.songBad + ' 首 → 判' + (f15plain.ok ? '绿' : '红') +
     '；新口径（同源只算一站）不达标 ' + f15strict.songBad + ' 首 → 判' + (f15strict.ok ? '绿（说明判据没牙齿）' : '红') +
     ' · 并掉的同一上游 ' + f15strict.collapsed + ' 次（' + Object.entries(f15strict.pairs).map(e => e[0] + ' ' + e[1] + ' 行').join(' · ') + '）· 最惨的一句：' + (f15strict.worst.t || '无') + ' · 本批真实读数 ' + m15.d);
+  /* M16 的牙齿（第四十七批 R1）：把一首白名单外的发表曲目挂进 rhyme 档——
+     「本无固定曲谱」这句话立刻就被说给了有固定曲谱的歌听，M16 必须当场抓住 */
+  const fake16 = Object.assign({}, LV);
+  fake16.bday = 'rhyme';
+  const f16 = checkM16(fake16, LED, BASE.rhyme);
+  chk('F10', '自证 M16 有牙齿：把《生日快乐》挂进 rhyme 档（它是人人都会唱的发表曲目，不是无谱童谣），必须当场判红',
+    !f16.ok && f16.bad.length === m16.bad.length + 1 && f16.bad.indexOf('bday') >= 0,
+    '真实读数 ' + m16.d + ' · 把 bday 改成 rhyme 后：白名单外 ' + f16.bad.length + ' 首（' + f16.bad.join(',') + '）→ 判' + (f16.ok ? '绿（说明判据没牙齿）' : '红') + ' · 等级表与产品文件零改动（只在内存里改）');
   chk('E5', '全程零控制台报错、零未捕获异常', PERR.length === 0, '遍历 ' + pageOut.total + ' 首 + 家长中心 · 异常 ' + PERR.length + ' 条' + (PERR.length ? ' · ' + PERR.slice(0, 2).join(' | ') : ''));
 } catch (e) {
   chk('E0', '门自身跑完（页面、CDP、注入都没卡死）', false, String(e && e.message || e).slice(0, 220));

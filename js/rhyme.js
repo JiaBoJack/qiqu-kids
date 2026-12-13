@@ -671,8 +671,11 @@ const RHYMES = [
 const MELODY_LV = Object.assign(
   {tigers:'v2',stars:'v2',bday:'v2',songbie:'v2',shishang:'v2',chongerfei:'v2'},
   {carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
-  {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',chengmen:'rhyme',pai:'rhyme',xingfu:'rhyme',},
-  {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',});
+  {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',chengmen:'rhyme',pai:'rhyme'},
+  // xingfu 从 rhyme 挪进 u（第四十七批 R1）：它是 If You're Happy and You Know It 的中文填词，
+  // 有明确曲谱可查（fysongs 站内就有两份），挂在「本无固定曲谱的童谣」下面等于对家长说假话。
+  // 门里 M16 从此盯住这件事：rhyme 档只许出现在 tools/_melody-check.mjs 的人手白名单里。
+  {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',xingfu:'u',});
 const MELODY_NOTE = {v1:'曲谱只找到一处谱站，未做交叉核实',rhyme:'童谣：各地唱法不同，本无固定曲谱',u:'曲谱待核对，可能与我记忆里的调子有出入'};
 const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
 
