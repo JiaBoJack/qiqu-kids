@@ -1,0 +1,18 @@
+% blog-cnblogs-imgss-16414024.txt
+% 出处 https://www.cnblogs.com/imgss/p/16414024.html
+% 标题 arduino+蜂鸣器制作生日快乐歌 - 饭特稠（作者 饭特稠，博客园 currentPostId=16414024，发布于 2022-06-26）
+% 取回 2026-12-13 本机 curl HTTP 200，正文 24597 字节；下面三段是页面里逐字抄下的代码与说明
+transcriber=human(blog author)
+status=verified-live
+source=cnblogs-arduino-16414024
+%--
+作者自述取谱过程（原文）：「2. 找到do rui mi 在网上搜索一番，找到了，把它们存到数……」「3. 简谱：然后找一张简谱，把音调和节拍都存起来，比如 1 记成 1，升 1 记成 8，八分音符记成 1，四分音符记成 2」
+
+int doremi[] = {262, 294, 330, 370, 392, 440, 494, 523,587,659,698,784,880,988} ;
+int happybirthday[] = {5,5,6,5,8,7,5,5,6,5,9,8,5,5,12,10,1,7,6,11,11,10,8,9,8};
+int meter[] = {1,1,2,2,2,4, 1,1,2,2,2,4, 1,1,2,2,2,2,2, 1,1,2,2,2,4};
+tone(pinBuzzer, doremi[happybirthday[i] - 1]);
+
+—— 本机换算（doremi 以 C 大调 262Hz=do 起，首调唱名 1..7；八度上的 do/re/mi… 仍折回同一唱名；meter 分组 6+6+7+6=25 个音）——
+5 5 6 5 1 7 | 5 5 6 5 2 1 | 5 5 5 3 1 7 6 | 4 4 3 1 2 1
+与账本 data/melody-sources.json 的 bday 四句 deg 逐句相同：556517 / 556521 / 5553176 / 443121（4/4 命中）

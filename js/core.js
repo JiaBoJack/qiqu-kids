@@ -10,8 +10,8 @@ const INK = '#4A3B32';
 // 装了哪个包一眼要能认出来：家长屏底部显示 APP_VER；改了这里，sw.js 的 CACHE 也要跟着加一号
 // （android 的 gradle 会自动读这里）。APP_BUILD 是安装序号，只增不减，和 APP_VER 解耦：
 // 0.1.42 按老的 major*10000+... 只算出 142，比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。
-const APP_VER = '0.1.71';
-const APP_BUILD = 10431;
+const APP_VER = '0.1.72';
+const APP_BUILD = 10432;
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -146,7 +146,7 @@ function applyPattern(){
 // 每天最多攒这么多颗星。收益只有两条路：答对一题 +1（各游戏的答对事件统一走 ui.js 的
 // rightAnswer()，第二十七批起全站只有那一个写入口）、完成一局 +3（当天第 3 局达成每日目标给 5，同一内容当天重复只给 1）
 // —— 全玩一遍实测约 143 颗/天（12 个选择题游戏就是 69+36），
-// 光把 48 首儿歌点一遍就有 146 颗，同一天重复玩一个游戏也是 20 次给 22 颗。
+// 光把儿歌整库点一遍就有 146 颗（第四十四批实测，那会儿库里是 48 首），同一天重复玩一个游戏也是 20 次给 22 颗。
 // 所以按「一局 3 颗」定的价格根本兜不住：小铺四类 2100 颗，放开玩一两天就买齐了。
 // 60 这个数怎么来的：家长限额默认 15 分钟，一天顶多玩 6 个游戏 ≈ 54 颗，正常玩碰不到顶；
 // 只有放宽限时、关掉限时，或者靠重复刷、换内容刷才会撞到 —— 要调松紧只改这一个常量。

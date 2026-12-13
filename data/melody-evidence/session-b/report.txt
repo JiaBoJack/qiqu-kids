@@ -1,0 +1,19 @@
+yazi_jianpucn	imgs=0	英文儿歌弹唱 Six little ducks（六只小鸭子）    歌谱简谱网	http://www.jianpu.cn/pu/27/271569.htm
+yazi_gqp	imgs=0	六只小鸭子钢琴谱-佚名｜钢琴简谱｜独奏谱｜虫虫钢琴	https://www.gangqinpu.com/jianpu/1135842.htm
+yazi_jp114	imgs=0	Sixlittleducks（六只小鸭子）（英文儿歌弹唱）简谱_Sixlittleducks（六只小鸭子）（英文儿歌弹唱）曲谱_钢琴简谱_简	https://www.jp114.com/jianpu/557544.html
+ssx_522048	imgs=1	数星星（许德清词许德清曲）简谱_数星星（许德清词许德清曲）曲谱_儿歌简谱_简谱库	https://www.jp114.com/jianpu/522048.html
+ssx_621281	imgs=1	数星星（刘俭词龚耀年曲）简谱_数星星（刘俭词龚耀年曲）曲谱_最新简谱_简谱库	https://www.jp114.com/jianpu/621281.html
+ssx_1406219	imgs=1	数星星（戎增军词 韦龙东曲）简谱_数星星（戎增军词 韦龙东曲）曲谱_儿歌简谱_简谱库	https://www.jp114.com/jianpu/1406219.html
+ylz_639381	imgs=4	月亮走我也走（又名：月亮走，我也走）简谱_月亮走我也走（又名：月亮走，我也走）曲谱_民歌简谱_简谱库	https://www.jp114.com/jianpu/639381.html
+ylz_594208	imgs=0	月亮走我也走简谱_月亮走我也走曲谱_民歌简谱_简谱库	https://www.jp114.com/jianpu/594208.html
+ylz_1180874	imgs=5	月亮走我也走（又名：月亮走，我也走）简谱_月亮走我也走（又名：月亮走，我也走）曲谱_民歌简谱_简谱库	https://www.jp114.com/jianpu/1180874.html
+ylz_532370	imgs=3	月亮走，我也走简谱_月亮走，我也走曲谱_笛箫曲谱_简谱库	https://www.jp114.com/jianpu/532370.html
+hudie_631308	imgs=1	小蝴蝶简谱_小蝴蝶曲谱_最新简谱_简谱库	https://www.jp114.com/jianpu/631308.html
+hudie_457788	imgs=1	小蝴蝶（儿歌）简谱_小蝴蝶（儿歌）曲谱_流行记谱_简谱库	https://www.jp114.com/jianpu/457788.html
+hudie_1230110	imgs=1	小蝴蝶（蝴蝶）简谱_小蝴蝶（蝴蝶）曲谱_最新简谱_简谱库	https://www.jp114.com/jianpu/1230110.html
+hxc_587839	imgs=1	划小船简谱_划小船曲谱_钢琴简谱_简谱库	https://www.jp114.com/jianpu/587839.html
+hxc_358670	imgs=1	划小船简谱_划小船曲谱_电子琴谱_简谱库	https://www.jp114.com/jianpu/358670.html
+hxc_170374	imgs=0	划小船简谱_划小船曲谱_钢琴简谱_简谱库	https://www.jp114.com/jianpu/170374.html
+hxc_24784	imgs=0	划小船简谱_划小船曲谱_手风琴谱_简谱库	https://www.jp114.com/jianpu/24784.html
+lgg_ktvc8pc	imgs=0	词曲网 - 中国曲谱,简谱,歌谱,乐谱,五线谱,吉他谱,钢琴谱,戏曲谱	https://hy.ktvc8.com/349682_1.html
+lgg_fysongs	imgs=0		https://m.fysongs.com/songku_show.asp?id=48792

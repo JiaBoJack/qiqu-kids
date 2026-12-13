@@ -1,7 +1,7 @@
 {
- "_readme": "儿歌曲谱核实账本。deg=该句的首调唱名序列（1=do…7=si，一律以 C 为 1，即 261.63Hz；? = 不在 C 大调音阶上的变化音；0 = 休止音，全库 48 首 440 句实测 0 个——要停就写在时值里）。sites=逐句命中的谱站（互不隶属的站点名），files=命中所在的谱文件与行号，可对回 _corpus 那批原始谱面。lv：v2=九成以上整句能在 2 个以上站点逐音命中；v1=只有单一谱源；rhyme=民间童谣，没有 2 个站能对上一整句；u=有作者但手头谱面证实不了。 第四十五批起另加 lyric 维度：记这首歌「全本歌词」的出处与原文（ref=站外歌词本原文，lines=库存采用文本），由 tools/_melody-check.mjs 的 M11 逐行钉住；还没补全本的记在 _lyricTodo，防止下一批忘掉。",
+ "_readme": "儿歌曲谱核实账本。deg=该句的首调唱名序列（1=do…7=si，一律以 C 为 1，即 261.63Hz；? = 不在 C 大调音阶上的变化音；0 = 休止音，全库 40 首 435 句实测 0 个——要停就写在时值里）。sites=逐句命中的谱站（互不隶属的站点名），files=命中所在的谱文件与行号，可对回 _corpus 那批原始谱面。lv：v2=九成以上整句能在 2 个以上站点逐音命中；v1=只有单一谱源；rhyme=民间童谣，没有 2 个站能对上一整句；u=有作者但手头谱面证实不了。 第四十五批起另加 lyric 维度：记这首歌「全本歌词」的出处与原文（ref=站外歌词本原文，lines=库存采用文本），由 tools/_melody-check.mjs 的 M11 逐行钉住；还没补全本的记在 _lyricTodo，防止下一批忘掉。 第四十六批（2026-12-13）按用户「流传不广的删掉」删掉 8 首（paishou/yueliangzou/lagou/shuxing/hudie/boat/yazi/habagou），曲库 48→40 首；同一批新增「同源转载只算一个谱站」的口径（见 files 里同一句的两个站若谱面整行相同即判同源），同一批把账本引用的原始谱面随仓库走：data/melody-evidence/scores/ 共 73 份（71 份来自 jianpu-db 语料 + 博客园蜂鸣器实例 + 勃拉姆斯原曲 MIDI 的换算记录），midi/ 1 份；对账读数与复核踩过的坑记在 data/melody-evidence/README.md。两条新尺子接在 tools/_melody-check.mjs：M14（v1 档整首不许零出处）、M15（同源转载只算一站），牙齿 F8 / F9 —— 按新口径 dashu、woniu 降 v2→v1，本批分级 v2 6 · v1 17 · rhyme 10 · u 7。",
  "_corpus": "主语料 jianpu-db@master（github.com/Francium-223/jianpu-db，data.json 25,263,075 字节、58,208 首，谱面是 qupu123 / jianpujia / jp114 / fysongs 等站的 OCR 转写；该库 status=ok 的人工校对只有 43 首且全是游戏音乐，儿歌没有人工校版，故「≥2 个互不隶属站点逐句命中」就是当前可得的上限）。《生日快乐》另用两处独立人工转录交叉：CSDN 蜂鸣器教程 weixin_30338481、cnblogs arduino 实例 p/16414024。判定容差：≥5 音的句子允许 1 处差异。",
- "_date": "2026-12-12",
+ "_date": "2026-12-13",
  "songs": {
   "tigers": {
    "title": "两只老虎",
@@ -874,13 +874,12 @@
      "deg": "556517",
      "sites": [
       "jianpujia",
-      "csdn-buzzer",
       "cnblogs-arduino"
      ],
      "files": [
       "生日快乐.txt#2",
       "生日快乐_2.txt#2",
-      "blog:csdn weixin_30338481 / blog:cnblogs imgss p/16414024"
+      "blog-cnblogs-imgss-16414024.txt#12"
      ]
     },
     {
@@ -888,13 +887,12 @@
      "deg": "556521",
      "sites": [
       "jianpujia",
-      "csdn-buzzer",
       "cnblogs-arduino"
      ],
      "files": [
       "生日快乐.txt#4",
       "生日快乐_2.txt#2",
-      "blog:csdn weixin_30338481 / blog:cnblogs imgss p/16414024"
+      "blog-cnblogs-imgss-16414024.txt#12"
      ]
     },
     {
@@ -902,13 +900,12 @@
      "deg": "5553176",
      "sites": [
       "jianpujia",
-      "csdn-buzzer",
       "cnblogs-arduino"
      ],
      "files": [
       "生日快乐.txt#4",
       "生日快乐_2.txt#2",
-      "blog:csdn weixin_30338481 / blog:cnblogs imgss p/16414024"
+      "blog-cnblogs-imgss-16414024.txt#12"
      ]
     },
     {
@@ -916,16 +913,15 @@
      "deg": "443121",
      "sites": [
       "jianpujia",
-      "csdn-buzzer",
       "cnblogs-arduino"
      ],
      "files": [
       "生日快乐_2.txt#2",
-      "blog:csdn weixin_30338481 / blog:cnblogs imgss p/16414024"
+      "blog-cnblogs-imgss-16414024.txt#12"
      ]
     }
    ],
-   "note": "谱站 OCR 只 1 处命中，另由两处独立人工转录（CSDN 蜂鸣器教程、cnblogs arduino 生日快乐实例）逐音相同，升 v2"
+   "note": "谱站 OCR 只 jianpujia 一站命中（生日快乐.txt=source jianpujia-15833、生日快乐_2.txt=source jianpujia-15835）；第二站是博客园 arduino 蜂鸣器实例，2026-12-13 本机 HTTP 200 取回，作者代码 happybirthday[] 25 项按 doremi[] 换算成首调后与账本四句 4/4 逐句相同，落盘 data/melody-evidence/scores/blog-cnblogs-imgss-16414024.txt。原先并列引用的 CSDN 蜂鸣器教程（weixin_30338481）本批撤下：blog.csdn.net 从沙箱返回 HTTP 521，站内搜索也定位不到该作者号下的这篇文章，出处无法复核；且它与博客园那份音符数组逐字相同，按第四十六批「同源转载只算一站」的口径本来也只算一站。两站口径成立 → 仍 v2。"
   },
   "mouse": {
    "title": "小老鼠上灯台",
@@ -1082,48 +1078,6 @@
     {
      "t": "扑通扑通跳下水",
      "deg": "3322121",
-     "sites": [],
-     "files": []
-    }
-   ]
-  },
-  "paishou": {
-   "title": "拍手歌",
-   "lv": "rhyme",
-   "lines": [
-    {
-     "t": "你拍一，我拍一",
-     "deg": "553553",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "一个小孩坐飞机",
-     "deg": "2355321",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "你拍二，我拍二",
-     "deg": "553553",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "两个小孩丢手绢",
-     "deg": "2356532",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "你拍三，我拍三",
-     "deg": "553553",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "三个小孩爬大山",
-     "deg": "3565321",
      "sites": [],
      "files": []
     }
@@ -1313,42 +1267,6 @@
     }
    ]
   },
-  "yueliangzou": {
-   "title": "月亮走",
-   "lv": "rhyme",
-   "lines": [
-    {
-     "t": "月亮走",
-     "deg": "531",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "我也走",
-     "deg": "531",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "我给月亮提笆斗",
-     "deg": "6532353",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "笆斗里面两个蛋",
-     "deg": "5565321",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "送给奶奶做早饭",
-     "deg": "3565321",
-     "sites": [],
-     "files": []
-    }
-   ]
-  },
   "chengmen": {
    "title": "城门几丈高",
    "lv": "rhyme",
@@ -1431,7 +1349,7 @@
   },
   "dashu": {
    "title": "一二三四五",
-   "lv": "v2",
+   "lv": "v1",
    "lines": [
     {
      "t": "一二三四五",
@@ -1537,109 +1455,14 @@
       "一二三四五_2.txt#2"
      ]
     }
-   ]
-  },
-  "lagou": {
-   "title": "拉钩钩",
-   "lv": "rhyme",
-   "lines": [
-    {
-     "t": "拉钩钩",
-     "deg": "135",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "勾勾手",
-     "deg": "531",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "一百年",
-     "deg": "235",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "不许变",
-     "deg": "531",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "好朋友到永久",
-     "deg": "665321",
-     "sites": [],
-     "files": []
-    }
-   ]
-  },
-  "shuxing": {
-   "title": "数星星",
-   "lv": "rhyme",
-   "lines": [
-    {
-     "t": "一颗星，两颗星",
-     "deg": "113355",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "三颗四颗亮晶晶",
-     "deg": "1656532",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "数来数去数不清",
-     "deg": "3322123",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "挂在天上当灯笼",
-     "deg": "2355321",
-     "sites": [],
-     "files": []
-    }
-   ]
-  },
-  "hudie": {
-   "title": "小蝴蝶",
-   "lv": "rhyme",
-   "lines": [
-    {
-     "t": "小蝴蝶",
-     "deg": "135",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "穿花衣",
-     "deg": "531",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "飞到东来飞到西",
-     "deg": "3565352",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "落在花心歇一歇",
-     "deg": "2353211",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "飞呀飞呀真欢喜",
-     "deg": "1166531",
-     "sites": [],
-     "files": []
-    }
-   ]
+   ],
+   "sameOrigin": [
+    [
+     "fysongs",
+     "jp114"
+    ]
+   ],
+   "note": "第四十六批按「同源转载只算一个谱站」降 v2→v1：8 句引用的 fysongs 与 jp114 两份谱面存在去空白后逐字符相同的整行（≥12 字符），全库该站对共 8 处，判同一上游制谱稿，去同源后双站读数 0/8。"
   },
   "jingle": {
    "title": "铃儿响叮当",
@@ -1850,54 +1673,6 @@
     {
      "t": "它也跟到哪儿",
      "deg": "55654",
-     "sites": [],
-     "files": []
-    }
-   ]
-  },
-  "boat": {
-   "title": "划小船",
-   "lv": "rhyme",
-   "lines": [
-    {
-     "t": "划呀划小船",
-     "deg": "11123",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "河水慢慢流",
-     "deg": "32345",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "笑哈哈",
-     "deg": "111",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "笑哈哈",
-     "deg": "555",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "笑哈哈",
-     "deg": "333",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "笑哈哈",
-     "deg": "111",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "水上真好玩",
-     "deg": "54321",
      "sites": [],
      "files": []
     }
@@ -4030,56 +3805,88 @@
     {
      "t": "睡吧，睡吧，我亲爱的宝贝",
      "deg": "3353353517",
-     "sites": [],
-     "files": []
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ]
     },
     {
      "t": "妈妈的双手轻轻摇着你",
      "deg": "6652342234",
-     "sites": [],
-     "files": [],
-     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄，未在该谱站里找到独立出处"
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ],
+     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄；整首出处见本条 note 的原曲 MIDI"
     },
     {
      "t": "摇篮摇你快快安睡",
      "deg": "2476571",
-     "sites": [],
-     "files": [],
-     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄，未在该谱站里找到独立出处"
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ],
+     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄；整首出处见本条 note 的原曲 MIDI"
     },
     {
      "t": "夜已安静被里多温暖",
      "deg": "111645314",
-     "sites": [],
-     "files": [],
-     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄，未在该谱站里找到独立出处"
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ],
+     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄；整首出处见本条 note 的原曲 MIDI"
     },
     {
      "t": "睡吧，睡吧，我亲爱的宝贝",
      "deg": "3353353517",
-     "sites": [],
-     "files": []
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ]
     },
     {
      "t": "爸爸的手臂永远保护你",
      "deg": "6652342234",
-     "sites": [],
-     "files": [],
-     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄，未在该谱站里找到独立出处"
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ],
+     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄；整首出处见本条 note 的原曲 MIDI"
     },
     {
      "t": "世上一切幸福愿望",
      "deg": "2476571",
-     "sites": [],
-     "files": [],
-     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄，未在该谱站里找到独立出处"
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ],
+     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄；整首出处见本条 note 的原曲 MIDI"
     },
     {
      "t": "全部献给你",
      "deg": "314321",
-     "sites": [],
-     "files": [],
-     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄，未在该谱站里找到独立出处"
+     "sites": [
+      "commons-midi"
+     ],
+     "files": [
+      "midi-brahms-op49-no4.txt#16"
+     ],
+     "reuse": "第四十五批补句：曲式与同曲已有的某一句相同，音符照抄；整首出处见本条 note 的原曲 MIDI"
     }
    ],
    "lyric": {
@@ -4106,49 +3913,9 @@
      "世上一切幸福愿望",
      "全部献给你"
     ]
-   }
-  },
-  "yazi": {
-   "title": "六只小鸭子",
-   "lv": "u",
-   "lines": [
-    {
-     "t": "六只小鸭，我认识",
-     "deg": "35553321",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "胖的瘦的，漂亮鸭",
-     "deg": "25552211",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "一只小鸭背上有羽毛",
-     "deg": "122555333",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "它带着大家嘎嘎叫",
-     "deg": "22225555",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "嘎嘎嘎嘎嘎嘎",
-     "deg": "555565",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "嘎嘎嘎嘎嘎嘎嘎嘎",
-     "deg": "25525521",
-     "sites": [],
-     "files": []
-    }
-   ]
+   },
+   "note": "v1 的谱面出处＝原曲本身：勃拉姆斯《Wiegenlied》Op.49 No.4（公有领域）。第四十六批从 Wikimedia Commons 取回单旋律 MIDI 实测（HTTP 200 · 3048 字节 · sha256 c6419d7d354642f0c94e605c599640fd01ddeb775d5c15345d41ee0f18bcafdc · sha1 与 Commons imageinfo API 自报同值 59340beef0af6e5eabba9e11ac91fa5fff20fce4）：track1 音符 51 个、音域 MIDI 62..74，整体移调 −2 半音落在 C 大调，折成首调唱名串 335335351766523422342476571111645314565111645314321，账本八句 8/8 全部作为连续子串命中（复算口径见 data/melody-evidence/scores/midi-brahms-op49-no4.txt）。谱站简谱仍只 1 站或 0 站，故留 v1 不升 v2。",
+   "url": "https://commons.wikimedia.org/wiki/File:Guten_Abend,_gut_Nacht_(Wiegenlied).mid"
   },
   "chongerfei": {
    "title": "虫儿飞",
@@ -4684,7 +4451,7 @@
   },
   "woniu": {
    "title": "蜗牛与黄鹂鸟",
-   "lv": "v2",
+   "lv": "v1",
    "lines": [
     {
      "t": "阿门阿前一棵葡萄树",
@@ -4815,61 +4582,14 @@
       "蜗牛与黄鹂鸟_3.txt#7"
      ]
     }
-   ]
-  },
-  "habagou": {
-   "title": "哈巴狗",
-   "lv": "rhyme",
-   "lines": [
-    {
-     "t": "一只哈巴狗",
-     "deg": "11123",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "坐在大门口",
-     "deg": "33345",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "眼睛黑黝黝",
-     "deg": "65343",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "想吃肉骨头",
-     "deg": "55231",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "一只哈巴狗",
-     "deg": "11123",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "吃完肉骨头",
-     "deg": "33345",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "尾巴摇一摇",
-     "deg": "65343",
-     "sites": [],
-     "files": []
-    },
-    {
-     "t": "向我点点头",
-     "deg": "55231",
-     "sites": [],
-     "files": []
-    }
-   ]
+   ],
+   "sameOrigin": [
+    [
+     "qupu123",
+     "jianpujia"
+    ]
+   ],
+   "note": "第四十六批按「同源转载只算一个谱站」降 v2→v1：10 句引用的 qupu123 与 jianpujia 两份谱面存在去空白后逐字符相同的整行，全库该站对共 30 处，判同一上游制谱稿，去同源后双站读数 0/10。"
   }
  },
  "_lyricTodo": {
@@ -4878,11 +4598,9 @@
    "tigers": "歌词本把同一段抄了四遍（17 行 / 132 字），库里 8 行 / 32 字＝唱一遍。要不要真唱四遍待定。",
    "stars": "歌词本 40 行 / 610 字（含英文各段），库里 6 行 / 42 字＝只唱第一段。",
    "bday": "歌词本 10 行 / 160 字（重复段），库里 4 行 / 24 字＝唱一遍。",
-   "paishou": "歌词本 24 行 / 270 字，库里 6 行 / 39 字。",
    "baitu": "歌词本 8 行 / 54 字，库里 5 行 / 27 字——小白兔还有一段没进库。",
    "newyear": "歌词本 15 行 / 75 字，库里 8 行 / 29 字。",
    "jingle": "歌词本 64 行 / 1244 字（中英各段），库里 8 行 / 50 字。",
-   "yazi": "歌词本 10 行 / 116 字，库里 6 行 / 45 字。",
    "xiaoluohao": "歌词本 12 行 / 85 字，库里 16 行 / 75 字——行数多但字数少 10，差在衬词。"
   },
   "用字与歌词本不一致": {

@@ -24,6 +24,10 @@ const ROOT = path.join(import.meta.dirname, '..');
 const rows = [];
 function chk(id, name, pass, detail){ rows.push({id, name, ok: !!pass, detail: String(detail == null ? '' : detail)}); }
 
+// 儿歌首数从 js/rhyme.js 现算。此处曾经把 48 抄死在 A1/A2/E7 三处，
+// 第四十六批删掉 8 首没证据的歌时，门红的是「数字对不上手抄表」而不是产品坏了——
+// 会随内容涨跌的量一律现算，只有和内容无关的固定基线（64 故事 / 117 诗 / 14 叫声）才留在门里。
+const NRHY = (fs.readFileSync(path.join(ROOT, 'js', 'rhyme.js'), 'utf8').match(/^\s*\{id:'/gm) || []).length;
 const uni = keyUniverse();
 const famCount = {};
 uni.forEach(v => famCount[v.fam] = (famCount[v.fam] || 0) + 1);
@@ -31,9 +35,10 @@ const diskFiles = fs.readdirSync(path.join(ROOT, 'audio')).filter(f => f.endsWit
 const disk = new Set(diskFiles.map(f => f.replace(/\.mp3$/, '')));
 
 // ---------- A 口径规模 ----------
-chk('A1', '键总数 1358', uni.size === 1358, uni.size);
-const WANT = {'story-intro':64, 'story-page':485, 'poem-intro':117, 'poem-line':513, 'talk':117, 'song':48, 'call':14};
-chk('A2', '七个族的条数一字不差',
+const WANT = {'story-intro':64, 'story-page':485, 'poem-intro':117, 'poem-line':513, 'talk':117, 'song':NRHY, 'call':14};
+const WANT_SUM = Object.values(WANT).reduce((a, b) => a + b, 0);
+chk('A1', `键总数 = 各族条数之和 ${WANT_SUM}`, uni.size === WANT_SUM, uni.size);
+chk('A2', `七个族的条数一字不差（六族固定基线 + song 现算 ${NRHY} 首）`,
   Object.keys(WANT).every(k => famCount[k] === WANT[k]) && Object.keys(famCount).length === Object.keys(WANT).length,
   JSON.stringify(famCount));
 const sum = Object.values(famCount).reduce((a, b) => a + b, 0);
@@ -78,8 +83,9 @@ if(au){
   chk('B9', 'CALL_FILE 点了名就有录音、有录音就有时长',
     au.真叫声缺文件 === 0 && au.叫声缺时长 === 0, au.真叫声缺文件 + '/' + au.叫声缺时长);
   chk('B10', '探针零页面报错', (au.报错 || []).length === 0, JSON.stringify((au.报错 || []).slice(0, 3)));
-  chk('B11', '规模字段自洽（117 诗 / 64 故事 / 48 儿歌 / 14 叫声）',
-    au.规模.诗 === 117 && au.规模.故事 === 64 && au.规模.儿歌 === 48 && au.规模.真叫声 === 14, JSON.stringify(au.规模));
+  const NRHY = (fs.readFileSync(path.join(ROOT, 'js', 'rhyme.js'), 'utf8').match(/^\s*\{id:'/gm) || []).length;
+  chk('B11', `规模字段自洽（117 诗 / 64 故事 / ${NRHY} 儿歌 / 14 叫声）`,
+    au.规模.诗 === 117 && au.规模.故事 === 64 && au.规模.儿歌 === NRHY && au.规模.真叫声 === 14, JSON.stringify(au.规模));
 }
 
 // ---------- C 陈旧检测（屏幕上改过的字，录音必须被点名重录） ----------
@@ -231,7 +237,7 @@ const e6 = rec({sites: [...keySites(), {at: 'game:1', cls: 'h/0'}]});
 chk('E6', '新增一族拼键（h/0）而口径没登记 → 判成未建模',
   e6.unmodeled.length === 1 && e6.unmodeled[0] === 'h/0', e6.unmodeled.join(','));
 const e7 = rec({uni: dropFam('song')});
-chk('E7', '口径漏掉 song 一族 → 报「空转族」而不是悄悄变绿', e7.deadFam.includes('r/PLAIN') || e7.browserOnly.length === 48,
+chk('E7', '口径漏掉 song 一族 → 报「空转族」而不是悄悄变绿', e7.deadFam.includes('r/PLAIN') || e7.browserOnly.length === NRHY,
   'deadFam ' + e7.deadFam.join(',') + ' / 页面独有 ' + e7.browserOnly.length);
 // reconcile 在什么都不缺时必须全 0，证明 E1~E7 是注入造成的
 const e0 = rec({});

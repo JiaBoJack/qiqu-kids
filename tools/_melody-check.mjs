@@ -19,6 +19,18 @@
 //        往下砸 10 个半音，六段共十二处，这就是「扯淡」里机器量得着的那一半。
 // 三条各配一发现场证伪（F5 / F6 / F7），改前数据必须判红才算数。
 //
+// 第四十六批加两条（用户「按你建议的做」2026-12-13，同一批把谱面证据接进仓库）：
+//   M14 v1 档整首不许零出处——v1 的说法是「曲谱只找到一处谱站」，而全库此前没有任何一道门
+//        看管这句话。实测《睡吧宝贝》挂 v1 却 8 句 sites/files 全空，账目自相矛盾；
+//   M15 同源转载只算一个谱站——两个「站点」引用的谱面文件里存在逐字符相同的整行即同一上游，
+//        双站读数作废。《一二三四五》fysongs↔jp114 一条 83 字符谱行完全相同、
+//        《蜗牛与黄鹂鸟》qupu123↔jianpujia 三条（最长 76 字符），两首因此降 v1。
+// 两条各配一颗牙齿（F8 / F9）。F9 是拿同一批数据跑「只数站名的旧口径」与「查同源的新口径」，
+// 旧口径必须判绿、新口径必须判红——否则这条尺子等于没牙。
+//
+// 证据随仓库走：data/melody-evidence/{scores,midi}，份数由 BASE.evidence 只增不减地守着
+// （证据目录被清空时 M15 不许静默变绿）。口径与踩过的坑写在 data/melody-evidence/README.md。
+//
 // 用法：node tools/_melody-check.mjs（要 Chromium，CHROME_BIN）；全过退出 0，有不过退出 1。
 import fs from 'fs';
 import path from 'path';
@@ -130,7 +142,7 @@ const LED = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/melody-sources.json
 
 /* ================= 纯函数：所有判据都写成可对入参调用的形式，证伪时喂改过的数据 ================= */
 /* 基线（第四十四批定案时的实际读数；只许往更好的方向改） */
-const BASE = { v2: 8, u: 9, v1u: 23, lyric: 5, leap: 5 };
+const BASE = { v2: 6, u: 9, v1u: 24, lyric: 5, leap: 5, v1zero: 0, evidence: 72 };
 const BEAT_CAP = 12;   // M12 单句拍数上限，第四十五批改谱后的全库实测最大值
 
 function diffSongs(a, b) { const x = new Set(a), y = new Set(b); return [a.filter(i => !y.has(i)), b.filter(i => !x.has(i))]; }
@@ -275,6 +287,96 @@ function checkM13(songs, base) {
     d: '全库 ' + lines + ' 句 · 跳过八度（>12 半音）' + huge + ' 处 · ≥10 半音大跳 ' + big + ' 处（基线 ≤' + base + '）· 最集中的一句 ' + worst.n + ' 处（' + worst.t + '）· 分曲 ' + top };
 }
 
+/* ================= 第四十六批：谱面证据随仓库走 + 两条新尺子 =================
+   data/melody-evidence/scores/*.txt 是账本 files[] 引用的原始谱面（每份头部一行
+   source=<站点>-<条目号>），midi/ 是公有领域原曲 MIDI。此前这些证据只活在 /tmp，
+   仓库里 0 字节——任何人在 CI 里都复核不了，等于账本自说自话。
+   M14：v1 档整首不许一个出处都没有（v1 的说法是「只找到一处谱站」，零处就是记账错）；
+   M15：同源转载只算一个谱站——两个「站点」引用的谱面文件里若存在逐字符相同的整行
+        （去空白 ≥12 字符且含数字），判同一上游制谱稿，双站读数作废。
+        这条尺子是第四十六批被《一二三四五》《蜗牛与黄鹂鸟》逼出来的：前者 fysongs↔jp114
+        有一条 83 字符完全相同的谱行，后者 qupu123↔jianpujia 有 3 条（最长 76 字符）——
+        OCR 手误让两家「碰巧」打出一模一样的 83 个字符，不可能；它们是同一份稿子的转载。 */
+const EVD = path.join(ROOT, 'data/melody-evidence', 'scores');
+const EV_FILES = fs.existsSync(EVD) ? fs.readdirSync(EVD).filter(f => f.endsWith('.txt')) : [];
+function evNorm(txt) {
+  const out = [];
+  for (let l of txt.split('\n')) {
+    l = l.trim();
+    if (!l || l.startsWith('%') || /^[a-z_]+=/.test(l) || /^\d\/\d$/.test(l)) continue;
+    const sq = l.replace(/\s+/g, '');
+    if (sq.length >= 12 && /\d/.test(sq)) out.push(sq);
+  }
+  return out;
+}
+const evCache = new Map();
+function evFile(name) {
+  if (!evCache.has(name)) {
+    const p = path.join(EVD, name);
+    if (!fs.existsSync(p)) evCache.set(name, null);
+    else {
+      const txt = fs.readFileSync(p, 'utf8');
+      const m = /^source=(.+)-\d+\s*$/m.exec(txt);
+      evCache.set(name, { site: m ? m[1] : '未知站点', lines: evNorm(txt) });
+    }
+  }
+  return evCache.get(name);
+}
+function checkM14(led, base) {
+  const v1 = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === 'v1');
+  const zero = v1.filter(id => !(led.songs[id].lines || []).some(l => (l.sites || []).length || (l.files || []).length));
+  const partial = v1.filter(id => { const ls = led.songs[id].lines || []; const n = ls.filter(l => (l.sites || []).length).length; return n && n < ls.length; });
+  return { ok: zero.length <= base, n: v1.length, zero, partial: partial.length,
+    d: 'v1 档 ' + v1.length + ' 首 · 整首零出处 ' + zero.length + ' 首（基线 ≤' + base + '）' + (zero.length ? '：' + zero.map(i => led.songs[i].title).join('、') : '') + ' · 部分句子有出处 ' + partial.length + ' 首' };
+}
+// strict=false 时退回第四十六批之前的旧口径（只数站名、不查转载），用来证明这条尺子真的有牙
+function checkM15(led, strict, base) {
+  const evN = EV_FILES.length;
+  const v2 = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === 'v2');
+  let songBad = 0, lineBad = 0, missing = 0, noFile = 0, collapsed = 0;
+  const pairs = {};
+  let worst = { r: 2, t: '' };
+  for (const id of v2) {
+    const S = led.songs[id];
+    const declared = new Set((S.sameOrigin || []).map(p => p.join('↔')));
+    let dual = 0;
+    (S.lines || []).forEach((ln, i) => {
+      const bySite = {};
+      (ln.files || []).forEach(f => {
+        const base = String(f).split('#')[0];
+        const e = evFile(base);
+        if (!e) { missing++; return; }
+        if (!bySite[e.site]) bySite[e.site] = new Set(e.lines);
+        else e.lines.forEach(x => bySite[e.site].add(x));
+      });
+      const ks = Object.keys(bySite);
+      if (!ks.length) noFile++;
+      const alive = new Set(ks.length ? ks : [...new Set(ln.sites || [])]);
+      if (strict) {
+        for (let a = 0; a < ks.length; a++) for (let b = a + 1; b < ks.length; b++) {
+          let sh = 0;
+          for (const y of bySite[ks[b]]) if (bySite[ks[a]].has(y)) sh++;
+          const key = [ks[a], ks[b]].sort().join('↔');
+          if (sh || declared.has(key) || [...declared].some(d => { const p = d.split('↔'); return (p[0] === ks[a] && p[1] === ks[b]) || (p[0] === ks[b] && p[1] === ks[a]); })) {
+            pairs[key] = Math.max(pairs[key] || 0, sh);
+            alive.delete(ks[b]);
+            collapsed++;
+          }
+        }
+      }
+      const n = strict ? alive.size : new Set(ln.sites || []).size;
+      if (n >= 2) dual++; else lineBad++;
+      const r = n;
+      if (r < worst.r) worst = { r, t: S.title + '第' + (i + 1) + '句 去同源后剩 ' + r + ' 个上游（' + (ln.sites || []).join('+') + '）' };
+    });
+    if (dual / (S.lines || []).length < 0.9) songBad++;
+  }
+  const pstr = Object.entries(pairs).sort((a, b) => b[1] - a[1]).map(e => e[0] + ' ' + e[1] + ' 行').join(' · ');
+  return { ok: songBad === 0 && evN >= base, evN, songBad, lineBad, collapsed, missing, noFile, pairs, worst,
+    d: '库内谱面证据 ' + evN + ' 份（基线 ≥' + base + '）· v2 档 ' + v2.length + ' 首 · 逐句查同源 · 同一上游被并掉 ' + collapsed + ' 次' + (pstr ? '（' + pstr + '）' : '') +
+      ' · 双站不满九成 ' + songBad + ' 首 · 掉到 1 个上游的句子 ' + lineBad + ' 句 · 引用的谱文件不在库里 ' + missing + ' 处 · 整句查不到谱文件 ' + noFile + ' 句' };
+}
+
 const ids = SONGS.map(s => s.id);
 const m1 = checkM1(SONGS, LV);
 chk('M1', '每首都登记了曲谱核实等级，且等级表与曲目表不多不少', m1.ok, m1.d);
@@ -305,6 +407,10 @@ const m12 = checkM12(SONGS, BEAT_CAP);
 chk('M12', '单句时长封顶 ' + BEAT_CAP + ' 拍，且每句拍数是半拍的整数倍（不许一句拖成十秒）', m12.ok, m12.d);
 const m13 = checkM13(SONGS, BASE.leap);
 chk('M13', '八度不许打架：句内音头之间不跳过八度，大七度以上的大跳总数只减不增', m13.ok, m13.d);
+const m14 = checkM14(LED, BASE.v1zero);
+chk('M14', 'v1 档整首不许一个谱面出处都没有（挂了「找到一处谱站」就得真有一处）', m14.ok, m14.d);
+const m15 = checkM15(LED, true, BASE.evidence);
+chk('M15', '同源转载只算一个谱站：v2 的每一句都要能在两个不同上游的谱面里各自命中', m15.ok, m15.d);
 
 /* ================= 页内：真页面里这些说明真的看得见 ================= */
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
@@ -525,6 +631,25 @@ try {
   const f13 = checkM13(fake13, BASE.leap);
   chk('F7', '自证 M13 有牙齿：把《幸福拍手歌》六段第四句的音高改回改之前那版（八度乱跳），必须当场判红', !f13.ok && f13.big > m13.big && f13.big > BASE.leap,
     '真实读数 ' + m13.d + ' · 还原 ' + back + ' 段第四句后 ≥10 半音大跳 ' + m13.big + ' → ' + f13.big + ' 处（基线 ≤' + BASE.leap + '）· 最集中的一句 ' + f13.worst.n + ' 处（' + f13.worst.t + '）· 产品文件零改动');
+  /* 第四十六批新增两条判据的牙齿自证 */
+  const f14on = Object.keys(LED.songs).filter(id => LED.songs[id].lv === 'v1' && LED.songs[id].lines.some(l => (l.sites || []).length));
+  const v1pick = f14on.find(id => LED.songs[id].lines.every(l => (l.sites || []).length)) || f14on[0];
+  const fake14 = JSON.parse(JSON.stringify(LED));
+  fake14.songs[v1pick].lines.forEach(l => { l.sites = []; l.files = []; });
+  const f14 = checkM14(fake14, BASE.v1zero);
+  chk('F8', '自证 M14 有牙齿：把《' + LED.songs[v1pick].title + '》记为 v1 却删掉全部谱面出处，必须当场判红', !f14.ok && f14.zero.length === m14.zero.length + 1,
+    '真实读数 ' + m14.d + ' · 拿有出处的 v1 曲《' + LED.songs[v1pick].title + '》（' + fake14.songs[v1pick].lines.length + ' 句）把 sites/files 清空后：整首零出处 ' + m14.zero.length + ' → ' + f14.zero.length + ' 首 · 账本与产品文件零改动');
+  /* 同源这条尺子的牙齿：把降回 v1 的两首按旧账（v2、站名照旧）喂进去，
+     旧口径（只数站名）判绿、新口径（查整行相同的转载）必须判红 */
+  const fake15 = JSON.parse(JSON.stringify(LED));
+  ['dashu', 'woniu'].forEach(id => { fake15.songs[id].lv = 'v2'; });
+  const f15strict = checkM15(fake15, true, BASE.evidence);
+  const f15plain = checkM15(fake15, false, BASE.evidence);
+  chk('F9', '自证 M15 有牙齿：《一二三四五》《蜗牛与黄鹂鸟》按旧账挂 v2，只数站名的旧口径判绿、查同源的新口径必须判红',
+    !f15strict.ok && f15plain.ok && f15strict.songBad === f15plain.songBad + 2,
+    '同一批数据 · 旧口径（只数站名）不达标 ' + f15plain.songBad + ' 首 → 判' + (f15plain.ok ? '绿' : '红') +
+    '；新口径（同源只算一站）不达标 ' + f15strict.songBad + ' 首 → 判' + (f15strict.ok ? '绿（说明判据没牙齿）' : '红') +
+    ' · 并掉的同一上游 ' + f15strict.collapsed + ' 次（' + Object.entries(f15strict.pairs).map(e => e[0] + ' ' + e[1] + ' 行').join(' · ') + '）· 最惨的一句：' + (f15strict.worst.t || '无') + ' · 本批真实读数 ' + m15.d);
   chk('E5', '全程零控制台报错、零未捕获异常', PERR.length === 0, '遍历 ' + pageOut.total + ' 首 + 家长中心 · 异常 ' + PERR.length + ' 条' + (PERR.length ? ' · ' + PERR.slice(0, 2).join(' | ') : ''));
 } catch (e) {
   chk('E0', '门自身跑完（页面、CDP、注入都没卡死）', false, String(e && e.message || e).slice(0, 220));

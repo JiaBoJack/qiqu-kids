@@ -1,0 +1,316 @@
+{
+  "date": "2026-12-13",
+  "by": "session-B",
+  "batch": "第一优先 8 首（六只小鸭子、我是小茶壶、数星星、月亮走、小蝴蝶、划小船、拉钩钩、城门几丈高）",
+  "summary": {
+    "songs_in_batch": 8,
+    "songs_with_2_independent_sites_of_jianpu": 0,
+    "songs_with_1_site_of_jianpu": 3,
+    "songs_with_only_staff_notation_or_wrong_song": 5,
+    "headline": "这批 8 首没有一首能达到「两个互不隶属站点的逐句简谱」。真正的原因是这些曲子在正规谱站上要么根本没有谱，要么只有同名不同曲的创作歌曲。"
+  },
+  "network_findings": [
+    {
+      "site": "www.qupu123.com",
+      "result": "DNS 解析不了，和你那边一致",
+      "error": "curl: (6) Could not resolve host: www.qupu123.com",
+      "note": "你账本里 114 句的最大证据源，我这边同样完全取不到，需要换网络环境或走网页快照"
+    },
+    {
+      "site": "www.jp114.com",
+      "result": "可用（你那边超时，我这边 200）",
+      "usable": true,
+      "search_endpoint": "https://www.jp114.com/search.html?key=<UTF8 urlencode>",
+      "note": "谱面全是图片（imga/imgs.92kk.com），页面正文没有文字唱名；无结果时搜索页会返回 4 条热门推荐冒充结果，别当成命中"
+    },
+    {
+      "site": "www.jianpu.cn",
+      "result": "可用（http，200）",
+      "usable": true,
+      "note": "站内搜索 /search?q= 返回空壳页，只能靠外部搜索引擎定位直链；谱面同样是图片"
+    },
+    {
+      "site": "www.jianpujia.com",
+      "result": "站点 200，但搜索接口 /e/search/index.php 返回 1.3KB 空页（需 POST 或有防爬）",
+      "usable": false,
+      "note": "你账本里 211 句的出处，我这边只能靠已知 id 直取，不能搜索"
+    },
+    {
+      "site": "moodle.tcavs.tc.edu.tw（108資訊科技資源·兒歌簡譜）",
+      "result": "连接超时（http/https、IPv4、HTTP1.1 都试过），WebFetch 也失败",
+      "usable": false,
+      "value": "极高——这是全网唯一一个纯文字数字谱的儿歌合集，搜索引擎摘要里能看到「1.蝴蝶 1123321231 3345543453 17653 1765 67153 5421」「2.小星星 1155665 4433221…」这种可直接抄的串",
+      "action": "建议挂代理或换网络单独取这一页，一页可能覆盖你 19 首零出处里的多首"
+    },
+    {
+      "site": "www.gangqinpu.com（虫虫钢琴）",
+      "result": "可用（200）",
+      "usable": true,
+      "note": "所谓「数字简谱预览」图实际给的是五线谱+指法数字，不是唱名；按你的规则 2 要跳过"
+    },
+    {
+      "site": "kuku.baidu.com",
+      "result": "仍在大量污染搜索结果（「儿歌简谱大全50首/100首」这类聚合页全是它）",
+      "note": "已按你的要求排除，没有采用任何一条"
+    }
+  ],
+  "trap_found": {
+    "title": "「两个站」可能其实是同一个制谱来源",
+    "detail": "六只小鸭子：jianpu.cn 的 /pu/27/271569.htm 与 jp114 的 /jianpu/557544.html，谱面是同一次扫描/制谱（同为「大众乐谱网制谱」水印、同为 622x639、连底部「中文大意」那行都一样），但被重新压缩后分别上传，所以 sha256 不同（48d73b3973ea… vs e5f8a3dd2633…）。域名互不隶属，证据只有一个上游来源。",
+    "correction": "本会话上一轮口头结论说这两张是「同一张文件」，不准确——字节不同，只是同图重压缩。",
+    "intra_site_duplicates": [
+      "jp114 /jianpu/639381.html 与 /jianpu/1180874.html（月亮走我也走）4 张谱面图字节完全相同",
+      "jp114 /jianpu/631308.html 与 /jianpu/1426302.html（小蝴蝶）同一张图"
+    ],
+    "suggestion": "纯 sha256 比对查不出跨站转载（重压缩即变哈希）。入账本前建议按「图片尺寸 + 水印文字 + 感知哈希」判同图，否则 M3/M4 的「双站」会被转载页虚增。你现有 7 首 v2 里 jianpujia 与 qupu123 成对的那几首尤其值得回查。"
+  },
+  "songs": [
+    {
+      "title": "六只小鸭子",
+      "key": "yazi",
+      "found": [
+        {
+          "site": "歌谱简谱网 jianpu.cn",
+          "url": "http://www.jianpu.cn/pu/27/271569.htm",
+          "pageTitle": "英文儿歌弹唱 Six little ducks（六只小鸭子）",
+          "key": "谱面标调号 G 调（五线谱一个升号），页面未写 1=X",
+          "meter": "4/4",
+          "credit": "传统歌曲 / 大众乐谱网制谱",
+          "score_type": "五线谱双手（无简谱唱名）",
+          "lines": [],
+          "reject_reason": "只有五线谱，按规则 2 跳过；且歌词是英文 Six little ducks，不是「六只小鸭子，水里嘎嘎叫」"
+        },
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/557544.html",
+          "pageTitle": "Sixlittleducks（六只小鸭子）（英文儿歌弹唱）简谱",
+          "score_type": "五线谱（与 jianpu.cn 同一张扫描图，622x639，仅重压缩，sha 不同）",
+          "lines": [],
+          "reject_reason": "与 jianpu.cn 同源，不算第二站；同样没有简谱"
+        },
+        {
+          "site": "虫虫钢琴 gangqinpu",
+          "url": "https://www.gangqinpu.com/jianpu/1135842.htm",
+          "pageTitle": "六只小鸭子钢琴谱-佚名｜钢琴简谱｜独奏谱",
+          "credit": "佚名 / 制谱人 楚材音乐 / 2024-12-27",
+          "score_type": "五线谱+指法数字（预览图 alt 写「数字简谱」，实际不是唱名）",
+          "lines": [],
+          "reject_reason": "无简谱唱名"
+        }
+      ],
+      "miss": "整首 6 句，0 句有可用简谱出处。三个页面全是五线谱，且曲名对应的是英文 Six Little Ducks，与你库里的中文版很可能不是同一首歌。",
+      "howSearched": "必应/Google 搜「六只小鸭子 简谱 歌谱」；jp114 站内搜索「六只小鸭子」（返回的是无结果时的热门推荐，非命中）"
+    },
+    {
+      "title": "我是小茶壶",
+      "key": "chahu",
+      "found": [],
+      "miss": "整首 4 句，0 句有出处。中文谱站（jp114 / jianpu.cn / jianpujia 可达部分）完全没有这首歌的简谱。它是 I'm a Little Teapot 的中文版，网上只有英文原名谱。",
+      "near_misses": [
+        {
+          "site": "虫虫钢琴 gangqinpu",
+          "url": "https://www.gangqinpu.com/jianpu/1147184.htm",
+          "pageTitle": "我是一个小茶壶钢琴谱-佚名-轻松学钢琴1",
+          "note": "曲名是「我是一个小茶壶」，与你的「我是小茶壶」是否同一首要你确认；预览图同样是五线谱，取不到唱名"
+        },
+        {
+          "site": "tomplay",
+          "url": "https://tomplay.com/zh/sheet-music/traditional/i-m-a-little-teapot",
+          "note": "付费五线谱，无简谱，不作依据"
+        }
+      ],
+      "howSearched": "搜「我是小茶壶 儿歌 简谱」「我是小茶壶 曲谱」「I'm a Little Teapot 简谱」"
+    },
+    {
+      "title": "数星星",
+      "key": "shuxing",
+      "found": [
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/1406219.html",
+          "pageTitle": "数星星（戎增军词 韦龙东曲）简谱",
+          "key": "1=A",
+          "meter": "2/4",
+          "credit": "戎增军 词 / 韦龙东 曲 / 首唱 李佳颖",
+          "score_type": "简谱图片（单旋律+歌词，可读）",
+          "lyrics_on_page": "天上星星亮晶晶，亮晶晶，奶奶教我数星星，数星星。一颗星、两颗星、三颗星……满天星星数不清，数不清。星星替我捎个信，爸爸妈妈请放心，请放心。",
+          "lines": [],
+          "note": "有唱名，但这是创作儿歌（多段，含「捎个信」），和你库里 4 句的童谣版大概率不是同一首，所以没有逐句抄下来污染账本。要的话我可以只抄这一版。"
+        },
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/522048.html",
+          "pageTitle": "数星星（许德清词许德清曲）简谱",
+          "credit": "许德清 词曲",
+          "score_type": "简谱图片"
+        },
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/621281.html",
+          "pageTitle": "数星星（刘俭词龚耀年曲）简谱",
+          "credit": "刘俭 词 / 龚耀年 曲",
+          "score_type": "简谱图片"
+        }
+      ],
+      "miss": "三个站点页面都是 jp114 一站（不算多站），且三首是三个不同作曲家的不同歌。库里那 4 句的童谣版（数星星，4 句，现标 rhyme）没有找到对应谱面。",
+      "howSearched": "jp114 站内搜索「数星星」共 54 条命中；另搜「数星星 儿歌 简谱 1=C 童谣」"
+    },
+    {
+      "title": "月亮走",
+      "key": "yueliangzou",
+      "found": [
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/639381.html",
+          "pageTitle": "月亮走我也走（又名：月亮走，我也走）简谱",
+          "credit": "民歌简谱栏目；页面正文另标 瞿琮词 胡积英曲（见 /jianpu/649869.html）",
+          "score_type": "简谱图片（多页）",
+          "lyrics_on_page": "月亮走我也走，我送阿哥到村口，到村口，阿哥去当边防军，十里相送难分手……天上云追月，地下风吹柳，月亮月亮歇歇脚，我俩话儿没说够",
+          "lines": [],
+          "reject_reason": "标题撞名。这是成人艺术歌曲（送阿哥当兵），不是「月亮走，我也走，我给月亮打烧酒」那首 5 句童谣。"
+        }
+      ],
+      "miss": "整首 5 句，0 句有对应出处。jp114 搜「月亮走」57 条命中，全部指向同一首艺术歌曲或其器乐改编（竹笛/洞箫/五线谱+简谱），没有童谣版。",
+      "howSearched": "jp114 站内搜索「月亮走」；WebSearch「月亮走 我也走 童谣 简谱」"
+    },
+    {
+      "title": "小蝴蝶",
+      "key": "hudie",
+      "found": [
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/545650.html",
+          "pageTitle": "小蝴蝶（毛南族童谣）简谱",
+          "key": "1=C",
+          "meter": "2/4 与 6/8 变换",
+          "credit": "毛南族童谣 / 韦佳 编曲 / 速度标记「小快板 活泼地」",
+          "score_type": "简谱图片（单旋律+歌词，清晰可读）",
+          "notation_convention": "该谱用下划线表示八分/十六分，不是斜杠。下面 solf 里我按你的记法换算：一个下划线=「/」，两个下划线=「//」；附点保留「.」；圆点在高音位记「^」、低音位记「_」。连音线未标。",
+          "read_confidence": "音高可信，时值（尤其 6/8 里的三连音与附点）建议对着原图复核",
+          "image_saved_to": "D:/system/Documents/workspace/kids/_scratch/maonan_hudie_0.jpg",
+          "lines": [
+            { "lyric": "小蝴蝶", "solf": "1 5 5/ 4/ 5/" },
+            { "lyric": "莫去罗", "solf": "3/ 1/ 1" },
+            { "lyric": "劝你莫去地里躲", "solf": "1/ 5/ 6/ 5/ 4/ | 3/ 1/ 2" },
+            { "lyric": "地里只有小毛虫", "solf": "1. 6/ 1 1 | 1 5 4" },
+            { "lyric": "柳嘞嘞嘞 柳嘞嘞", "solf": "5. 3/ 3 3 | 5/ 4/ 6/ 5/ 4/" },
+            { "lyric": "毛虫要你做老", "solf": "3/ 3/ 2/ 3/ 5/ 6/" },
+            { "lyric": "婆呢", "solf": "1. 6/ 1" },
+            { "lyric": "小蝴蝶 快来罗", "solf": "1 5/ 5/ 4/ 5/ | 3 1 1." },
+            { "lyric": "快来园里看花朵", "solf": "1 5/ 6. 5/ 4/ | 3 1 2." },
+            { "lyric": "我来种瓜", "solf": "1 6/ 1 1" },
+            { "lyric": "你采蜜", "solf": "1 5/ 4." },
+            { "lyric": "让我的南瓜结大个", "solf": "3 3// 3// 2/ 3/ | 5 2/ 1." },
+            { "lyric": "柳嘞嘞嘞嘞 柳嘞嘞嘞嘞", "solf": "1/ 5/ 5/ 4/ 5/ 6/ 5/ 5/ 4/ 5/" },
+            { "lyric": "我来种瓜", "solf": "1 6/ 1 1" },
+            { "lyric": "你采蜜", "solf": "1 5/ 4." },
+            { "lyric": "让我的南瓜结大个", "solf": "3 3// 3// 2/ 3/ | 5 | 6 | 1^. | 1^. | 1^ | 0 | 0" }
+          ],
+          "reject_reason": "这是毛南族童谣「小蝴蝶，莫去罗」，若你库里那 5 句是「小蝴蝶，穿花衣」，则不是同一首，只能作为「同名异曲」记录。"
+        },
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/457788.html",
+          "pageTitle": "小蝴蝶（儿歌）简谱",
+          "key": "1=D",
+          "meter": "6/8",
+          "credit": "刘东来【11岁】词 / 刘柏泙曲 / 标注「儿歌【父子搭档】」/ ♩=100 跳跃 悠扬",
+          "score_type": "简谱图片",
+          "lyrics_on_page": "小蝴蝶 爱鲜花 飞过西家到东家 赤橙黄绿青蓝紫 美丽彩虹天边挂 / 飞呀飞 飞呀飞 彩虹离家太远了 赶快回家找妈妈",
+          "lines": [],
+          "reject_reason": "当代原创儿歌（还带作者家庭地址水印），不是传统童谣"
+        },
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/631308.html",
+          "pageTitle": "小蝴蝶简谱",
+          "credit": "余云飞词 / 时金宇曲 / 杨烁演唱",
+          "lyrics_on_page": "美丽的蝴蝶花丛中飞，我围着蝴蝶欣喜地追……",
+          "reject_reason": "流行歌曲，非儿歌"
+        }
+      ],
+      "miss": "三页都在 jp114 一站，等于 1 站；且三首彼此不同曲。库里那 5 句版本仍未对上。",
+      "howSearched": "jp114 站内搜索「小蝴蝶」36 条命中；WebSearch「小蝴蝶 儿歌 简谱」"
+    },
+    {
+      "title": "划小船",
+      "key": "boat",
+      "found": [
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/587839.html",
+          "pageTitle": "划小船简谱（钢琴简谱栏目）",
+          "score_type": "五线谱双手",
+          "credit": "储著畅（右上角署名）/ ♩=96 / 3/4",
+          "lines": [],
+          "reject_reason": "只有五线谱，按规则 2 跳过"
+        },
+        {
+          "site": "简谱库 jp114",
+          "url": "https://www.jp114.com/jianpu/358670.html",
+          "pageTitle": "划小船简谱（电子琴谱栏目）",
+          "score_type": "五线谱+和弦字母（C/G）",
+          "credit": "标注「第三首 划小船」「儿歌」「中速稍快 ♩=90」",
+          "lines": [],
+          "reject_reason": "只有五线谱与和弦标记，按规则 2 跳过"
+        },
+        {
+          "site": "知乎专栏",
+          "url": "https://zhuanlan.zhihu.com/p/100137776",
+          "pageTitle": "朗朗上口的英文儿歌：Row row row your boat（含歌词、简谱、绘本插图）",
+          "note": "有简谱，但对应 Row, Row, Row Your Boat；是否等同你库里那 7 句「划小船」要你确认，且属自媒体不是谱站"
+        }
+      ],
+      "miss": "整首 7 句，0 句有简谱出处。jp114 的 15 条命中全是器乐五线谱（钢琴/手风琴/葫芦丝）。",
+      "howSearched": "jp114 站内搜索「划小船」；WebSearch「划小船 儿歌 简谱 曲谱 幼儿园」"
+    },
+    {
+      "title": "拉钩钩",
+      "key": "lagou",
+      "found": [
+        {
+          "site": "词曲网 ktvc8",
+          "url": "https://hy.ktvc8.com/mobile/349682_1.html",
+          "pageTitle": "拉钩钩 - 歌曲简谱 - 声乐谱",
+          "credit": "佚名演唱 / 曲谱来源：词曲网 / 曲谱提供：金电网 / 上传日期 2013-08-29 / 唱法「少儿歌曲」",
+          "score_type": "页面存在「简谱内容」字段但正文未渲染，移动版与电脑版都取不到谱面",
+          "lines": [],
+          "reject_reason": "拿不到谱面本体，无法作为可追溯证据"
+        },
+        {
+          "site": "风雅颂 fysongs",
+          "url": "https://m.fysongs.com/songku_show.asp?id=48792",
+          "pageTitle": "儿歌【拉拉勾】高清图片PDF歌谱简谱下载",
+          "lines": [],
+          "reject_reason": "曲名是「拉拉勾」不是「拉钩钩」；且该页标 6.8 元/VIP 付费，未付费取不到图"
+        },
+        {
+          "site": "弹琴吧 tan8",
+          "url": "https://www.tan8.com/album-53787.html",
+          "pageTitle": "钢琴谱合集-弹儿歌学钢琴（含「110、拉勾勾[阿昌]」）",
+          "lines": [],
+          "reject_reason": "钢琴五线谱谱集，非简谱"
+        }
+      ],
+      "miss": "整首 5 句，0 句有可用出处。jp114 站内搜索「拉钩钩」返回的是无结果时的热门推荐（假命中），实际没有该曲。",
+      "howSearched": "jp114 站内搜索「拉钩钩」；WebSearch「拉钩钩 童谣 简谱 曲谱」"
+    },
+    {
+      "title": "城门几丈高",
+      "key": "chengmen",
+      "found": [],
+      "miss": "整首 5 句，0 句有出处。jp114 站内搜索「城门几丈高」返回热门推荐（即无命中）。全网只有歌词与文章，没有任何人记过谱——这符合它是南京/昆明方言游戏童谣的性质（金波《城门城门几丈高》一书附的是京派儿歌谱，不是这一首）。",
+      "near_misses": [
+        { "site": "百度百科", "url": "https://baike.baidu.com/item/%E5%9F%8E%E9%97%A8%E5%87%A0%E4%B8%88%E9%AB%98/20155232", "note": "昆明传统童谣（王喜演唱），词条内无谱" },
+        { "site": "百度百科", "url": "https://baike.baidu.com/item/%E5%9F%8E%E9%97%A8%E5%9F%8E%E9%97%A8%E5%87%A0%E4%B8%88%E9%AB%98/12085797", "note": "金波 2012 年童谣研究著作，非曲谱" }
+      ],
+      "howSearched": "jp114 站内搜索「城门几丈高」；WebSearch「城门几丈高 南京童谣 简谱 曲谱」「城门城门几丈高 数字谱」"
+    }
+  ],
+  "next_batch_suggestions": [
+    "优先解决 qupu123.com 的取不到问题（DNS 解析不了），否则 114 句证据永远无法复核",
+    "单独攻 moodle.tcavs.tc.edu.tw 那一页纯文字儿歌简谱，性价比最高",
+    "对现有 7 首 v2 做「双站同图」校验（哈希/水印），防止转载页虚增成两个站",
+    "这 8 首里，我是小茶壶、城门几丈高、拉钩钩、六只小鸭子基本可以判定「网上无简谱」，建议直接进删除候选，不必再花时间找"
+  ]
+}

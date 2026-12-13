@@ -5,7 +5,7 @@
 //      而且 17 首共 95 句的起点踩在半拍上（时值不满整拍又不补休止）—— 重音位置一路漂，越唱越赶；
 //   ② 四首曲谱的时值是照录音量的「秒」，却没写 beat，落到缺省拍长 .48 上等于整首快放一倍，
 //      最短的音只剩 0.13 秒（bday/bridge/lamb），听不出是个音。
-// 判据分四段：S 曲谱静态（全 48 首）· B 编曲行为（构造用例，跑 js/sound.js 里 arrange 的真源码）
+// 判据分四段：S 曲谱静态（全库首数现算，m.songs）· B 编曲行为（构造用例，跑 js/sound.js 里 arrange 的真源码）
 // · R 真渲染（OfflineAudioContext 出 PCM，从包络反推每个音头，跟曲谱对表）
 // · F 自我证伪（四种坏法必须被抓，还原后必须全绿且字节一致）。
 // 全过退出 0，有不过退出 1；它参与 check.yml 的强制门。
@@ -112,7 +112,7 @@ chk('S3', `最短音符 ≥ ${MIN_NOTE}s（再短就不像一个音，孩子跟�
 chk('S4', '每一句的起点都落在整拍上（不漂移 = 重音位置每句一致）', m.offBeat.length === 0,
   m.offBeat.length ? m.offBeat.length + ' 句错位：' + m.offBeat.slice(0, 6).join(' ') : '违例 0 · ' + airTxt);
 chk('S5', '每首全曲总拍数是整数', m.nonIntTotal.length === 0,
-  m.nonIntTotal.length ? m.nonIntTotal.join(' ') : '48 首收在整拍');
+  m.nonIntTotal.length ? m.nonIntTotal.join(' ') : m.songs + ' 首收在整拍');
 chk('S6', '句末气口 < 1 拍（停顿来自拍子，不是硬塞的空档）', m.tooMuchAir.length === 0,
   m.tooMuchAir.length ? '超过一拍：' + m.tooMuchAir.join(' ') : airTxt);
 
@@ -210,7 +210,7 @@ try {
   const rr = await send('Runtime.evaluate', { expression: 'window.__render(22050,32).then(function(a){return JSON.stringify(a);})',
     awaitPromise: true, returnByValue: true }, sessionId);
   render = JSON.parse(rr.result.value);
-  chk('R0', '48 首全部渲染出 PCM（真 WebAudio，不是算术复述）', Array.isArray(render) && render.length === m.songs,
+  chk('R0', m.songs + ' 首全部渲染出 PCM（真 WebAudio，不是算术复述）', Array.isArray(render) && render.length === m.songs,
     (render ? render.length : 0) + ' 首 · 取数 ' + (Date.now() - t0) + 'ms');
   const sumWant = render.reduce((a, x) => a + x.want, 0), sumGot = render.reduce((a, x) => a + x.got, 0);
   const sumHit = render.reduce((a, x) => a + x.hit, 0), worst = render.reduce((a, x) => Math.max(a, x.worst), 0);
@@ -234,7 +234,7 @@ try {
   const leadMin = Math.min(...render.map(x => x.lead)), leadMax = Math.max(...render.map(x => x.lead));
   chk('E2', '起唱延迟与画面高亮是同一个数（synth t0 +.14s ↔ rhyme.js +140ms），渲染实测对得上',
     /t0:c\.currentTime\+\.14/.test(SOUND) && /t0\*1000\)\+140/.test(RHYME) && leadMin >= .12 && leadMax <= .17,
-    `48 首第一个音头滞后 ${r4(leadMin)}~${r4(leadMax)}s · 逐音头最大偏差 ${worst}ms`);
+    `${m.songs} 首第一个音头滞后 ${r4(leadMin)}~${r4(leadMax)}s · 逐音头最大偏差 ${worst}ms`);
   const probe = EDGE.slice(EDGE.indexOf("'rhyme-gap'"));
   chk('E3', "_edge 的 rhyme-gap 探针口径已改成「拍格 + 休止」，没留「句间都紧挨」的老断言",
     /整拍/.test(probe.slice(0, 2400)) && !/句间都紧挨/.test(probe.slice(0, 2400)),
@@ -260,7 +260,7 @@ try {
       Math.abs(arrangeOf(padded)(L_TWO, { beat: .4 }).starts[2] - 1.2) > TOL,
       'B2 starts=' + JSON.stringify(arrangeOf(padded)(L_HALF, { beat: .4 }).starts.map(r4)) +
       ' · B3 starts=' + JSON.stringify(arrangeOf(padded)(L_TWO, { beat: .4 }).starts.map(r4)) + '（都应紧挨，不该被撑开）');
-    chk('F1c', '同一注入下 48 首真谱的气口仍是 0 处 —— 说明整拍已经由曲谱自己保证，不再靠代码补',
+    chk('F1c', m1.songs + ' 首真谱的气口仍是 0 处 —— 说明整拍已经由曲谱自己保证，不再靠代码补',
       m1.airSeams === 0 && m1.offBeat.length === 0,
       `气口 ${m1.airSeams} 处 · 起点错位 ${m1.offBeat.length} 句`);
   }

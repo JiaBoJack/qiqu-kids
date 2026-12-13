@@ -159,16 +159,6 @@ const RHYMES = [
      {text:'四只眼睛八条腿', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
      {text:'扑通扑通跳下水', notes:[[N.E,1],[N.E,1],[N.D,1],[N.D,1],[N.C,1],[N.D,1],[N.C,2]]}
    ]},
-  {id:'paishou', title:'拍手歌', cover:'person',
-   scene:sceneSVG('day',[{k:'person',x:40,y:46,w:80},{k:'heart',x:130,y:14,w:42},{k:'balloon',x:200,y:66,w:56}]),
-   lines:[
-     {text:'你拍一，我拍一', notes:[[N.G,1],[N.G,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1]]},
-     {text:'一个小孩坐飞机', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
-     {text:'你拍二，我拍二', notes:[[N.G,1],[N.G,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1]]},
-     {text:'两个小孩丢手绢', notes:[[N.D,1],[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,2]]},
-     {text:'你拍三，我拍三', notes:[[N.G,1],[N.G,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1]]},
-     {text:'三个小孩爬大山', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
-   ]},
   {id:'laju', title:'拉大锯', cover:'gift',
    scene:sceneSVG('day',[{k:'person',x:44,y:48,w:76},{k:'gift',x:142,y:70,w:60},{k:'tree',x:214,y:32,w:78}]),
    lines:[
@@ -210,15 +200,6 @@ const RHYMES = [
      {text:'给一块', notes:[[N.D,1],[N.E,1],[N.C,2]]},
      {text:'你说奇怪不奇怪', notes:[[N.G,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
    ]},
-  {id:'yueliangzou', title:'月亮走', cover:'moon',
-   scene:sceneSVG('night',[{k:'moon',x:56,y:12,w:58},{k:'person',x:130,y:52,w:70},{k:'star',x:226,y:24,w:42}]),
-   lines:[
-     {text:'月亮走', notes:[[N.G,1],[N.E,1],[N.C,2]]},
-     {text:'我也走', notes:[[N.G,1],[N.E,1],[N.C,2]]},
-     {text:'我给月亮提笆斗', notes:[[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.E,1],[N.G,1],[N.E,2]]},
-     {text:'笆斗里面两个蛋', notes:[[N.G,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]},
-     {text:'送给奶奶做早饭', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
-   ]},
   {id:'chengmen', title:'城门几丈高', cover:'bridge',
    scene:sceneSVG('day',[{k:'bridge',x:22,y:52,w:110},{k:'person',x:144,y:54,w:66},{k:'star',x:232,y:18,w:40}]),
    lines:[
@@ -248,32 +229,6 @@ const RHYMES = [
      {text:'让我数一数', notes:[[N.D,1],[N.E,1],[N.G,1],[N.A,1],[N.G,1]]},
      {text:'数来又数去', notes:[[N.G,1],[N.E,1],[N.D,1],[N.D,1],[N.C,1]]},
      {text:'一二三四五', notes:[[N.C,1],[N.C,1],[N.D,1],[N.E,1],[N.C,2]]}
-   ]},
-  {id:'lagou', title:'拉钩钩', cover:'hand',
-   scene:sceneSVG('day',[{k:'person',x:44,y:54,w:74},{k:'person',x:176,y:54,w:74},{k:'heart',x:126,y:16,w:48}]),
-   lines:[
-     {text:'拉钩钩', notes:[[N.C,1],[N.E,1],[N.G,2]]},
-     {text:'勾勾手', notes:[[N.G,1],[N.E,1],[N.C,2]]},
-     {text:'一百年', notes:[[N.D,1],[N.E,1],[N.G,2]]},
-     {text:'不许变', notes:[[N.G,1],[N.E,1],[N.C,2]]},
-     {text:'好朋友到永久', notes:[[N.A,1],[N.A,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
-   ]},
-  {id:'shuxing', title:'数星星', cover:'star',
-   scene:sceneSVG('night',[{k:'star',x:40,y:16,w:44},{k:'star',x:112,y:36,w:34},{k:'star',x:184,y:14,w:40},{k:'moon',x:236,y:44,w:48}]),
-   lines:[
-     {text:'一颗星，两颗星', notes:[[N.C,1],[N.C,1],[N.E,1],[N.E,1],[N.G,1],[N.G,2]]},
-     {text:'三颗四颗亮晶晶', notes:[[N.C5,1],[N.A,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.D,2]]},
-     {text:'数来数去数不清', notes:[[N.E,1],[N.E,1],[N.D,1],[N.D,1],[N.C,1],[N.D,1],[N.E,2]]},
-     {text:'挂在天上当灯笼', notes:[[N.D,1],[N.E,1],[N.G,1],[N.G,1],[N.E,1],[N.D,1],[N.C,2]]}
-   ]},
-  {id:'hudie', title:'小蝴蝶', cover:'butterfly',
-   scene:sceneSVG('day',[{k:'butterfly',x:70,y:34,w:72},{k:'flower',x:150,y:88,w:66},{k:'flower',x:222,y:96,w:54}]),
-   lines:[
-     {text:'小蝴蝶', notes:[[N.C,1],[N.E,1],[N.G,2]]},
-     {text:'穿花衣', notes:[[N.G,1],[N.E,1],[N.C,2]]},
-     {text:'飞到东来飞到西', notes:[[N.E,1],[N.G,1],[N.A,1],[N.G,1],[N.E,1],[N.G,1],[N.D,2]]},
-     {text:'落在花心歇一歇', notes:[[N.D,1],[N.E,1],[N.G,1],[N.E,1],[N.D,1],[N.C,1],[N.C,2]]},
-     {text:'飞呀飞呀真欢喜', notes:[[N.C5,1],[N.C5,1],[N.A,1],[N.A,1],[N.G,1],[N.E,1],[N.C,2]]}
    ]},
   {id:'jingle', title:'铃儿响叮当', cover:'gift',
    scene:sceneSVG('night',[{k:'star',x:40,y:12,w:44},{k:'star',x:180,y:8,w:50},{k:'moon',x:15,y:40,w:45},{k:'house',x:110,y:55,w:100}]),
@@ -315,17 +270,6 @@ const RHYMES = [
      {text:'小羊羔', notes:[[440,1],[523.25,1],[523.25,2]]},
      {text:'玛丽走到哪儿', notes:[[N.A,1.5,'玛'],[N.G,.5,'丽'],[N.F,1,'走'],[N.G,1,'到'],[N.A,1,'哪'],[N.A,1,''],[N.A,2,'儿']]},
      {text:'它也跟到哪儿', notes:[[N.G,1,'它'],[N.G,1,'也'],[N.A,1.5,'跟'],[N.G,.5,'到'],[N.F,4,'哪儿']]}
-   ]},
-  {id:'boat', title:'划小船', cover:'boat',
-   scene:sceneSVG('water',[{k:'sun',x:190,y:8,w:48},{k:'boat',x:70,y:54,w:115},{k:'duck',x:25,y:80,w:55}]),
-   lines:[
-     {text:'划呀划小船', notes:[[N.C,1],[N.C,1],[N.C,1],[N.D,1],[N.E,2]]},
-     {text:'河水慢慢流', notes:[[N.E,1],[N.D,1],[N.E,1],[N.F,1],[N.G,2]]},
-     {text:'笑哈哈', notes:[[N.C,.5],[N.C,.5],[N.C,1]]},
-     {text:'笑哈哈', notes:[[N.G,.5],[N.G,.5],[N.G,1]]},
-     {text:'笑哈哈', notes:[[N.E,.5],[N.E,.5],[N.E,1]]},
-     {text:'笑哈哈', notes:[[N.C,.5],[N.C,.5],[N.C,1]]},
-     {text:'水上真好玩', notes:[[N.G,1],[N.F,1],[N.E,1],[N.D,1],[N.C,3]]}
    ]},
   {id:'newyear', title:'新年好', cover:'flag',
    scene:sceneSVG('day',[{k:'flag',x:25,y:72,w:50},{k:'gift',x:150,y:62,w:60},{k:'star',x:105,y:10,w:40}]),
@@ -638,17 +582,6 @@ const RHYMES = [
      {text:'世上一切幸福愿望', notes:[[N.D,.5,'世'],[N.F,.5,'上'],[N.B,.5,'一'],[N.A,.5,'切'],[N.G,1,'幸'],[N.B,1,'福'],[N.C5,2,'愿望']]},
      {text:'全部献给你', notes:[[N.E,.5,'全'],[N.C,.5,'部'],[N.F,1,'献'],[N.E,1,'给'],[N.D,1,''],[N.C,4,'你']]}
    ]},
-  {id:'yazi', title:'六只小鸭子', cover:'duck',
-   scene:sceneSVG('water',[{k:'duckMama',x:30,y:60,w:70},{k:'duck',x:120,y:66,w:52},{k:'duck',x:180,y:70,w:48},{k:'duck',x:226,y:66,w:46}]),
-   beat:.5,
-   lines:[
-     {text:'六只小鸭，我认识', notes:[[N.E,1,'六'],[N.G,1,'只'],[N.G,1,'小'],[N.G,1,'鸭'],[N.E,1,'我'],[N.E,1,'认'],[N.D,1,''],[N.C,2,'识']]},
-     {text:'胖的瘦的，漂亮鸭', notes:[[N.D,1,'胖'],[N.G,1,'的'],[N.G,1,'瘦'],[N.G,1,'的'],[N.D,1,'漂'],[N.D,1,'亮'],[N.C,1,''],[N.C,2,'鸭']]},
-     {text:'一只小鸭背上有羽毛', notes:[[N.C,1],[N.D,1],[N.D,1],[N.G,1],[N.G,1],[N.G,1],[N.E,1],[N.E,1],[N.E,2]]},
-     {text:'它带着大家嘎嘎叫', notes:[[N.D,1],[N.D,1],[N.D,1],[N.D,1],[N.G,1],[N.G,1],[N.G,1],[N.G,2]]},
-     {text:'嘎嘎嘎嘎嘎嘎', notes:[[N.G,1],[N.G,1],[N.G,1],[N.G,1],[N.A,1],[N.G,2]]},
-     {text:'嘎嘎嘎嘎嘎嘎嘎嘎', notes:[[N.D,1],[N.G,1],[N.G,1],[N.D,1],[N.G,1],[N.G,1],[N.D,1],[N.C,2]]}
-   ]},
   {id:'chongerfei', title:'虫儿飞', cover:'firefly',
    scene:sceneSVG('night',[{k:'firefly',x:50,y:30,w:50},{k:'firefly',x:130,y:52,w:42},{k:'firefly',x:210,y:26,w:46},{k:'moon',x:240,y:60,w:46}]),
    beat:.6,
@@ -726,19 +659,7 @@ const RHYMES = [
      {text:'阿黄阿黄鹂儿不要笑', notes:[[N.G,.5],[N.G,.5],[N.G,.5],[N.G,.5],[N.E,.5],[N.D,.5],[N.C,.5],[N.A,.5],[N.G,1]]},
      {text:'等我爬上它就成熟了', notes:[[N.G,.5],[N.A,.5],[N.C,.5],[N.D,.5],[N.C,.5],[N.D,.5],[N.E,1],[N.D,1],[N.C,2]]}
    ]},
-  {id:'habagou', title:'哈巴狗', cover:'dog',
-   scene:sceneSVG('day',[{k:'dog',x:60,y:48,w:92},{k:'house',x:184,y:38,w:80},{k:'bone',x:18,y:88,w:46}]),
-   beat:.5,
-   lines:[
-     {text:'一只哈巴狗', notes:[[N.C,.5],[N.C,.5],[N.C,.5],[N.D,.5],[N.E,1]]},
-     {text:'坐在大门口', notes:[[N.E,.5],[N.E,.5],[N.E,.5],[N.F,.5],[N.G,1]]},
-     {text:'眼睛黑黝黝', notes:[[N.A,.5],[N.G,.5],[N.E,.5],[N.F,.5],[N.E,1]]},
-     {text:'想吃肉骨头', notes:[[N.G,.5],[N.G,.5],[N.D,.5],[N.E,.5],[N.C,2]]},
-     {text:'一只哈巴狗', notes:[[N.C,.5],[N.C,.5],[N.C,.5],[N.D,.5],[N.E,1]]},
-     {text:'吃完肉骨头', notes:[[N.E,.5],[N.E,.5],[N.E,.5],[N.F,.5],[N.G,1]]},
-     {text:'尾巴摇一摇', notes:[[N.A,.5],[N.G,.5],[N.E,.5],[N.F,.5],[N.E,1]]},
-     {text:'向我点点头', notes:[[N.G,.5],[N.G,.5],[N.D,.5],[N.E,.5],[N.C,2]]}
-   ]}
+
 ];
 /* 曲谱核实等级（第四十四批·对谱重建）。逐音对照 jianpu-db（https://github.com/Francium-223/jianpu-db，
    58,208 首数字谱，儿歌部分全部是站点 OCR 转写、status=ok 的人工校对谱只有 43 首且都是游戏音乐）里
@@ -748,10 +669,10 @@ const RHYMES = [
    rhyme = 各地传唱、本无固定曲谱的童谣（不是抄错，是这种东西没有“原曲”）；
    u = 有明确曲作者的发表曲目，但手头谱面证实不了 —— 详情页标「曲谱待核对」，不装作核过。 */
 const MELODY_LV = Object.assign(
-  {tigers:'v2',stars:'v2',bday:'v2',dashu:'v2',songbie:'v2',shishang:'v2',chongerfei:'v2',woniu:'v2'},
-  {carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1'},
-  {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',paishou:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',yueliangzou:'rhyme',chengmen:'rhyme',pai:'rhyme',lagou:'rhyme',shuxing:'rhyme',hudie:'rhyme',boat:'rhyme',xingfu:'rhyme',habagou:'rhyme'},
-  {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',yazi:'u'});
+  {tigers:'v2',stars:'v2',bday:'v2',songbie:'v2',shishang:'v2',chongerfei:'v2'},
+  {carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
+  {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',chengmen:'rhyme',pai:'rhyme',xingfu:'rhyme',},
+  {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',});
 const MELODY_NOTE = {v1:'曲谱只找到一处谱站，未做交叉核实',rhyme:'童谣：各地唱法不同，本无固定曲谱',u:'曲谱待核对，可能与我记忆里的调子有出入'};
 const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
 

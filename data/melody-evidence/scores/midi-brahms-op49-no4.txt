@@ -1,0 +1,27 @@
+% midi-brahms-op49-no4.txt
+% 出处 https://commons.wikimedia.org/wiki/File:Guten_Abend,_gut_Nacht_(Wiegenlied).mid
+% 原始文件 https://upload.wikimedia.org/wikipedia/commons/4/49/Guten_Abend%2C_gut_Nacht_%28Wiegenlied%29.mid
+title=睡吧宝贝（原曲 Johannes Brahms Wiegenlied Op.49 No.4，公有领域）
+transcriber=midi-auto(track1 melody)
+status=verified-live
+source=commons-midi-95676787
+%--
+取回 2026-12-13 本机 curl HTTP 200 · 3048 字节 · 仓库内副本 midi/brahms-op49-no4-commons.mid
+sha256 c6419d7d354642f0c94e605c599640fd01ddeb775d5c15345d41ee0f18bcafdc
+sha1   59340beef0af6e5eabba9e11ac91fa5fff20fce4（Wikimedia imageinfo API 自报 sha1 同值）
+MIDI 头：format 1 · 5 tracks · 384 tpqn · API duration 62.98828125 秒
+track1（主旋律 prog=[64] 钢琴）音符 51 个 · 音域 MIDI 62..74
+track1 音高序列：66 66 69 66 66 69 66 69 74 73 71 71 69 64 66 67 64 64 66 67 64 67 73 71 69 73 74 62 62 74 71 67 69 66 62 67 69 71 69 62 62 74 71 67 69 66 62 67 66 64 62
+整体移调 -2 半音后落在 C 大调（60..72），折成首调唱名串（1=do…7=si，去八度）：
+335335351766523422342476571111645314565111645314321
+账本 shuibaobei 八句 deg 是否为该串连续子串（命中 8/8）：
+命中 第1句 3353353517　「睡吧，睡吧，我亲爱的宝贝」
+命中 第2句 6652342234　「妈妈的双手轻轻摇着你」
+命中 第3句 2476571　「摇篮摇你快快安睡」
+命中 第4句 111645314　「夜已安静被里多温暖」
+命中 第5句 3353353517　「睡吧，睡吧，我亲爱的宝贝」
+命中 第6句 6652342234　「爸爸的手臂永远保护你」
+命中 第7句 2476571　「世上一切幸福愿望」
+命中 第8句 314321　「全部献给你」
+
+判定：本文件是「公有领域原作旋律」的落盘证据，与 jianpujia / qupu123 / fysongs / jp114 等谱站无隶属关系，按 M15 口径计为一个独立上游。
