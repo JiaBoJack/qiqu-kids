@@ -174,8 +174,14 @@ const LED = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/melody-sources.json
    按 R2 那条「要往回抬只能靠真去找第二家」的路子抬回 v2（u 少 1、v1 少 1，故 v1+u 29 → 27）；
    evidence 是「入库谱面份数」的下限，本批新增 2 份 MIDI 转写谱 73 → 75，地板取 74；
    miss 是新判据 M18 的账：389 条站点声称里仍有 48 条非 v2 句在该站入库谱面里对不上，
-   本批先如实记进基线（只减不增），v2 档另设 0 不中的硬红线。 */
-const BASE = { v2: 4, u: 8, v1u: 27, lyric: 5, leap: 5, v1zero: 0, evidence: 74, rhyme: 9, miss: 48 };
+   本批先如实记进基线（只减不增），v2 档另设 0 不中的硬红线。
+   R4 例外一处：u 8 → 12。理由 —— 新判据 M19 逐首量「v1 的逐句出处覆盖率」（阈值沿用库里
+   已有的九成尺子，不是新发明的门槛），《春天在哪里》14/30（47%）、《找朋友》5/6、《小毛驴》8/9、
+   《一分钱》7/8 四首达不到，挂在 v1 就是在对家长夸大证据（屏上「曲谱只有一处独立来源」听着像
+   整首都有据），按 R1 那次的同一处理降到 u（待核对）：`v1+u` 仍是 27 一句没涨，涨的只是 u 的上界。
+   方向照实记：这是「假话少四句」换「待核对多四首」，同一批还补回 2 处真命中（friends 第4句、
+   xiaoyanzi 第13句），M18 现算 392 条声称、v2 档 0 不中、其余档 48 不中一条没涨。 */
+const BASE = { v2: 4, u: 12, v1u: 27, lyric: 5, leap: 5, v1zero: 0, evidence: 74, rhyme: 9, miss: 48 };
 const BEAT_CAP = 12;   // M12 单句拍数上限，第四十五批改谱后的全库实测最大值
 
 function diffSongs(a, b) { const x = new Set(a), y = new Set(b); return [a.filter(i => !y.has(i)), b.filter(i => !x.has(i))]; }
@@ -499,6 +505,31 @@ function checkM18(led, base) {
       '（硬红线 0）· 其余档不中 ' + miss + '（基线 ≤' + base + '）· 声称该站却无该站入库谱面 ' + bare +
       ' · 引用不存在的谱面文件 ' + gone + ' 处 · 分站命中 ' + top + (bad.length ? ' · 首处：' + bad[0] : '') };
 }
+/* M19（第四十七批 R4）：档位那句「曲谱只有一处独立来源」，账本里从来没有一个字段对着它量过。
+   M4/M15/M17/M18 全部只看 v2，M14 只问「v1 这首歌整首有没有**至少一句**出处」——
+   于是《春天在哪里》30 句里 16 句在任何谱面中都找不到（覆盖 47%），照样挂着 v1，
+   详情页对家长的读数是「有一处独立来源」，听起来像整首都有据，实际一半是我记忆里凑的。
+   口径沿用库里已有的那把「九成」尺子（M4 的 v2 双站率、M17 的档位对齐都是 ≥0.9），不是新发明：
+   **v1 档要求整首逐句出处覆盖率 ≥90%**，达不到的挂 u（「曲谱待核对，可能与我记忆里的调子有出入」
+   ——这句对半凭空造的歌才是实话）。补引的口径同时收紧：只认**同名谱文件**（文件名去 .txt 与
+   _N 后缀等于歌名）里 ≥4 音的连续命中，跨歌命中与两三音的图案一律不算证据（防 M18 式的假命中）。
+   u / rhyme 档不做覆盖率要求（它们本来就自认没核实），但逐首打出来当观察值，供后续批次继续攻谱。 */
+const V1_COV = 0.9;
+function checkM19(led) {
+  const cov = l => { const ls = led.songs[l].lines || []; const n = ls.filter(x => (x.sites || []).length || (x.files || []).length).length; return { n, tot: ls.length, r: ls.length ? n / ls.length : 1 }; };
+  const v1 = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === 'v1');
+  const bad = v1.filter(id => cov(id).r < V1_COV);
+  const worst = v1.map(id => Object.assign({ id }, cov(id))).sort((a, b) => a.r - b.r)[0] || { id: '', r: 1, n: 0, tot: 0 };
+  const lo = k => Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === k)
+    .map(id => cov(id)).reduce((a, c) => [a[0] + c.n, a[1] + c.tot], [0, 0]);
+  const pct = x => Math.round(x * 100) + '%';
+  const g = {}; ['v1', 'u', 'rhyme', 'v2'].forEach(k => { const s = lo(k); g[k] = s[1] ? pct(s[0] / s[1]) : '—'; });
+  return { ok: bad.length === 0, bad, worst, v1n: v1.length, g,
+    d: '逐句出处覆盖率（判据只看 v1，阈值 ' + pct(V1_COV) + '，与 M4/M17 的九成同一把尺）· v1 ' + v1.length +
+      ' 首里不满九成 ' + bad.length + ' 首' + (bad.length ? '：' + bad.map(i => led.songs[i].title + ' ' + cov(i).n + '/' + cov(i).tot + '（' + pct(cov(i).r) + '）').join('、') : '') +
+      ' · 最低 ' + ((led.songs[worst.id] || {}).title || '无') + ' ' + worst.n + '/' + worst.tot + '（' + pct(worst.r) + '）' +
+      ' · 分档全库 ' + ['v1', 'u', 'rhyme', 'v2'].map(k => k + ' ' + g[k]).join(' · ') };
+}
 function checkM14(led, base) {
   const v1 = Object.keys(led.songs || {}).filter(id => (led.songs[id] || {}).lv === 'v1');
   const zero = v1.filter(id => !(led.songs[id].lines || []).some(l => (l.sites || []).length || (l.files || []).length));
@@ -625,6 +656,8 @@ const m17 = checkM17(LV, LED, true);
 chk('M17', '档位与站点级同源表双向对齐：挂着 v2 就得真有两个独立上游，真有独立上游的也不许躲在低档里', m17.ok, m17.d);
 const m18 = checkM18(LED, BASE.miss);
 chk('M18', '账本每句写的「这串音在 X 站找到了」，必须真能在 X 站入库的那份谱面里逐音找到——站名不许空头', m18.ok, m18.d);
+const m19 = checkM19(LED);
+chk('M19', '档位那句「只有一处独立来源」得整首都对得上：v1 的逐句出处覆盖率必须 ≥90%，做不到就挂「待核对」', m19.ok, m19.d);
 
 /* ================= 页内：真页面里这些说明真的看得见 ================= */
 const MIME = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/html', '.png': 'image/png', '.json': 'application/json', '.svg': 'image/svg+xml', '.mp3': 'audio/mpeg' };
@@ -895,9 +928,9 @@ try {
   fake17b.songs.bday.lv = 'v1';
   const u17 = checkM17(LV, fake17b, true);
   chk('F11', '自证 M17 有牙齿：靠转载站冒充双站的歌，旧口径（只认人手声明的同源对）判绿、站点级同源表必须判红；抹掉本批新挣来的 commons-midi，抬回 v2 的两首得立刻跌回假 v2；再把真有双上游的《生日快乐》压成 v1，「埋没证据」那个方向也得红',
-    v2back.length === 2 && o17.ok && n17.over.length === 2 && c17.over.length === 2 && !c17.ok && stripped > 0 && u17.under.indexOf('bday') >= 0 && !u17.ok,
-    '同一批数据 · 旧口径假 v2 ' + o17.over.length + ' 首 → 判' + (o17.ok ? '绿（这就是 M15 漏检的那一格）' : '红')
-      + '；新口径假 v2 ' + n17.over.length + ' 首 → 判' + (n17.ok ? '绿（说明判据没牙齿）' : '红') + '（' + n17.over.map(i => (LED.songs[i] || {}).title || i).join('、') + '）'
+    v2back.length === 2 && o17.over.length === 0 && n17.over.length === 2 && c17.over.length === 2 && !c17.ok && stripped > 0 && u17.under.indexOf('bday') >= 0 && !u17.ok,
+    '同一批数据 · 旧口径假 v2 ' + o17.over.length + ' 首 → 这四首一个字都看不见（这就是 M15 漏检的那一格），可它在「埋没证据」那一向反倒报出 ' + o17.under.length + ' 首（' + o17.under.map(i => (LED.songs[i] || {}).title || i).join('、') + '）——全是转载站撑起来的假双站，旧口径两头都算不对'
+      + '；新口径假 v2 ' + n17.over.length + ' 首 → 判' + (n17.ok ? '绿（说明判据没牙齿）' : '红') + '（' + n17.over.map(i => (LED.songs[i] || {}).title || i).join('、') + '）· 埋没证据 ' + n17.under.length + ' 首'
       + ' · 抹掉 commons-midi（' + stripped + ' 句）后抬回 v2 的两首：假 v2 ' + c17.over.length + ' 首（' + c17.over.map(i => (LED.songs[i] || {}).title || i).join('、') + '）→ 判' + (c17.ok ? '绿（说明这轮的 v2 不是靠真上游挣的）' : '红')
       + ' · 反向把 bday 压成 v1：低档埋没证据 ' + u17.under.length + ' 首（' + u17.under.join(',') + '）→ 判' + (u17.ok ? '绿（说明判据没牙齿）' : '红')
       + ' · 本批真实读数 ' + m17.d + ' · 账本与产品文件零改动（只在内存里改）');
@@ -919,6 +952,22 @@ try {
     m18.ok && !f18.ok && f18.v2miss === m18.v2miss + reverted + 1 && f18.bare === m18.bare + 1,
     '真实读数 ' + m18.d + ' · 还原后（撤 ' + reverted + ' 处补引 + 挂回 1 句 qupu123 + 凭空加 1 个站名）：v2 档不中 ' + m18.v2miss + ' → ' + f18.v2miss +
       ' · 有站名却无该站入库谱面 ' + m18.bare + ' → ' + f18.bare + ' → 判' + (f18.ok ? '绿（说明判据没牙齿）' : '红') + ' · 账本与谱面文件零改动（只在内存里改）');
+  /* M19 的牙齿（第四十七批 R4）：两个方向都咬——
+     ① 把本批刚降到 u 的《春天在哪里》按降档前的账挂回 v1（30 句只有 14 句有出处），必须红；
+     ② 拿现存 v1 里句子最少的那首，删掉它任意一句的出处（覆盖率跌破九成），也必须红——
+        这条防的是「以后有人拿短句歌蒙过去：整首七八句、漏两句照样 87%」。 */
+  const fake19 = JSON.parse(JSON.stringify(LED));
+  fake19.songs.chuntianzaina.lv = 'v1';
+  const t19a = checkM19(fake19);
+  const tiny = Object.keys(LED.songs).filter(id => LED.songs[id].lv === 'v1')
+    .sort((a, b) => LED.songs[a].lines.length - LED.songs[b].lines.length)[0];
+  const fake19b = JSON.parse(JSON.stringify(LED));
+  fake19b.songs[tiny].lines[0].sites = []; fake19b.songs[tiny].lines[0].files = [];
+  const t19b = checkM19(fake19b);
+  chk('F13', '自证 M19 有牙齿：把刚降到「待核对」的《春天在哪里》挂回 v1（14/30 句有出处），必须当场判红；再删掉最短那首 v1 曲一句出处，覆盖率跌破九成也得红',
+    m19.ok && !t19a.ok && t19a.bad.indexOf('chuntianzaina') >= 0 && !t19b.ok && t19b.bad.indexOf(tiny) >= 0 && t19b.worst.r < V1_COV,
+    '真实读数 ' + m19.d + ' · 把 chuntianzaina 挂回 v1：不满九成 ' + t19a.bad.length + ' 首（' + t19a.bad.map(i => LED.songs[i].title).join('、') + '）→ 判' + (t19a.ok ? '绿（说明判据没牙齿）' : '红') +
+      ' · 删《' + LED.songs[tiny].title + '》第 1 句出处（' + (LED.songs[tiny].lines.length - 1) + '/' + LED.songs[tiny].lines.length + ' 句）：最低覆盖率降到 ' + Math.round(t19b.worst.r * 100) + '% → 判' + (t19b.ok ? '绿（说明判据没牙齿）' : '红') + ' · 账本与产品文件零改动（只在内存里改）');
   chk('E5', '全程零控制台报错、零未捕获异常', PERR.length === 0, '遍历 ' + pageOut.total + ' 首 + 家长中心 · 异常 ' + PERR.length + ' 条' + (PERR.length ? ' · ' + PERR.slice(0, 2).join(' | ') : ''));
 } catch (e) {
   chk('E0', '门自身跑完（页面、CDP、注入都没卡死）', false, String(e && e.message || e).slice(0, 220));

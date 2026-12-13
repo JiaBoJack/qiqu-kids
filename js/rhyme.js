@@ -665,7 +665,8 @@ const RHYMES = [
    58,208 首数字谱，儿歌部分全部是站点 OCR 转写、status=ok 的人工校对谱只有 43 首且都是游戏音乐）里
    收录的真实谱面得出，完整账本见 data/melody-sources.json，第三十四道门 tools/_melody-check.mjs 钉住
    「账本 == 曲谱」，谁改了调子而没改账本就红。
-   v2 = 至少两个互不隶属的上游逐句命中（同一份制谱稿被两家转载只算一个，见 M17）；v1 = 只有一个独立上游；
+   v2 = 至少两个互不隶属的上游逐句命中（同一份制谱稿被两家转载只算一个，见 M17）；v1 = 只有一个独立上游，
+   且整首九成以上的句子都在谱面里找得到出处（逐句覆盖率由 M19 盯，第四十七批 R4 起）；
    rhyme = 各地传唱、本无固定曲谱的童谣（不是抄错，是这种东西没有“原曲”）；
    u = 有明确曲作者的发表曲目，但手头谱面证实不了 —— 详情页标「曲谱待核对」，不装作核过。 */
 const MELODY_LV = Object.assign(
@@ -681,12 +682,23 @@ const MELODY_LV = Object.assign(
   // 对账「声称的这个站，谱面里到底有没有这串音」，所以这两首的 v2 是被内容钉住的，不是被站名钉住的。
   // shishang/chongerfei 仍在 v1：它们只有 jianpujia↔qupu123 那一家，没有第二个独立上游。
   {tigers:'v2',stars:'v2',bday:'v2',songbie:'v2'},
-  {shishang:'v1',chongerfei:'v1',carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
+  // friends/chuntianzaina/xiaomaolu/yifenqian 从 v1 挪进 u（第四十七批 R4）：v1 那句话说的是
+  // 「曲谱只有一处独立来源」，可账本逐句一算，这四首里有相当比例的句子在任何谱面中都找不到——
+  // 《春天在哪里》30 句只有 14 句有出处（47%）、《找朋友》5/6（83%）、《小毛驴》8/9（89%）、
+  // 《一分钱》7/8（88%）。剩下的那些句子不是抄来的，是我记忆里凑的；挂在 v1 等于把这件事藏起来。
+  // 门槛沿用 v2 那把「九成」尺子（M4/M17 早就在用），不是新发明的标准。
+  // 同一批补回两处真命中：《小燕子》第 13 句（12 音，同名谱 小燕子.txt#15 + 小燕子_4.txt#18）
+  // 与《找朋友》第 4 句（6 音，找朋友_4.txt#15）——都是「同名谱文件 + ≥4 音连续命中」，
+  // 补完《小燕子》13/13 句全覆盖留在 v1，《找朋友》仍差第 6 句（只有 31 两个音，不算证据）。
+  // 门里 M19 从此逐首查 v1 的逐句出处覆盖率，不满九成就得挂在 u 上。
+  {shishang:'v1',chongerfei:'v1',carrot:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
   {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',chengmen:'rhyme',pai:'rhyme'},
   // xingfu 从 rhyme 挪进 u（第四十七批 R1）：它是 If You're Happy and You Know It 的中文填词，
   // 有明确曲谱可查（fysongs 站内就有两份），挂在「本无固定曲谱的童谣」下面等于对家长说假话。
   // 门里 M16 从此盯住这件事：rhyme 档只许出现在 tools/_melody-check.mjs 的人手白名单里。
-  {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',xingfu:'u',});
+  // friends/chuntianzaina/xiaomaolu/yifenqian 也从 v1 挪了进来（第四十七批 R4，理由见上面 v1 那一段）：
+  // 它们的旋律有一半上下是记忆里凑的，「有一处独立来源」说不出口，「待核对」才是实话。
+  {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',xingfu:'u',friends:'u',chuntianzaina:'u',xiaomaolu:'u',yifenqian:'u',});
 const MELODY_NOTE = {v1:'曲谱只有一处独立来源，未做交叉核实',rhyme:'童谣：各地唱法不同，本无固定曲谱',u:'曲谱待核对，可能与我记忆里的调子有出入'};
 const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
 
