@@ -665,18 +665,23 @@ const RHYMES = [
    58,208 首数字谱，儿歌部分全部是站点 OCR 转写、status=ok 的人工校对谱只有 43 首且都是游戏音乐）里
    收录的真实谱面得出，完整账本见 data/melody-sources.json，第三十四道门 tools/_melody-check.mjs 钉住
    「账本 == 曲谱」，谁改了调子而没改账本就红。
-   v2 = 至少两个互不隶属的谱站逐句命中；v1 = 只有一个谱站命中；
+   v2 = 至少两个互不隶属的上游逐句命中（同一份制谱稿被两家转载只算一个，见 M17）；v1 = 只有一个独立上游；
    rhyme = 各地传唱、本无固定曲谱的童谣（不是抄错，是这种东西没有“原曲”）；
    u = 有明确曲作者的发表曲目，但手头谱面证实不了 —— 详情页标「曲谱待核对」，不装作核过。 */
 const MELODY_LV = Object.assign(
-  {tigers:'v2',stars:'v2',bday:'v2',songbie:'v2',shishang:'v2',chongerfei:'v2'},
-  {carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
+  // tigers/stars/shishang/chongerfei 从 v2 挪进 v1（第四十七批 R2）：它们原先并列引 jianpujia 与 qupu123
+  // 当「两个互不隶属的谱站」，而这两个站是**同一份制谱稿的转载**——整库谱面现算有 4 条逐字符相同的
+  // 整行（最长 76 字符，见证 data/melody-sources.json 的 `_sameOriginSites`），76 个字符连记号都错得
+  // 一模一样不可能是两次独立 OCR。去掉同源之后它们 0 句真有 2 个上游，不配自称「已对两个谱站核实」。
+  // 门里 M17 从此双向查：挂 v2 却没有九成双上游 → 红；真有九成双上游却挂在低档 → 也红。
+  {bday:'v2',songbie:'v2'},
+  {tigers:'v1',stars:'v1',shishang:'v1',chongerfei:'v1',carrot:'v1',friends:'v1',ducks:'v1',painter:'v1',jingle:'v1',shuijiao:'v1',xiaotuzi:'v1',diushoujuan:'v1',xiaoyanzi:'v1',xiaoluohao:'v1',chuntianzaina:'v1',xiaomaolu:'v1',yifenqian:'v1',shangxue:'v1',shuibaobei:'v1',dashu:'v1',woniu:'v1'},
   {mouse:'rhyme',lullaby:'rhyme',hama:'rhyme',laju:'rhyme',baitu:'rhyme',piqiu:'rhyme',sanlun:'rhyme',chengmen:'rhyme',pai:'rhyme'},
   // xingfu 从 rhyme 挪进 u（第四十七批 R1）：它是 If You're Happy and You Know It 的中文填词，
   // 有明确曲谱可查（fysongs 站内就有两份），挂在「本无固定曲谱的童谣」下面等于对家长说假话。
   // 门里 M16 从此盯住这件事：rhyme 档只许出现在 tools/_melody-check.mjs 的人手白名单里。
   {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',xingfu:'u',});
-const MELODY_NOTE = {v1:'曲谱只找到一处谱站，未做交叉核实',rhyme:'童谣：各地唱法不同，本无固定曲谱',u:'曲谱待核对，可能与我记忆里的调子有出入'};
+const MELODY_NOTE = {v1:'曲谱只有一处独立来源，未做交叉核实',rhyme:'童谣：各地唱法不同，本无固定曲谱',u:'曲谱待核对，可能与我记忆里的调子有出入'};
 const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
 
 const Rhyme = {id:null, playing:false, mode:'', done:false, seq:0};
