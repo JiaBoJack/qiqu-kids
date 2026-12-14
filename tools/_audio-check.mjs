@@ -16,7 +16,7 @@ const AU = path.join(ROOT, 'audio');
 const CHROME_BIN = (process.env.CHROME_BIN || (typeof process.getBuiltinModule === "function" ? ["C:/Program Files/Google/Chrome/Application/chrome.exe","C:/Program Files (x86)/Google/Chrome/Application/chrome.exe","/usr/bin/chromium-browser","/usr/bin/chromium","/usr/bin/google-chrome","/snap/bin/chromium","/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find((p) => process.getBuiltinModule("fs").existsSync(p)) : "chrome") || "chrome");
 // 探针这侧要按「带后缀的文件名」判存在（mp3 / ogg 两套后缀都有），node 那侧的键集合走
 // tools/audio-keys.mjs 的 diskKeys()。此前这里只 filter .mp3，
-// 第四十八批那 55 条真人演唱 .ogg 既不会被算成「在用」也不会被算成孤儿——整批内容对门隐形，
+// 第四十八批那一批真人演唱 .ogg 既不会被算成「在用」也不会被算成孤儿——整批内容对门隐形，
 // 正是这一门当初要抓的那类错（探针和口径各抄一份，一边漂了另一边不知道）。
 const AUDIO_FILE = /\.(mp3|ogg)$/;
 const have = fs.readdirSync(AU).filter(f => AUDIO_FILE.test(f));

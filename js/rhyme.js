@@ -705,7 +705,7 @@ const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(
 const Rhyme = {id:null, playing:false, mode:'', done:false, seq:0};
 /* 真人演唱曲库（第四十八批）：曲目录音来自 js/recordings.js，那份读数由 tools/_recording-check.mjs
    逐条对着磁盘上的 audio/*.ogg 现量现比。这批歌刻意**不进 RHYMES**：RHYMES 的每条都带着逐句音符
-   （lines[].notes），是第四十四批起逐音对过谱的东西；这 55 首我只核了「录音 + 歌词文本」，
+   （lines[].notes），是第四十四批起逐音对过谱的东西；这批歌我只核了「录音 + 歌词文本」，
    没有逐音核过谱，塞进 RHYMES 就等于让「播放跟唱」拿我脑子里的调子冒充原曲——正是 R4 刚砍掉的那种事。
    所以它们走单独一条渲染路（renderRecSong）：只有成品演唱 + 歌词，没有跟唱旋律。 */
 const REC_LIST = (typeof REC_SONGS!=='undefined' && Array.isArray(REC_SONGS)) ? REC_SONGS : [];
@@ -715,7 +715,7 @@ function recOf(id){ return REC_ONLY.some(r=>r.id===id) ? REC_BY_ID[id] : null; }
 function recAny(id){ return REC_LIST.some(r=>r.id===id) ? REC_BY_ID[id] : null; }
 // 演唱文件名：全站只在这一处拼。真人演唱那批是 audio/v_<id>.ogg（v=vocal），落回旧口径才是 r_<id>.mp3；
 // 前缀写成拼接而不是把整个文件名抄进 js/recordings.js，是为了 tools/audio-keys.mjs 能从源码里扫到
-// 「v_ 这一族」——表里若存整串文件名，扫不到拼键点，这 55 条对门就是隐形的（当年探针漏登记 s_<id>_0
+// 「v_ 这一族」——表里若存整串文件名，扫不到拼键点，这一族对门就是隐形的（当年探针漏登记 s_<id>_0
 // 那一族，64 条在用的报题录音被整批报成孤儿、同时「报题丢了」查不出来，见 tools/audio-keys.mjs 开头）
 function songFile(id){ return recAny(id) ? 'audio/v_'+id+'.ogg' : 'audio/r_'+id+'.mp3'; }
 function rhymePool(){ return ageList(RHYMES,'rhyme').concat(REC_ONLY.map(r=>({id:r.id,title:r.title,rec:true}))); }

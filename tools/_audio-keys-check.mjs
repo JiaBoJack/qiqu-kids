@@ -33,7 +33,7 @@ const NREC = recordings().length;
 const uni = keyUniverse();
 const famCount = {};
 uni.forEach(v => famCount[v.fam] = (famCount[v.fam] || 0) + 1);
-// 磁盘口径必须两种后缀都看：只看 .mp3 的话，真人演唱那 55 条 .ogg 在这个门里根本不存在
+// 磁盘口径必须两种后缀都看：只看 .mp3 的话，真人演唱那一族 .ogg 在这个门里根本不存在
 const disk = diskKeys(path.join(ROOT, 'audio'));
 
 // ---------- A 口径规模 ----------
@@ -260,9 +260,13 @@ chk('E9', '两族撞同一个键 → 口径当场抛错', /音频键重复/.test
 const e10 = rec({uni: dropFam('song-rec')});
 chk('E10', `证伪：口径漏掉 song-rec 一族 → 报 ${NREC} 孤儿 + ${NREC} 页面独有`,
   e10.orphan.length === NREC && e10.browserOnly.length === NREC, e10.orphan.length + '/' + e10.browserOnly.length);
-const e11 = rec({disk: new Set([...disk].filter(k => k !== 'v_stars'))});
-chk('E11', '藏掉一条 v_stars.ogg → 判成缺文件（这一族不许当「有意留空」放过）',
-  e11.missing.length === 1 && e11.missing[0] === 'v_stars', e11.missing.join(','));
+// 藏的这条从当前表里现取，不写死 id：第四十八批这里钉的是 `v_stars`，第四十九批《小星星》被
+// 用户裁决下架（曲名挂错那一组），于是这颗注入拿一个盘上根本不存在的键去藏，missing 恒为 0——
+// 牙齿掉了门自己不会说，是跑起来 FAIL 才看得见。取首条即可，内容再怎么增减它都咬得住。
+const recProbe = recordings()[0];
+const e11 = rec({disk: new Set([...disk].filter(k => k !== 'v_' + recProbe))});
+chk('E11', `藏掉一条 v_${recProbe}.ogg → 判成缺文件（这一族不许当「有意留空」放过）`,
+  e11.missing.length === 1 && e11.missing[0] === 'v_' + recProbe, e11.missing.join(','));
 
 // ---------- 汇总 ----------
 const bad = rows.filter(r => !r.ok);

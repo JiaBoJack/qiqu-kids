@@ -7,7 +7,7 @@
 //      此前栽过一次：文档抄了一份量出来的数，音频后来换了，读数没人再对——所以读数一律现场重算。
 //   ③ 歌词本身：条数、时间轴单调、末句不许越过录音实长、不许混进「作词 / ---End--- / (Music)」这种非歌词行。
 // 每条判据都配一段注入样本（在内存里改，不落盘），证明它真的会红——判据写坏了这门立刻变红。
-// R 组是唯一的例外也是必须的一组：起一次真页面把「儿歌」列表和 55 条详情页各渲染一遍。
+// R 组是唯一的例外也是必须的一组：起一次真页面把「儿歌」列表和每一条真人演唱详情页各渲染一遍（条数现算）。
 //   本批产品代码里那两处 ART.music() —— js/art.js 有 143 枚键，music 是 ICONS 里的名字，
 //   ART 里根本没有 —— 静态比对一条都抓不到（语法合法、表里读数全对、文件名也拼得出来），
 //   抓到它的是 `_audit` 的 ART 键对账；这一组把同一件事在门里再钉一遍，并配 E10 自证它不是摆设。
@@ -79,7 +79,14 @@ function readOgg(buf){
 const durOf = g => g.head ? (g.lastGranule - g.head.preSkip) / 48000 : NaN;
 
 // ---------- 三条歌词判据的公共实现（真表跑一遍、注入样本跑同一遍，判据不许有第二份）----------
-const CREDIT = /^[\s\-\u2014\u2013]*(作词|作曲|编曲|制作人|混音|录音|出品|发行|歌词|lrc|music|lyric|end|fin|over)\b/i;
+// ⚠ 这里原来整条结尾是 `\b`：JS 的 `\w` 只有 [A-Za-z0-9_]，中文与「：」都不是词字符，
+// 所以 `^(作词|作曲|...)\b` 对「作词：张三」这种行**永远不成立**——门里 C1 那句「不许混进作词行」
+// 从第四十八批起对中文署名行一次都没红过（实测 `OLD.test('作词：张三') === false`）。
+// 第四十九批就是在**已入库并通过这道门**的 36 条里量出 5 行真人声轨上屏的署名行
+// （《捉泥鳅》词：/曲：两行、《小手拍拍》指导老师、《无敌小可爱》版权公司、《花儿朵朵向太阳》木吉他），
+// 这四首全是 sync=true，也就是这 5 行**带着时间轴排在歌词里**——孩子点第一句听到的就是「词：侯德健」。
+// 改法：中文标签用「后面不许再接中英数」代替 `\b`，ASCII 标签仍走 `\b`（`ending` 不许被当成 `end`）。
+const CREDIT = /^[\s\-\u2014\u2013]*(作词|作曲|编曲|制作人|混音师|混音|录音师|录音|母带|出品|发行|版权公司|指导老师|歌词|词|曲|和声|合声|木吉他|吉他|贝斯|鼓手|鼓|lrc|music|lyric|end|fin|over)(?:\b|(?![A-Za-z0-9\u4e00-\u9fff]))/i;
 // 「by」必须独立成词：写成 by\s*xxx 会把《鲨鱼宝宝》里那句 "Baby Shark" 当成署名行砍掉（真踩过）
 const CREDIT2 = /(全部歌词|歌词制作|歌词添加|未经许可|严禁|版权所有|(?:^|[\s(（【])by\s+[\u4e00-\u9fffA-Za-z]+$)/i;
 function lyricIssues(list, dur){
@@ -119,7 +126,7 @@ function loadAll(){
   return {entries, audit, diskOgg, items};
 }
 
-// ---------- 真页面渲染（起一次 chromium，把「儿歌」列表与 55 条详情页各走一遍） ----------
+// ---------- 真页面渲染（起一次 chromium，把「儿歌」列表与每一条真人演唱详情页各走一遍） ----------
 const CHROME = (() => {
   if(process.env.CHROME_BIN && fs.existsSync(process.env.CHROME_BIN)) return process.env.CHROME_BIN;
   const c = ['/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome',
@@ -206,8 +213,19 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
     Math.min(...kbps) > 30 && Math.max(...kbps) < 46,
     Math.min(...kbps).toFixed(1) + '–' + Math.max(...kbps).toFixed(1) + ' kbps');
   const totBytes = got.reduce((a, x) => a + x.size, 0), totDur = got.reduce((a, x) => a + x.dur, 0);
-  chk('A10', '总时长与总量对得上（130 分钟量级、比源小一个数量级）',
-    totDur > 7500 && totDur < 8200, (totDur / 60).toFixed(1) + ' 分钟 · ' + (totBytes / 1048576).toFixed(1) + ' MB · ' + totBytes + ' 字节');
+  // 第四十八批这里写的是 `totDur > 7500 && totDur < 8200`——那是「55 条 · 130 分钟」那一批的绝对量级，
+  // 抄的是当时那一版读数。第四十九批按用户裁决下架 19 条，总时长合法地掉到 79.8 分钟，这道判据
+  // 当场红在「内容变少了」本身，而「条数缩水」该由 tools/_selfcheck.mjs 的 FLOOR（改考卷需用户同意）守，
+  // 不该由这道「音轨对不对」的门守。改成两条与条数无关的账：盘上逐条实测之和 == 审计表声明之和
+  // （字节与时长都算，E1 截短 / E2 换末页 / E6 改审计表数字都会同时红到这里），
+  // 外加整库平均单条仍落在 60~400s（防止有人把整曲换成 30 秒片段而条数不变）。
+  const dDur = audit.reduce((a, x) => a + parseFloat(x['入库时长s']), 0);
+  const dBytes = audit.reduce((a, x) => a + parseInt(x['入库字节'], 10), 0);
+  const avgDur = totDur / entries.length;
+  chk('A10', '总时长/总量 == 审计表声明之和（容差 0.05s/条），且平均单条仍是整首歌（60~400s）',
+    Math.abs(totDur - dDur) <= entries.length * 0.05 && totBytes === dBytes && avgDur > 60 && avgDur < 400,
+    (totDur / 60).toFixed(1) + ' 分钟 · ' + (totBytes / 1048576).toFixed(1) + ' MB · ' + totBytes + ' 字节 · 均 ' +
+    avgDur.toFixed(1) + 's（表说 ' + dDur.toFixed(1) + 's / ' + dBytes + ' 字节）');
 
   // ---------- B 表 ↔ 盘 ↔ 审计表 ----------
   chk('B1', 'audio/ 里没有未登记的 .ogg（塞进来就红）',
@@ -226,7 +244,7 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
     '最长曲名 ' + Math.max(...entries.map(r => r.title.length)) + ' 字');
   chk('B5', '审计表里的源文件名都能找回原轨（不是凭空写的一行）',
     audit.every(x => x['源文件'] && /\.(m4a|mp3|ogg)$/.test(x['源文件'])),
-    audit.filter(x => !x['源文件'] || !/\.(m4a|mp3|ogg)$/.test(x['源文件'])).map(x => x.id).join(',') || '55 条都有');
+    audit.filter(x => !x['源文件'] || !/\.(m4a|mp3|ogg)$/.test(x['源文件'])).map(x => x.id).join(',') || entries.length + ' 条都有');
   chk('B6', 'sync 判定与源响度读数成对（sync 行必须有 cover≥0.55，非 sync 不许有 cover）',
     entries.every(r => {
       const a = aOf(r.id), cov = parseFloat(a.cover || 'nan');
@@ -300,7 +318,7 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   chk('R2', '真页面逐条 renderRecSong()：' + pr.recN + ' 条全渲染、DOM 行数 == 表里行数、场景图在',
     rbad.length === 0 && pr.sceneNoSvg === 0,
     rbad.length ? rbad.slice(0, 4).join(' / ') : ('场景缺图 ' + pr.sceneNoSvg + ' · 详情说明行 ' + pr.noteOk + '/' + pr.recN));
-  chk('R3', '页面 songFile() 现拼的 55 条文件名逐条 == audio/v_<id>.ogg（拼键点与磁盘同一套）',
+  chk('R3', `页面 songFile() 现拼的 ${entries.length} 条文件名逐条 == audio/v_<id>.ogg（拼键点与磁盘同一套）`,
     pr.pathBad.length === 0, pr.pathBad.slice(0, 4).join(',') || pr.recN + ' 条全对');
 
   // ---------- E 注入证伪：同一批判据必须抓得住 ----------
@@ -335,6 +353,12 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   const m2 = mutate(c => { c[0].lines.push([null, '---End---']); });
   const i2 = lyricIssues(m2[0].lines, durOf(sample.g));
   chk('E4', '证伪：塞一行 ---End--- → 判成非歌词行（这批就是这么清出去的）', i2.some(s => /混进非歌词行/.test(s)), i2.join('/'));
+  // E4 走的是 ASCII 那半边（`end\b` 在中文里根本不成立，见 CREDIT 上面那段注释）。
+  // 本批漏网的 5 行全是中文署名行，所以这颗牙齿必须单独钉中文这一边——否则改回旧正则 E4 照旧绿。
+  const m2b = mutate(c => { c[0].lines.unshift([12.0, '词：某人']); });
+  const i2b = lyricIssues(m2b[0].lines, durOf(sample.g));
+  chk('E4b', '证伪：塞一行「词：某人」→ 中文署名行同样被抓（旧正则在这一格是死的）',
+    i2b.some(s => /混进非歌词行/.test(s)), i2b.join('/'));
   const m3 = mutate(c => c.pop());
   chk('E5', '证伪：从表里删一首 → 盘表条数不一致当场红',
     m3.length !== entries.length && m3.every(r => entries.some(x => x.id === r.id)) &&

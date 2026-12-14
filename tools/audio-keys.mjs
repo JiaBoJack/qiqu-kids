@@ -184,13 +184,13 @@ export function reconcile({browser, disk, uni, sites = keySites(), skipFam = ['s
 }
 
 // 音频文件目录（去掉扩展名）。第四十八批起 audio/ 里不只有 mp3：真人演唱那批是 .ogg，
-// 口径若还只看 .mp3，这 55 条既不会被算成孤儿也不会被算成在用——整批内容对门隐形。
+// 口径若还只看 .mp3，这一族既不会被算成孤儿也不会被算成在用——整批内容对门隐形。
 export function diskKeys(dir = path.join(import.meta.dirname, '..', 'audio')){
   return new Set(fs.readdirSync(dir).filter(f => /\.(mp3|ogg)$/.test(f)).map(f => f.replace(/\.(mp3|ogg)$/, '')));
 }
 // 真人演唱曲库（第四十八批）：js/recordings.js 里那批是 .ogg，走 'audio/v_'+id 这条拼键，
 // 和上面 song 一族（r_<id>.mp3，有意一条都不放）是两个族、两套文件名，不会撞键。
-// 条数一律从 js/recordings.js 现算，门里不许手抄 55。
+// 条数一律从 js/recordings.js 现算，门里不许手抄任何批次的条数。
 export function recordings(S = sourceMap()){
   if(!S.recordings) return [];
   const seg = S.recordings.match(/const REC_SONGS = (\[[\s\S]*?\n\]);/);

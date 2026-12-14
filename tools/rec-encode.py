@@ -16,7 +16,8 @@
 #   · linear=true 让 loudnorm 用线性增益，不预先压缩动态；峰值超过 -1.5 的交给后面的限幅器。
 #   · alimiter=limit=0.631（＝-4 dBFS）兜住余量，实测入库真峰全部 ≤ -0.9 dBFS。
 #   · 单声道 Opus 32kbps：儿歌是人声为主，32k 单声道比原来的立体声 AAC 小一个数量级，
-#     55 首 130 分钟压到 33.1 MB，才塞得进 APK 而不把包撑爆。
+#     第四十八批那 55 首 130 分钟压到 33.1 MB（第四十九批下架 19 条后现 36 首 79.8 分钟 / 20.1 MB），
+#     才塞得进 APK 而不把包撑爆。
 import os
 import re
 import subprocess
