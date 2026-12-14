@@ -44,13 +44,20 @@ android {
 
     // CI 里用固定签名（见 .github/workflows/android.yml），否则每次构建签名都变、新 APK 只能卸载重装并丢掉存档
     val stableKeystore = System.getenv("QIKI_KEYSTORE")
-    if (!stableKeystore.isNullOrEmpty() && file(stableKeystore).exists()) {
+    if (!stableKeystore.isNullOrEmpty()) {
+        // 配了签名却指向一个不存在的文件，以前会悄悄退回安卓默认的调试章：签名换了，
+        // 新包装不上旧包，只能卸载重装（星星、贴纸全没），而日志一片绿。宁可红在这行。
+        if (!file(stableKeystore).exists()) throw IllegalStateException("QIKI_KEYSTORE 指定的文件不存在：$stableKeystore，拒绝构建（别退回临时签名，那会让新包装不上旧包）")
+        // 签名口令以前写死在这个文件里，而本仓库是公开的——任何人 clone 下来都能读到。
+        // 现在只从环境变量读（CI 从 Secret QIKI_KEYPASS 注入），读不到就拒绝构建。
+        val kp = System.getenv("QIKI_KEYPASS")
+        if (kp.isNullOrEmpty()) throw IllegalStateException("缺环境变量 QIKI_KEYPASS：口令不再写进仓库文件，去 Settings → Secrets and variables → Actions 配好再构建，拒绝构建")
         signingConfigs {
             create("stable") {
                 storeFile = file(stableKeystore)
-                storePassword = "qiqu1234"
+                storePassword = kp
                 keyAlias = "qiqu"
-                keyPassword = "qiqu1234"
+                keyPassword = kp
             }
         }
         buildTypes.named("debug") {

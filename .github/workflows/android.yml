@@ -36,31 +36,40 @@ jobs:
           unzip -q "$RUNNER_TEMP/gradle.zip" -d "$RUNNER_TEMP"
           echo "$RUNNER_TEMP/gradle-8.9/bin" >> "$GITHUB_PATH"
 
-      - name: 准备签名（无 Secret 时首次自动生成，下载后存成 Secret 即可固定签名）
+      - name: 准备签名（缺 Secret 直接红，不再现场造章）
         env:
           KS_B64: ${{ secrets.QIKI_KEYSTORE_BASE64 }}
+          KP: ${{ secrets.QIKI_KEYPASS }}
         run: |
           set -euo pipefail
           KS="$RUNNER_TEMP/qiqu.keystore"
-          if [ -n "$KS_B64" ]; then
-            printf '%s' "$KS_B64" | base64 -d > "$KS"
-            echo "使用仓库 Secret 中的固定签名"
-            # 签名来源写成公开标注：签名变了新包就装不上旧包（只能卸载 = 星星贴纸全没），
-            # 这件事以前只有翻日志才能确认，而日志要登录
-            echo "::notice::签名来源=仓库 Secret（固定）· 长度 ${#KS_B64}"
-          else
-            keytool -genkeypair -keystore "$KS" \
-              -alias qiqu -keyalg RSA -keysize 2048 -validity 10950 \
-              -storepass qiqu1234 -keypass qiqu1234 \
-              -dname "CN=QiQu Kids, OU=home, O=home, L=home, S=home, C=CN"
-            base64 -w0 "$KS" > "$RUNNER_TEMP/qiqu.keystore.base64"
-            echo "首次运行：请把 Artifact keystore-save-once 里的 base64 存为 Secret QIKI_KEYSTORE_BASE64"
-            echo "::warning::签名来源=本次随机生成 · 这个包和上一个包签名不同，装上必须先卸载（会丢星星）"
+          # 这里原本写的是「没 Secret 就现场 keytool 造一把、照常出包」，只在日志留一句黄字。
+          # 那样出来的包和上一个包签名不同，装上去必须先卸载 = 宝宝攒的星星和贴纸全没，
+          # 而三条流水线全是绿的——发版的人看不到任何异常。宁可红在这一步，也不发装不上的包。
+          # （2026-11-29 的 run #1 就是这条退路造出来的章，当时还把它的 base64 副本传成了
+          # artifact `keystore-save-once`；那份副本已于 2026-12-14 删除。）
+          if [ -z "$KS_B64" ]; then
+            echo "::error::缺 Secret QIKI_KEYSTORE_BASE64：拒绝构建。换成现场随机签名会让新包装不上旧包、只能卸载重装丢存档，所以这里不兜底。"
+            exit 1
           fi
+          # 口令同样不许写死在仓库里（这个仓库是公开的），只从 Secret 走环境变量交下去
+          if [ -z "$KP" ]; then
+            echo "::error::缺 Secret QIKI_KEYPASS：拒绝构建。口令已从仓库文件里移除，去 Settings → Secrets and variables → Actions 新建 QIKI_KEYPASS 再重跑。"
+            exit 1
+          fi
+          printf '%s' "$KS_B64" | base64 -d > "$KS"
           echo "QIKI_KEYSTORE=$KS" >> "$GITHUB_ENV"
+          # 签名来源写成公开标注：签名变了新包就装不上旧包（只能卸载 = 星星贴纸全没），
+          # 这件事以前只有翻日志才能确认，而日志要登录。
+          # 标注里只许出现长度，不许出现口令；也不要把口令放进命令行参数——CI 会把脚本
+          # 原文逐行回显进日志（run #1 的日志里就留着两行 `-storepass ...`）
+          echo "::notice::签名来源=仓库 Secret（固定）· 私钥 ${#KS_B64} 字符 · 口令走环境变量（不回显）"
 
       - name: 构建 debug APK
         working-directory: android
+        # 口令交 gradle：只走环境变量，仓库里一个字都不留
+        env:
+          QIKI_KEYPASS: ${{ secrets.QIKI_KEYPASS }}
         # pipefail 是关键：没它的话 `| tee` 让步骤退出码变成 tee 的 0，构建炸了也照样绿
         run: set -o pipefail && gradle --no-daemon assembleDebug 2>&1 | tee "$RUNNER_TEMP/build.log"
 
@@ -79,10 +88,6 @@ jobs:
           name: qiqu-kids-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-
-      - name: 上传待保存的签名（仅首次运行有内容）
-        uses: actions/upload-artifact@v7
-        with:
-          name: keystore-save-once
-          path: ${{ runner.temp }}/qiqu.keystore.base64
-          if-no-files-found: ignore
+        # 这里不再有「上传待保存的签名（keystore-save-once）」那一步：它的作用是把首次
+        # 现场生成的私钥 base64 交给人存 Secret，而 run #1 那次它把私钥副本留在了下载区
+        # 90 天。签名现在只有「从 Secret 读」一条路，不需要也不允许再往外发一份。

@@ -234,9 +234,10 @@ node tools/merge-content.mjs         # 转成 js/ 里的字面量并写回
 不需要本机装工具链：推送到 GitHub 后，Actions 会自动跑 `.github/workflows/android.yml`，
 在云端用 JDK 17 + Android SDK + Gradle 8.9 构建 debug APK，在 Actions 运行页的 Artifacts 里下载 `app-debug.apk`。
 
-首次运行会生成一个固定签名文件（Artifact `keystore-save-once` 里的 base64），
-把它存成仓库 Secret `QIKI_KEYSTORE_BASE64`，之后每次构建签名一致，新 APK 可以直接覆盖安装、存档不丢。
-签名口令是写死的 `qiqu1234`，仅自用调试用。
+签名只从仓库 Secret 读，需要两个：`QIKI_KEYSTORE_BASE64`（固定签名文件本身）和 `QIKI_KEYPASS`（口令）。
+缺任何一个，「构建安卓 APK」直接红，不再自己现场造一把章——随机签名的包和旧包签名不同，装上去必须先卸载重装，
+宝宝攒的星星和贴纸会一起没掉，所以宁可构建失败也不发那种包。签名一致时新 APK 可以直接覆盖安装、存档不丢。
+仓库里（含本文件、`build.gradle.kts`、workflow）都不再写明文口令，本机 CI 一律走环境变量注入。
 
 从 Actions 下载的成品包统一放本地 `apk/` 目录（已在 `.gitignore` 里排除，只有目录本身入库）。
 
