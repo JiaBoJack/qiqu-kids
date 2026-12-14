@@ -192,7 +192,11 @@ setTimeout(function(){ try{
   renderRhymeList();
   out.coverBad=REC_SONGS.filter(function(r){ return recCover(r)!==(r.art&&r.art[0]); }).map(function(r){return r.id;});
   // 「同模板」不靠口头说：拿一张真跟唱详情页当参照，比顶层元素顺序与按钮动作集合
-  function shape(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme>*')).map(function(e){return e.className;}).join('|'); }
+  // 「同形」比的是场景图 → 曲名 → 歌词 → 按钮排这一串骨架。第五十三批起演唱页按用户要求去掉了
+  // 歌名下面那一行说明（.msv-note），而跟唱页那一行写的是曲谱等级，还在——所以两侧都比之前先
+  // 摘掉这一类，否则「同形」会因为一句说明文字而红，把要钉的东西淹掉；说明行本身另由 S4 钉。
+  function shape(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme>*')).map(function(e){return e.className;})
+    .filter(function(c){ return c!=='msv-note'; }).join('|'); }
   function acts(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme [data-action]')).map(function(e){return e.getAttribute('data-action');}).join(','); }
   renderRhymeList();                       // 先渲染另一种模板：比法必须认得出它不是详情页
   out.shapeTooth=(shape()!==undefined && shape().indexOf('learn-card')>=0);
@@ -297,13 +301,17 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   chk('B5', '审计表里的源文件名都能找回原轨（不是凭空写的一行）',
     audit.every(x => x['源文件'] && /\.(m4a|mp3|ogg)$/.test(x['源文件'])),
     audit.filter(x => !x['源文件'] || !/\.(m4a|mp3|ogg)$/.test(x['源文件'])).map(x => x.id).join(',') || entries.length + ' 条都有');
-  chk('B6', 'sync 判定与源响度读数成对（sync 行必须有 cover≥0.55，非 sync 不许有 cover）',
+  // 第五十三批改的口径。原先这条是「非 sync 的必须在审计表里写着 否」，而审计表那一列记的是
+  // 第四十八批按 LRC 对出来的判定（那张表是证据，不改），它和屏幕上真正发生的事中间还隔着一层：
+  // 高亮只看 rc.sync（js/rhyme.js playRec），错半拍的原因却是手写时间轴没人拿音频验过。
+  // 所以改成钉成对关系：标 sync 的必须有覆盖率依据（cover≥0.55），没标 sync 的一行时间都不许留。
+  chk('B6', 'sync 与时间轴成对：sync 行必须有 cover≥0.55，非 sync 行必须一行时间都没有',
     entries.every(r => {
       const a = aOf(r.id), cov = parseFloat(a.cover || 'nan');
-      return r.sync ? cov >= 0.55 : (a.sync === '否');
+      return r.sync ? cov >= 0.55 : r.lines.every(l => l[0] === null);
     }),
-    entries.filter(r => r.sync ? !(parseFloat(aOf(r.id).cover || '0') >= 0.55) : aOf(r.id).sync !== '否').map(r => r.id).join(',') ||
-    'sync ' + entries.filter(r => r.sync).length + ' 条 / 仅文本 ' + entries.filter(r => !r.sync).length + ' 条');
+    entries.filter(r => r.sync ? !(parseFloat(aOf(r.id).cover || '0') >= 0.55) : r.lines.some(l => l[0] !== null)).map(r => r.id).join(',') ||
+    'sync ' + entries.filter(r => r.sync).length + ' 条带轴 / 仅文本 ' + entries.filter(r => !r.sync).length + ' 条');
   chk('B7', '入库响度都归到 -16 LUFS 附近（±1.5 LU，「歌声大小」这件事有人守）',
     entries.every(r => {
       const v = parseFloat(aOf(r.id)['入库I']);
@@ -397,9 +405,12 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   // actMiss 已经刻意放过 r-play（那枚是唯一该有的差别：这批没有 lines[].notes，唱不了跟唱旋律），
   // 所以「确实少了它」由 hasPlay 单独钉——否则有人哪天把播放跟唱塞进这一屏，S4 还是绿的。
   chk('S4', '详情页与跟唱页同模板：顶层元素顺序一致、按钮一个不多一个不少，唯一差别是没有「播放跟唱」',
-    pr.shapeSame && pr.shapeTooth && pr.actExtra.length === 0 && pr.actMiss === '' && pr.hasPlay === false,
+    pr.shapeSame && pr.shapeTooth && pr.actExtra.length === 0 && pr.actMiss === '' && pr.hasPlay === false &&
+    // 用户那句「歌名下面一行内容，去掉，只保留歌名跟歌词」钉在这里：35 条演唱详情页一条说明都不许有
+    pr.noteOk === 0,
     '同形 ' + pr.shapeSame + ' · 比法自证（列表页不同形）' + pr.shapeTooth + ' · 多 ' +
-      (pr.actExtra.join(',') || '无') + ' · 缺（除 r-play）' + (pr.actMiss || '无') + ' · 跟唱按钮 ' + pr.hasPlay);
+      (pr.actExtra.join(',') || '无') + ' · 缺（除 r-play）' + (pr.actMiss || '无') + ' · 跟唱按钮 ' + pr.hasPlay +
+      ' · 演唱页说明行 ' + pr.noteOk + '/' + pr.recN);
 
   // ---------- E 注入证伪：同一批判据必须抓得住 ----------
   const sample = got[0];
@@ -447,9 +458,9 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   chk('E6', '证伪：把审计表的字节数 +1 → A8 同一条判据不过',
     got.some(x => String(x.size) !== String(String(+x.a['入库字节'] + 1))), '字节数逐项比，不是比总数');
   const m4 = mutate(c => { c.find(x => x.sync).sync = false; });
-  chk('E7', '证伪：把带时间轴的说成不带 → B6 sync/cover 对不上当场红',
-    m4.filter(r => r.sync ? !(parseFloat(aOf(r.id).cover || '0') >= 0.55) : aOf(r.id).sync !== '否').length >= 1,
-    '抓到 ' + m4.filter(r => !r.sync && aOf(r.id).sync === '是').length + ' 条');
+  chk('E7', '证伪：只把 sync 翻成 false 却不抹时间轴 → B6 当场红（关亮词必须连轴一起撤）',
+    m4.filter(r => r.sync ? !(parseFloat(aOf(r.id).cover || '0') >= 0.55) : r.lines.some(l => l[0] !== null)).length >= 1,
+    '抓到 ' + m4.filter(r => !r.sync && r.lines.some(l => l[0] !== null)).length + ' 条');
   const m5 = mutate(c => { c[0].title = '007.粉刷匠.m4a'; });
   chk('E8', '证伪：曲名退回源文件名 → B4 同一条判据不过',
     /^\d/.test(m5[0].title) || m5[0].title.includes('.m4a'), m5[0].title);

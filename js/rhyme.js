@@ -1019,9 +1019,10 @@ function renderRecSong(rc){
     '<div class="read-scene rhyme-scene">'+recScene(rc)+
       '<span class="rn n1">♪</span><span class="rn n2">♫</span><span class="rn n3">♪</span><span class="rn n4">♫</span></div>'+
     '<div class="read-title">'+esc(rc.title)+'</div>'+
-    // 演唱者以前单占一行（.chart-empty），现在并进说明行——跟唱那页说明行就是这个位置这个样式，
-    // 两屏要保持同形；曲谱等级那类话这批没有（没核过谱），所以说明行说的是亮词的口径。
-    '<div class="msv-note">'+(rc.sync?'真人演唱 · 歌词跟着这句的录音时间亮':'真人演唱 · 这条歌词的时间轴没核到同一份录音，只做歌词，不做亮词')+(rc.artist?' · 演唱：'+esc(rc.artist):'')+'</div>'+
+    // 第五十三批按用户要求去掉歌名下面那一行说明（「歌名下面一行内容，去掉，只保留歌名跟歌词」）：
+    // 那句写的是「时间轴没核到同一份录音」这类给大人看的技术口径，孩子和家长都读不懂，
+    // 演唱者也已经在列表卡的副标题里。两屏「同形」由 _recording-check 的 S4 现比，
+    // 比的时候两侧都忽略 .msv-note，另用 noteOk==0 钉住这一屏不许再有说明行。
     '<div class="rhyme-lines">'+rc.lines.map(ln=>'<div class="rhyme-line">'+
       [...(ln[1]||'')].map(ch=>'<span class="rc">'+esc(ch)+'</span>').join('')+'</div>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
@@ -1070,7 +1071,15 @@ function playRec(rc){
   hush();
   paintRecBtns();
   if(!songEl) songEl = new Audio();
-  songEl.onended = ()=>{ if(!Rhyme.playing || Rhyme.seq!==seq) return; stopRhyme(); Rhyme.done=true; paintRecBtns(); };
+  // 唱完要给奖励。第五十二批以前这条只停声、把按钮换成「再唱一遍」，星星、贴纸、今日「唱了几首」
+  // 一样都不结——而上面跟唱/重名那条 r-song 是结算的，同一件事两条路不同标（用户报的「真人唱的歌
+  // 唱完后没有奖励」就是这个）。settle 用 seq+playing 双重把门：中途切歌、离开这一屏都不算唱完。
+  // 不走 markLearned：这批 id 不在曲谱表 RHYMES 里，js/meta.js 的 reconcileLearned() 会把它剪掉，
+  // 记了也留不住，列表卡上不画「已学」角标是同一件事（见 renderRhymeList 上方那段注释）。
+  let settled=false;
+  const settle=()=>{ if(settled || !Rhyme.playing || Rhyme.seq!==seq) return; settled=true;
+    stopRhyme(); Rhyme.done=true; paintRecBtns(); completeGame('rhyme',rc.id); };
+  songEl.onended = settle;
   songEl.onerror = ()=>{ if(Rhyme.playing && Rhyme.seq===seq) stopRhyme(); };
   songEl.ontimeupdate = ()=>{
     if(!rc.sync || !Rhyme.playing || Rhyme.seq!==seq) return;
@@ -1081,5 +1090,10 @@ function playRec(rc){
     if(k>=0 && els[k] && els[k].classList.contains('on')) revealNextLine(els[k], $('#wrap-rhyme .rhyme-lines'));
   };
   songEl.src = songFile(rc.id);
+  // 有些 WebView 压根不派 ended（跟唱那条同样留了这根保险丝）：按音频实长再兜一次结算。
+  // 没听完就离开这一屏时 stopRhyme() 里的 clearTimers() 会把它掐掉，不会误发奖励。
+  const armFuse=()=>{ const d=songEl.duration; if(isFinite(d) && d>0) later(settle, d*1000+2500); };
+  if(isFinite(songEl.duration) && songEl.duration>0) armFuse();
+  else songEl.onloadedmetadata = armFuse;
   songEl.play().catch(e=>{ if(isAbort(e)) return; if(Rhyme.playing && Rhyme.seq===seq) stopRhyme(); });
 }
