@@ -719,6 +719,18 @@ function recAny(id){ return REC_LIST.some(r=>r.id===id) ? REC_BY_ID[id] : null; 
 // 那一族，64 条在用的报题录音被整批报成孤儿、同时「报题丢了」查不出来，见 tools/audio-keys.mjs 开头）
 function songFile(id){ return recAny(id) ? 'audio/v_'+id+'.ogg' : 'audio/r_'+id+'.mp3'; }
 function rhymePool(){ return ageList(RHYMES,'rhyme').concat(REC_ONLY.map(r=>({id:r.id,title:r.title,rec:true}))); }
+/* 真人演唱的场景图（第五十一批）。底色与图形键存在 js/recordings.js 的 bg/art 里——那是逐条按**歌词里
+   真出现的东西**挑的（拔萝卜=田+萝卜/老奶奶/小花猫，虫儿飞=夜+萤火虫/星星/月亮），因为用户要「歌声的内容
+   也要找出来，显示上」。位置不在表里抄：三格写死在这里，与 js/poem.js、跟唱那 40 首 scene 的摆法同一套，
+   键改了这里跟着走，抄整串 SVG 的话 js/art.js 动一次这批图就烂一次。 */
+const REC_SLOT = [{x:46,y:54,w:84},{x:128,y:16,w:48},{x:180,y:58,w:74}];
+function recScene(r){
+  const slot = r.art.length===2 ? [REC_SLOT[0],REC_SLOT[2]] : REC_SLOT;
+  return sceneSVG(r.bg, r.art.map((k,i)=>({k, x:slot[i].x, y:slot[i].y, w:slot[i].w})));
+}
+// 缩略图这一路容错、详情页那一路（recScene）故意不容错：一枚写错的键不该把整屏 56 张卡一起带走，
+// 而详情页抛错正是 _recording-check 的 E10 那颗牙要抓的——键名对不对由 S1 在门里逐条现算，不靠这里兜。
+function recCover(r){ return (r.art && r.art[0] && typeof ART[r.art[0]]==='function') ? r.art[0] : 'note'; }
 function renderRhymeList(){
   go('rhyme');
   stopRhyme();   // 同屏换列表时 go() 不会停声，这里自己兜住：歌不能跟着孩子回列表
@@ -726,18 +738,24 @@ function renderRhymeList(){
   $('#wrap-rhyme').classList.add('is-list');
   paintBackBtn();
   const list = ageList(RHYMES,'rhyme');
+  /* 第五十一批之前这里是两组：跟唱的涂粉红、真人演唱的涂紫，中间还插一句「下面 N 首是真人演唱」。
+     用户看了说的是「从网上下载的歌跟其他的怎么还区分出来了……除了唱出声音的方式不一样，其他的完全一样」。
+     所以列表只剩一种卡：同色、同一个 ART 现画的缩略图、同一句「N 句 · …」的说法，只留「真人演唱」这四个字
+     说明唱出来的声音不同（这一句不能抹——那 27 首确实没有跟唱旋律，抹了孩子点进去会发现少了按钮）。
+     「已学」角标仍旧只可能出现在跟唱那批上：markLearned('rhyme',…) 只在跟唱/重名那条路结算，
+     js/meta.js 的 reconcileLearned() 还会按 pools.rhyme=RHYMES 把不在曲谱表里的 id 剪掉——
+     给真人演唱画角标就是画一颗永远点不亮的星，那是假 UI。 */
+  const cards = list.map(r=>({id:r.id, title:r.title, cover:r.cover,
+      sub:r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':''), learned:true}))
+    .concat(REC_ONLY.map(r=>({id:r.id, title:r.title, cover:recCover(r),
+      sub:r.lines.length+' 句 · 真人演唱'+(r.artist?' · '+esc(r.artist):''), learned:false})));
   $('#wrap-rhyme').innerHTML = '<div class="sticker-head">'+icon('music',22)+'选一首儿歌，跟着亮词唱'+randBtn('rhyme')+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
     todayBox('rhyme', list, '--pink', '唱')+
-    list.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--pink);--cd:var(--pink-d)">'+
-      (S.learned.rhyme.includes(r.id)?'<span class="learn-badge">已学</span>':'')+
-      '<span class="lc-art">'+ART[r.cover]()+'</span><span class="lc-txt"><b>'+esc(r.title)+'</b><i>'+r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':'')+'</i></span>'+
-      '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('')+
-    // 真人演唱那一组排在跟唱后面：两种声音不是一回事，混在一个列表里孩子会以为点哪首都能跟唱
-    (REC_ONLY.length? '<div class="chart-empty">下面 '+REC_ONLY.length+' 首是真人演唱，只有歌和词，不带跟唱旋律</div>'+
-      REC_ONLY.map(r=>'<button class="learn-card" type="button" data-rhyme="'+r.id+'" style="--c:var(--grape);--cd:var(--grape-d)">'+
-      '<span class="lc-art">'+ART.note()+'</span><span class="lc-txt"><b>'+esc(r.title)+'</b><i>'+r.lines.length+' 句歌词 · 真人演唱'+(r.artist?' · '+esc(r.artist):'')+'</i></span>'+
-      '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('') : '');
+    cards.map(c=>'<button class="learn-card" type="button" data-rhyme="'+c.id+'" style="--c:var(--pink);--cd:var(--pink-d)">'+
+      (c.learned && S.learned.rhyme.includes(c.id)?'<span class="learn-badge">已学</span>':'')+
+      '<span class="lc-art">'+ART[c.cover]()+'</span><span class="lc-txt"><b>'+esc(c.title)+'</b><i>'+c.sub+'</i></span>'+
+      '<span class="lc-go">'+icon('replay',20)+'</span></button>').join('');
   $('#wrap-rhyme').onclick = e=>{
     const rb = e.target.closest('[data-rand]');
     if(rb){ AudioFX.click(); openRandom('rhyme'); return; }
@@ -991,16 +1009,23 @@ function renderRhyme(){
 function renderRecSong(rc){
   const wrap = $('#wrap-rhyme');
   paintBackBtn();
+  // 第五十一批：这一屏与 renderRhyme() 同一副模板、同样的元素顺序（场景图 → 曲名 → 说明行 → 歌词 → 按钮排），
+  // 因为用户的话是「显示的时候跟原来的是一样的，带生成的图片，歌词显示在右边……除了唱出声音的方式不一样，
+  // 其他的完全一样」。以前场景图固定是 ART.note()（一枚音符），列表里还单独涂紫、写一句分组说明，
+  // 一眼就分得出「这是网上下载的那批」——现在只有唱出来的声音不同：这条放的是真人演唱的 .ogg。
+  // 不并进 renderRhyme 是那条依赖 RHYMES 的 lines[].notes（逐句音符）与 MELODY_LV 曲谱等级，
+  // 这批歌没逐音核过谱，硬套会让「播放跟唱」拿记忆里的调子冒充原曲，那正是 R4 砍掉的事。
   wrap.innerHTML =
-    '<div class="read-scene rhyme-scene">'+ART.note()+
+    '<div class="read-scene rhyme-scene">'+recScene(rc)+
       '<span class="rn n1">♪</span><span class="rn n2">♫</span><span class="rn n3">♪</span><span class="rn n4">♫</span></div>'+
     '<div class="read-title">'+esc(rc.title)+'</div>'+
-    '<div class="msv-note">'+(rc.sync?'真人演唱 · 歌词跟着这句的录音时间亮':'真人演唱 · 这条歌词的时间轴没核到同一份录音，只做歌词，不做亮词')+'</div>'+
-    (rc.artist?'<div class="chart-empty">演唱：'+esc(rc.artist)+'</div>':'')+
+    // 演唱者以前单占一行（.chart-empty），现在并进说明行——跟唱那页说明行就是这个位置这个样式，
+    // 两屏要保持同形；曲谱等级那类话这批没有（没核过谱），所以说明行说的是亮词的口径。
+    '<div class="msv-note">'+(rc.sync?'真人演唱 · 歌词跟着这句的录音时间亮':'真人演唱 · 这条歌词的时间轴没核到同一份录音，只做歌词，不做亮词')+(rc.artist?' · 演唱：'+esc(rc.artist):'')+'</div>'+
     '<div class="rhyme-lines">'+rc.lines.map(ln=>'<div class="rhyme-line">'+
       [...(ln[1]||'')].map(ch=>'<span class="rc">'+esc(ch)+'</span>').join('')+'</div>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+
-      '<button class="m-btn pri-btn deep" type="button" data-action="r-song" style="--cta:var(--grape-d)">'+icon('soundOn',20)+'听演唱</button>'+
+      '<button class="m-btn pri-btn deep" type="button" data-action="r-song" style="--cta:var(--pink-cta)">'+icon('soundOn',20)+'听演唱</button>'+
       '<div class="pri-sub">'+
       '<button class="m-btn" type="button" data-action="r-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('next',20)+'下一首</button>'+
       '<button class="m-btn" type="button" data-action="r-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
@@ -1008,23 +1033,28 @@ function renderRecSong(rc){
     '</div>';
   paintRecBtns();
   wrap.onclick = e=>{
+    // 场景图与跟唱那页一样：点它有当场回弹，不是「点了没反应」，也不再兼职播放/停止
+    const sc = e.target.closest('.rhyme-scene');
+    if(sc){ scenePop(sc); return; }
     const a = e.target.closest('[data-action]');
-    if(a && a.dataset.action==='r-list'){ stopRhyme(); renderRhymeList(); return; }
-    if(a && a.dataset.action==='r-next'){ stopRhyme(); openRhyme(nextRhymeId()); return; }
-    if(a && a.dataset.action==='r-song'){
+    if(!a){
+      // 点某一句：有同一份录音的时间轴才跳得准，没有就干脆不动，别跳到一个错的位置
+      const li = e.target.closest('.rhyme-line');
+      if(li && rc.sync){
+        const idx=[...wrap.querySelectorAll('.rhyme-line')].indexOf(li);
+        if(!Rhyme.playing || Rhyme.mode!=='song') playRec(rc);
+        if(songEl && idx>=0) songEl.currentTime = rc.lines[idx][0]||0;
+      }
+      return;
+    }
+    AudioFX.click();
+    if(a.dataset.action==='r-list'){ stopRhyme(); renderRhymeList(); return; }
+    if(a.dataset.action==='r-next'){ stopRhyme(); openRhyme(nextRhymeId()); return; }
+    if(a.dataset.action==='r-song'){
       if(Rhyme.playing && Rhyme.mode==='song'){ stopRhyme(); return; }
       if(!S.sound){ toast('已静音，先点右上角打开声音'); return; }
       playRec(rc); return;
     }
-    // 点某一句：有同一份录音的时间轴才跳得准，没有就干脆不动，别跳到一个错的位置
-    const li = e.target.closest('.rhyme-line');
-    if(li && rc.sync){
-      const idx=[...wrap.querySelectorAll('.rhyme-line')].indexOf(li);
-      if(!Rhyme.playing || Rhyme.mode!=='song') playRec(rc);
-      if(songEl && idx>=0) songEl.currentTime = rc.lines[idx][0]||0;
-      return;
-    }
-    if(e.target.closest('.rhyme-scene')){ if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); else playRec(rc); }
   };
 }
 function paintRecBtns(){

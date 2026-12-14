@@ -8,6 +8,9 @@
 //   ③ 歌词本身：条数、时间轴单调、末句不许越过录音实长、不许混进「作词 / ---End--- / (Music)」这种非歌词行。
 // 每条判据都配一段注入样本（在内存里改，不落盘），证明它真的会红——判据写坏了这门立刻变红。
 // R 组是唯一的例外也是必须的一组：起一次真页面把「儿歌」列表和每一条真人演唱详情页各渲染一遍（条数现算）。
+// S 组（第五十一批）管「显示得跟原来一样」这一层：底色与图形键必须真在 ART 里、35 条不许贴同一张图、
+//   列表缩略图与详情页场景同源、详情页顶层元素顺序必须与真跟唱详情页一致。这四条都只能在真页面里量——
+//   静态比对看不见「ART 里根本没有 dragon 这枚键」（本批就是这么抓出来的），也看不出模板换了皮。
 //   本批产品代码里那两处 ART.music() —— js/art.js 有 143 枚键，music 是 ICONS 里的名字，
 //   ART 里根本没有 —— 静态比对一条都抓不到（语法合法、表里读数全对、文件名也拼得出来），
 //   抓到它的是 `_audit` 的 ART 键对账；这一组把同一件事在门里再钉一遍，并配 E10 自证它不是摆设。
@@ -138,12 +141,19 @@ function pageRender(){
   const probe = `<script>
 setTimeout(function(){ try{
   var out={err:'',recThrow:[],recLinesBad:[],pathBad:[],cards:0,recCards:0,noArt:0,recOnly:-1,
-           recN:0,sceneNoSvg:0,noteOk:0,artTooth:false};
+           recN:0,sceneNoSvg:0,noteOk:0,artTooth:false,grape:0,groupHead:0,keyBad:[],coverBad:[],
+           sceneUniq:0,shapeSame:false,shapeTooth:false,actExtra:[],actMiss:'',hasPlay:true,keyTooth:-1,keyBack:-1};
+  var scenes={};   // 35 条详情页各自的场景图串，用来数「同内容的同图、不同内容的不是一张图」
   try{ go('rhyme'); renderRhymeList(); }catch(e){ out.err=String((e&&e.message)||e); }
   out.recOnly = (typeof REC_ONLY!=='undefined') ? REC_ONLY.length : -1;
   var all=[].slice.call(document.querySelectorAll('#wrap-rhyme .learn-card[data-rhyme]'));
   out.cards=all.length;
-  out.recCards=all.filter(function(b){return /grape/.test(b.getAttribute('style')||'');}).length;
+  // 第五十一批起列表不再分两组涂色，所以「这张是真人演唱」不能再按 --grape 认（那样恒等于 0，
+  // 判据就成了摆设）。改按 id 认，同时把「不许再出现紫色卡 / 不许再有分组说明」各钉成必须为 0。
+  out.recCards=all.filter(function(b){return REC_ONLY.some(function(r){return r.id===b.getAttribute('data-rhyme');});}).length;
+  out.grape=all.filter(function(b){return /grape/.test(b.getAttribute('style')||'');}).length;
+  out.groupHead=[].slice.call(document.querySelectorAll('#wrap-rhyme .chart-empty')).filter(function(d){
+    return /真人演唱/.test(d.textContent||'');}).length;
   out.noArt=all.filter(function(b){return !b.querySelector('.lc-art svg');}).length;
   out.recN=REC_SONGS.length;
   REC_SONGS.forEach(function(r){
@@ -155,12 +165,54 @@ setTimeout(function(){ try{
     if(document.querySelector('#wrap-rhyme .msv-note')) out.noteOk++;
     var f=songFile(r.id);
     if(f!=='audio/v_'+r.id+'.ogg') out.pathBad.push(r.id+'='+f);
+    var sel=document.querySelector('#wrap-rhyme .read-scene');
+    var sh=sel?sel.innerHTML:'';
+    scenes[sh]=(scenes[sh]||0)+1;
   });
-  // 摘掉详情页那枚场景图键：renderRecSong 必须当场抛，否则 R2 那条是摆设。
-  // 这里写死 note 是故意的——rhyme.js 换了场景图键，这颗牙齿会红，逼着回来同步
-  var keep = ART.note;
-  try{ ART.note = undefined; renderRecSong(REC_SONGS[0]); }catch(e){ out.artTooth = true; }
-  ART.note = keep;
+  out.sceneUniq=Object.keys(scenes).length;
+  // 场景图按内容挑：底色必须是 sceneSVG 认的四种，图形键 2~3 枚且每枚真在 ART 里（ART 里没有 music 那次教训）
+  // 写成函数是为了下面能拿改坏的表再扫一遍——判据得自证它抓得住，不是恒绿
+  function keyScan(list){
+    var bad=[];
+    list.forEach(function(r){
+      if(['day','night','water','field'].indexOf(r.bg)<0) bad.push(r.id+':bg='+r.bg);
+      if(!r.art || r.art.length<2 || r.art.length>3) bad.push(r.id+':n='+((r.art||[]).length));
+      (r.art||[]).forEach(function(k){ if(typeof ART[k]!=='function') bad.push(r.id+':'+k); });
+    });
+    return bad;
+  }
+  out.keyBad=keyScan(REC_SONGS);
+  // 证伪 S1：把第一条的底色改成 sky、图形键换成两枚不存在的 → 同一批判据必须报 3 处，改回来必须报 0 处
+  var r0=REC_SONGS[0], obg=r0.bg, oart=r0.art;
+  r0.bg='sky'; r0.art=['nosuchkey','alsonosuch'];
+  out.keyTooth=keyScan([r0]).length;
+  r0.bg=obg; r0.art=oart;
+  out.keyBack=keyScan(REC_SONGS).length;
+  // 列表缩略图必须与详情页场景用同一份键表（recCover 取的就是 art[0]），不许另指一枚
+  renderRhymeList();
+  out.coverBad=REC_SONGS.filter(function(r){ return recCover(r)!==(r.art&&r.art[0]); }).map(function(r){return r.id;});
+  // 「同模板」不靠口头说：拿一张真跟唱详情页当参照，比顶层元素顺序与按钮动作集合
+  function shape(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme>*')).map(function(e){return e.className;}).join('|'); }
+  function acts(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme [data-action]')).map(function(e){return e.getAttribute('data-action');}).join(','); }
+  renderRhymeList();                       // 先渲染另一种模板：比法必须认得出它不是详情页
+  out.shapeTooth=(shape()!==undefined && shape().indexOf('learn-card')>=0);
+  var rid=RHYMES.filter(function(x){ return MELODY_LV[x.id] && MELODY_LV[x.id]!=='v2'; })[0].id;
+  Rhyme.id=rid; Rhyme.playing=false; Rhyme.mode=''; renderRhyme();
+  var rShape=shape(), rActs=','+acts()+',';
+  Rhyme.id=REC_SONGS[0].id; renderRecSong(REC_SONGS[0]);
+  var cActs=','+acts()+',';
+  out.shapeSame=(shape()===rShape);
+  out.hasPlay=cActs.indexOf(',r-play,')>=0;   // 真人演唱这屏不该有「播放跟唱」：这批没逐音核过谱
+  out.actExtra=acts().split(',').filter(function(a){ return cActs.indexOf(','+a+',')>=0 && rActs.indexOf(','+a+',')<0; });
+  out.actMiss=rActs.split(',').filter(function(a){
+    return a && a!=='r-play' && cActs.indexOf(','+a+',')<0; }).join(',');
+  renderRhymeList();   // 收尾停在列表页，别把详情页留在屏上影响后面的读图
+  // 摘的是表里第一枚真在用的场景图键：renderRecSong 必须当场抛，否则 R2 那条是摆设。
+  // 刻意从 REC_SONGS[0].art[0] 现取而不是写死 'note'——第五十一批详情页改成按歌词内容配图以后，
+  // 写死 note 摘的根本不是页面在用的键，摘了照样渲染成功，这颗牙就成了假牙。
+  var t0 = REC_SONGS[0].art[0], keep = ART[t0];
+  try{ ART[t0] = undefined; renderRecSong(REC_SONGS[0]); }catch(e){ out.artTooth = true; }
+  ART[t0] = keep;
   var p=document.createElement('pre'); p.id='geo';
   p.textContent=JSON.stringify(out);
   document.body.appendChild(p);
@@ -310,16 +362,44 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   // 表里的读数全对。抓到它的是 `node tools/_audit.mjs` 的 ART 键对账（_selfcheck A 组）。
   // 所以这一族内容必须有一次是「真页面渲染」，不许全压在静态比对上。
   const pr = pageRender();
-  chk('R1', '真页面 renderRhymeList()：不抛、演唱卡片数 == REC_ONLY、每张都画得出图',
-    !pr.err && pr.recCards === pr.recOnly && pr.recOnly > 0 && pr.noArt === 0,
+  // 这一条原来的认法是「数 --grape 的卡」，等于把「分成两组」写进了考卷。第五十一批用户要的是
+  // 「显示的时候跟原来的是一样的……除了唱出声音的方式不一样，其他的完全一样」，所以认法改按 id，
+  // 并额外要求紫卡 0 张、分组说明 0 句——两种歌在列表里必须是同一种卡。
+  chk('R1', '真页面 renderRhymeList()：不抛、同一种卡（紫卡 0 / 分组说明 0）、演唱卡数 == REC_ONLY、每张都画得出图',
+    !pr.err && pr.recCards === pr.recOnly && pr.recOnly > 0 && pr.noArt === 0 &&
+    pr.grape === 0 && pr.groupHead === 0,
     pr.err ? pr.err.slice(0, 70) : ('跟唱 ' + (pr.cards - pr.recCards) + ' + 演唱 ' + pr.recCards +
-      '（REC_ONLY ' + pr.recOnly + '）· 缺图 ' + pr.noArt));
+      '（REC_ONLY ' + pr.recOnly + '）· 紫卡 ' + pr.grape + ' · 分组说明 ' + pr.groupHead + ' · 缺图 ' + pr.noArt));
   const rbad = pr.recThrow.concat(pr.recLinesBad);
   chk('R2', '真页面逐条 renderRecSong()：' + pr.recN + ' 条全渲染、DOM 行数 == 表里行数、场景图在',
     rbad.length === 0 && pr.sceneNoSvg === 0,
     rbad.length ? rbad.slice(0, 4).join(' / ') : ('场景缺图 ' + pr.sceneNoSvg + ' · 详情说明行 ' + pr.noteOk + '/' + pr.recN));
   chk('R3', `页面 songFile() 现拼的 ${entries.length} 条文件名逐条 == audio/v_<id>.ogg（拼键点与磁盘同一套）`,
     pr.pathBad.length === 0, pr.pathBad.slice(0, 4).join(',') || pr.recN + ' 条全对');
+
+  // ---------- S 场景图（第五十一批：真人演唱要与跟唱同模板、按歌词内容配图）----------
+  // 这批内容只写在 js/recordings.js 里、渲染发生在浏览器里，纯 Node 比对抓不到「键名不存在」，
+  // 所以 S 组全部读真页面的吐出（pr.*），底色种类/图形键枚数这些静态数则直接数表里的条目对象。
+  chk('S1', '每条都带场景键：底色 ∈ day/night/water/field，图形键 2~3 枚且每枚真在 ART 里（不是凭记忆写的键名）',
+    pr.keyBad.length === 0 && entries.every(r => 2 <= (r.art || []).length && (r.art || []).length <= 3),
+    pr.keyBad.slice(0, 5).join(' ') || (entries.length + ' 条 · 底色 ' +
+      [...new Set(entries.map(r => r.bg))].sort().join('/') + ' · 图形键 ' +
+      new Set(entries.reduce((a, r) => a.concat(r.art || []), [])).size + ' 枚各不相同的用法'));
+  const combo = entries.map(r => (r.art || []).join('+'));
+  const cCnt = {};
+  combo.forEach(k => cCnt[k] = (cCnt[k] || 0) + 1);
+  const rep = Object.keys(cCnt).filter(k => cCnt[k] > 1);
+  chk('S2', '不是「一套图贴 35 遍」：' + pr.sceneUniq + ' 张不同场景，重复的组合只有歌词本就同一首的那对',
+    pr.sceneUniq >= 30 && rep.length <= 1,
+    rep.map(k => k + '×' + cCnt[k]).join(' / ') || '无重复组合');
+  chk('S3', '列表缩略图与详情页场景同一份键表（recCover() 取的就是 art[0]，不许另指一枚）',
+    pr.coverBad.length === 0, pr.coverBad.slice(0, 5).join(',') || entries.length + ' 条同源');
+  // actMiss 已经刻意放过 r-play（那枚是唯一该有的差别：这批没有 lines[].notes，唱不了跟唱旋律），
+  // 所以「确实少了它」由 hasPlay 单独钉——否则有人哪天把播放跟唱塞进这一屏，S4 还是绿的。
+  chk('S4', '详情页与跟唱页同模板：顶层元素顺序一致、按钮一个不多一个不少，唯一差别是没有「播放跟唱」',
+    pr.shapeSame && pr.shapeTooth && pr.actExtra.length === 0 && pr.actMiss === '' && pr.hasPlay === false,
+    '同形 ' + pr.shapeSame + ' · 比法自证（列表页不同形）' + pr.shapeTooth + ' · 多 ' +
+      (pr.actExtra.join(',') || '无') + ' · 缺（除 r-play）' + (pr.actMiss || '无') + ' · 跟唱按钮 ' + pr.hasPlay);
 
   // ---------- E 注入证伪：同一批判据必须抓得住 ----------
   const sample = got[0];
@@ -376,8 +456,10 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   // 撤销注入必须回到全绿，证明 E1~E8 是注入造成的
   const back = lyricIssues(items[0].r.lines, items[0].dur);
   chk('E9', '撤销注入后回到 0 条（判据不恒红）', back.length === 0 && entries.length === audit.length, back.join('/') || 'ok');
-  chk('E10', '证伪：页面里把场景那枚 ART 键摘成 undefined → renderRecSong 当场抛（R2 真在渲染，不是摆设）',
+  chk('E10', '证伪：把表里第一枚真在用的场景键摘成 undefined → renderRecSong 当场抛（R2 真在渲染，不是摆设）',
     pr.artTooth === true, pr.artTooth ? '摘掉后抛错，判据抓得到' : '没抛错——R2 的 try/catch 是空的');
+  chk('E11', '证伪：把一条底色改成 sky、图形键换成不存在的 → S1 同一批判据报 3 处，改回来报 0 处',
+    pr.keyTooth === 3 && pr.keyBack === 0, '注入后 ' + pr.keyTooth + ' 处 · 撤销后 ' + pr.keyBack + ' 处');
 
   // ---------- 汇总 ----------
   const bad = rows.filter(r => !r.ok);
@@ -386,13 +468,16 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   console.log('读数：' + entries.length + ' 首 · ' + (totDur / 60).toFixed(1) + ' 分钟 · ' + totBytes + ' 字节（' +
     (totBytes / 1048576).toFixed(1) + ' MB）· ' + got.reduce((a, x) => a + x.g.pages, 0) + ' 个 Ogg 页 · ' +
     entries.reduce((a, r) => a + r.lines.length, 0) + ' 行歌词 · sync ' + entries.filter(r => r.sync).length + ' 条');
-  console.log('页面：儿歌列表 ' + pr.cards + ' 张卡（跟唱 ' + (pr.cards - pr.recCards) + ' + 演唱 ' + pr.recCards +
-    '）· 逐条渲染详情 ' + pr.recN + ' 条 · 场景缺图 ' + pr.sceneNoSvg + ' · 卡片缺图 ' + pr.noArt);
+  console.log('页面：儿歌列表 ' + pr.cards + ' 张同一种卡（跟唱 ' + (pr.cards - pr.recCards) + ' + 演唱 ' + pr.recCards +
+    '，紫卡 ' + pr.grape + ' · 分组说明 ' + pr.groupHead + '）· 逐条渲染详情 ' + pr.recN + ' 条（场景 ' + pr.sceneUniq +
+    ' 张不同图）· 场景缺图 ' + pr.sceneNoSvg + ' · 卡片缺图 ' + pr.noArt + ' · 同模板 ' + pr.shapeSame);
   fs.writeFileSync(path.join(ROOT, '_recread.txt'), JSON.stringify({
     条数: entries.length, 分钟: +(totDur / 60).toFixed(1), 字节: totBytes, 页: got.reduce((a, x) => a + x.g.pages, 0),
     歌词行: entries.reduce((a, r) => a + r.lines.length, 0), sync: entries.filter(r => r.sync).length,
     页面: {卡片: pr.cards, 演唱卡: pr.recCards, 跟唱卡: pr.cards - pr.recCards, 缺图: pr.noArt,
-      详情渲染: pr.recN, 场景缺图: pr.sceneNoSvg, 说明行: pr.noteOk, 摘键自证: pr.artTooth}, rows
+      紫卡: pr.grape, 分组说明: pr.groupHead, 详情渲染: pr.recN, 场景张数: pr.sceneUniq,
+      场景缺图: pr.sceneNoSvg, 说明行: pr.noteOk, 摘键自证: pr.artTooth, 键注入自证: pr.keyTooth,
+      同模板: pr.shapeSame, 按钮差: pr.actMiss}, rows
   }, null, 1), 'utf8');
   process.exit(bad.length ? 1 : 0);
 }
