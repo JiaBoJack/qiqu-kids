@@ -1128,7 +1128,9 @@ function renderParent(){
         '<div class="step"><span class="n">5</span><div><b>儿歌曲谱：</b>'+(typeof MELODY_COUNT!=='undefined'&&typeof RHYMES!=='undefined'?
           (RHYMES.length+' 首里 '+MELODY_COUNT.v2+' 首已对两个以上互不隶属的谱站逐音核实、'+MELODY_COUNT.v1+' 首只有单一谱源、'+
            MELODY_COUNT.rhyme+' 首是本无固定曲谱的童谣、'+MELODY_COUNT.u+' 首待核对')
-          :'账本缺失')+'。没核实到位的，歌详情页标题下面会写明，不装作是原曲；逐句出处记在仓库的账本文件里，应用包里不带这份账本。</div></div>'+
+          :'账本缺失')+'。这四个数就是全部的底：核到什么程度说什么样话，不装作都是原曲。第五十五批起，'
+          +'歌名下面那一行说明按家长裁决从歌曲页撤掉了（孩子的屏幕上不再出现这种文字），披露只写在这里；'
+          +'逐句出处记在仓库的账本文件里，应用包里不带这份账本。</div></div>'+
       '</div>'+
     '</div>'+
     '<div class="parent-sec"><h3>'+icon('shield',22)+'存档备份（换手机 / 重装前）</h3>'+

@@ -828,9 +828,8 @@ button.hchip{font-family:inherit;cursor:pointer}
 #poemTalk .m-btn{min-width:140px;justify-content:center}
 .poem-tag{display:inline-block;margin-left:6px;padding:1px 8px;border:2px solid var(--ink);border-radius:999px;
   font-size:11px;font-weight:900;background:var(--sky);vertical-align:2px}
-/* 曲谱核实说明（第四十四批）：只有没交叉核实过的曲目才出现这行，v2 不占版面。
-   颜色沿用全站说明色 --ink-soft，字号与 .usage-note 齐平，不动任何既有字号 */
-.msv-note{text-align:center;font-size:13px;font-weight:700;color:var(--ink-soft);line-height:1.6;margin:-4px 0 2px}
+/* .msv-note（曲谱核实说明行）随第五十五批「丁」一起删除：跟唱页不再渲染这一行，
+   披露只在家长中心那句统计里，样式没有别的使用者，留着就是一条指向不存在节点的规则。 */
 .rhyme-lines{display:flex;flex-direction:column;gap:7px}
 .rhyme-line{background:var(--paper);border:3px solid var(--ink);border-radius:14px;padding:8px 12px;
   font-size:clamp(15px,4.4vw,18px);font-weight:900;text-align:center;letter-spacing:1px;transition:all .2s}

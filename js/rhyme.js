@@ -668,7 +668,7 @@ const RHYMES = [
    v2 = 至少两个互不隶属的上游逐句命中（同一份制谱稿被两家转载只算一个，见 M17）；v1 = 只有一个独立上游，
    且整首九成以上的句子都在谱面里找得到出处（逐句覆盖率由 M19 盯，第四十七批 R4 起）；
    rhyme = 各地传唱、本无固定曲谱的童谣（不是抄错，是这种东西没有“原曲”）；
-   u = 有明确曲作者的发表曲目，但手头谱面证实不了 —— 详情页标「曲谱待核对」，不装作核过。 */
+   u = 有明确曲作者的发表曲目，但手头谱面证实不了 —— 家长中心那一句统计里写成「待核对」，不装作核过。 */
 const MELODY_LV = Object.assign(
   // tigers/stars/shishang/chongerfei 从 v2 挪进 v1（第四十七批 R2）：它们原先并列引 jianpujia 与 qupu123
   // 当「两个互不隶属的谱站」，而这两个站是**同一份制谱稿的转载**——整库谱面现算有 4 条逐字符相同的
@@ -699,7 +699,12 @@ const MELODY_LV = Object.assign(
   // friends/chuntianzaina/xiaomaolu/yifenqian 也从 v1 挪了进来（第四十七批 R4，理由见上面 v1 那一段）：
   // 它们的旋律有一半上下是记忆里凑的，「有一处独立来源」说不出口，「待核对」才是实话。
   {bridge:'u',lamb:'u',newyear:'u',maibao:'u',molihua:'u',nongchang:'u',chahu:'u',xingfu:'u',friends:'u',chuntianzaina:'u',xiaomaolu:'u',yifenqian:'u',});
-const MELODY_NOTE = {v1:'曲谱只有一处独立来源，未做交叉核实',rhyme:'童谣：各地唱法不同，本无固定曲谱',u:'曲谱待核对，可能与我记忆里的调子有出入'};
+// 第五十五批「丁」：档位那三句话（曲谱只有一处独立来源 / 童谣本无固定曲谱 / 待核对）原来拼在
+// 跟唱页歌名下面（.msv-note），这批按用户裁决**从孩子看到的页面上撤掉**，披露改由家长中心
+// 「儿歌曲谱：40 首里 4 首已对两个以上互不隶属的谱站逐音核实、15 首只有单一谱源、9 首是
+// 本无固定曲谱的童谣、12 首待核对」那一句承担（js/meta.js 的 renderParent，数字由 MELODY_COUNT 现算）。
+// 撤的是位置不是账：MELODY_LV 每首仍必须登记，第三十四道门 E1/E2 从此钉「跟唱页一首都不许出现
+// 说明行」，M9 钉「家长中心那一句里三档措辞齐备」——谁把这一行偷偷加回孩子屏幕，门就红。
 const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
 
 const Rhyme = {id:null, playing:false, mode:'', done:false, seq:0};
@@ -918,10 +923,10 @@ function renderRhyme(){
     '<div class="read-scene rhyme-scene">'+r.scene+
       '<span class="rn n1">♪</span><span class="rn n2">♫</span><span class="rn n3">♪</span><span class="rn n4">♫</span></div>'+
     '<div class="read-title">'+esc(r.title)+'</div>'+
-    // 曲谱核实等级写在页面上：v2（两处以上谱站逐句命中）不标，其余三档必须让孩子和家长看见。
-    // 这一行是第四十四批对着 jianpu-db 的真实谱面逐音核对出来的，不是「大概是的」——
-    // 以前 48 首全按「这就是原曲」呈现，而我连出处都没记过，这是这次投诉的根，见 docs/当前状态.md §2.62。
-    (MELODY_LV[r.id] && MELODY_LV[r.id]!=='v2' ? '<div class="msv-note">'+esc(MELODY_NOTE[MELODY_LV[r.id]])+'</div>' : '')+
+    // 第五十五批「丁」：这一行原来会在歌名下面拼一句曲谱核实等级（.msv-note），按用户裁决撤掉——
+    // 孩子的屏幕上不再出现这类说明文字。账没撤：MELODY_LV 每首仍登记，披露改由家长中心那一句
+    // 统计承担（js/meta.js renderParent，数字由 MELODY_COUNT 现算），第四十四批那桩投诉的根
+    // （48 首全按「这就是原曲」呈现）由那道门与本门 E1/E2 一起钉住，见 docs/当前状态.md §2.62、§3.64。
     '<div class="rhyme-lines">'+r.lines.map(ln=>'<div class="rhyme-line">'+
       // 可唱字才编号（data-ci = 第几个可唱字）。属性名刻意不叫 data-k：`data-k` 是家长解锁数字键盘
       // 那 12 个按钮在用的名字（js/meta.js 的 gatePad），而第二十四道门 _design-check 的「真可点」口径
@@ -1022,7 +1027,7 @@ function renderRecSong(rc){
     // 第五十三批按用户要求去掉歌名下面那一行说明（「歌名下面一行内容，去掉，只保留歌名跟歌词」）：
     // 那句写的是「时间轴没核到同一份录音」这类给大人看的技术口径，孩子和家长都读不懂，
     // 演唱者也已经在列表卡的副标题里。两屏「同形」由 _recording-check 的 S4 现比，
-    // 比的时候两侧都忽略 .msv-note，另用 noteOk==0 钉住这一屏不许再有说明行。
+    // 比的时候两侧都不该再有 .msv-note（跟唱页那一行也在第五十五批撤了），另用 noteOk==0 钉住这一屏不许再有说明行。
     '<div class="rhyme-lines">'+rc.lines.map(ln=>'<div class="rhyme-line">'+
       [...(ln[1]||'')].map(ch=>'<span class="rc">'+esc(ch)+'</span>').join('')+'</div>').join('')+'</div>'+
     '<div class="read-btns pri-btns">'+

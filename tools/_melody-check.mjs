@@ -10,7 +10,9 @@
 //   2) 逐句首调唱名串必须与账本 data/melody-sources.json 一字不差 —— 谁改了调子没改账本就红；
 //   3) 账本里 v2 的每一句都要真有 ≥2 个不同站点，虚报站点当场红；
 //   4) 童谣档要真的在谱站里找不着 —— 有谱却挂「无固定曲谱」等同偷懒，也红；
-//   5) 这些等级必须写在孩子和家长看得见的地方（详情页说明行 + 家长中心那句统计）。
+//   5) 这些等级必须写在家长看得见的地方。第四十四批起是「歌曲页说明行 + 家长中心那句统计」两处；
+//      第五十五批按用户「丁」改成**只写家长中心那一句**（孩子屏幕上不再出现这种文字），
+//      于是 E1/E2 从「该标的都标了」改钉「跟唱页一首都不许有说明行」，M9 改钉三档措辞仍在家长中心。
 // 三档计数有只减不增的基线：u（待核对）与 v1（单源）只许往下走。
 //
 // 第四十五批加三条（家长原话「歌词你别截断了，就整个都放上吧」「你一直检查，直到所有的歌曲都不再跑调」）：
@@ -152,9 +154,11 @@ const LVSRC = RHY.match(/const MELODY_LV = Object\.assign\(([\s\S]*?)\);/);
 if (!LVSRC) throw new Error('读不到 MELODY_LV');
 const LV = {};
 for (const m3 of LVSRC[1].matchAll(/([a-z0-9_]+):'(v2|v1|rhyme|u)'/g)) LV[m3[1]] = m3[2];
-const NOTEDEF = RHY.match(/const MELODY_NOTE = \{([^}]*)\}/);
-const NOTES = {};
-if (NOTEDEF) for (const m4 of NOTEDEF[1].matchAll(/(v1|rhyme|u):'([^']+)'/g)) NOTES[m4[1]] = m4[2];
+// 第五十五批「丁」：MELODY_NOTE 那个常量随跟唱页说明行一起删了，三档措辞现在只活在
+// 家长中心那一句统计里（js/meta.js renderParent 的 step 5）。M9 因此改钉两处源码事实：
+// 那三句话仍在家长中心这一句里，而 js/ 里再没有任何一处拼装 class="msv-note"。
+const NOTE_HTML = fs.readdirSync(path.join(ROOT, 'js')).filter(f => f.endsWith('.js'))
+  .filter(f => fs.readFileSync(path.join(ROOT, 'js', f), 'utf8').indexOf('class="msv-note"') >= 0);
 const LED = JSON.parse(fs.readFileSync(path.join(ROOT, 'data/melody-sources.json'), 'utf8'));
 
 /* ================= 纯函数：所有判据都写成可对入参调用的形式，证伪时喂改过的数据 ================= */
@@ -771,8 +775,13 @@ const m7 = checkM7(LED, LV);
 chk('M7', '挂「童谣·本无固定曲谱」的曲子，确实没有 2 个以上谱站能对得上它的整句', m7.ok, m7.d);
 const m8 = checkM8(SONGS, PIN);
 chk('M8', '三首公认曲目按手抄独立复核（防账本被整体写坏后自我循环）', m8.ok, m8.d);
-chk('M9', '每一档说明文字都在源码里定义，没有空档', ['v1', 'rhyme', 'u'].every(k => NOTES[k] && NOTES[k].length >= 8),
-  'v1 ' + (NOTES.v1 || '').length + ' 字 · rhyme ' + (NOTES.rhyme || '').length + ' 字 · u ' + (NOTES.u || '').length + ' 字');
+const M9WORDS = ['只有单一谱源', '本无固定曲谱的童谣', '待核对'];
+const m9miss = M9WORDS.filter(w => META.indexOf(w) < 0);
+chk('M9', '三档措辞仍写在家长中心那一句里，且 js/ 里没有第二处在拼装说明行（丁）',
+  m9miss.length === 0 && NOTE_HTML.length === 0,
+  '家长中心句命中 ' + (M9WORDS.length - m9miss.length) + '/' + M9WORDS.length + ' 档措辞' +
+  (m9miss.length ? '（缺：' + m9miss.join('、') + '）' : '') + ' · 拼装 class="msv-note" 的文件 ' + NOTE_HTML.length + ' 个' +
+  (NOTE_HTML.length ? '（' + NOTE_HTML.join('、') + '）' : ''));
 const pm = META.indexOf('MELODY_COUNT.v2') >= 0;
 chk('M10', '家长中心那句统计是从 MELODY_COUNT 现算的，不是写死的数字', pm && META.indexOf('儿歌曲谱') >= 0,
   'meta.js 引 MELODY_COUNT ' + (META.match(/MELODY_COUNT\.\w+/g) || []).length + ' 处 · 出现「儿歌曲谱」标题 ' + (META.indexOf('儿歌曲谱') >= 0 ? '是' : '否'));
@@ -838,7 +847,7 @@ try {
   await send('Page.enable', {}, sessionId);
   let ready = false;
   for (let i = 0; i < 120; i++) {
-    const w = await send('Runtime.evaluate', { expression: "(typeof RHYMES!=='undefined'&&typeof MELODY_LV!=='undefined'&&typeof MELODY_NOTE!=='undefined'&&typeof openRhyme==='function')?1:0", returnByValue: true }, sessionId);
+    const w = await send('Runtime.evaluate', { expression: "(typeof RHYMES!=='undefined'&&typeof MELODY_LV!=='undefined'&&typeof MELODY_COUNT!=='undefined'&&typeof openRhyme==='function')?1:0", returnByValue: true }, sessionId);
     if (w.result && w.result.value === 1) { ready = true; break; }
     await sleep(250);
   }
@@ -875,7 +884,8 @@ try {
           Kt += 60;
           var Kel = document.querySelector('#wrap-rhyme .msv-note');
           var Ktxt = Kel ? (Kel.textContent||'') : '';
-          var Kexp = MELODY_LV[Ks.id] && MELODY_LV[Ks.id]!=='v2' ? MELODY_NOTE[MELODY_LV[Ks.id]] : '';
+          // 第五十五批「丁」：跟唱页不许再出现任何说明行，期望值恒为空串（原来是按档位取 MELODY_NOTE）
+          var Kexp = '';
           if(Kexp && !Ktxt && Kt<1200){ setTimeout(Kpoll,60); return; }
           if(!Kseen[Ktxt?'has':'none']) Kseen[Ktxt?'has':'none']=0;
           Kseen[Ktxt?'has':'none']++;
@@ -904,13 +914,15 @@ try {
   const took = Date.now() - t0;
 
   const hasN = pageOut.seen.has || 0, noN = pageOut.seen.none || 0;
-  const wantN = pageOut.cnt.v1 + pageOut.cnt.rhyme + pageOut.cnt.u;
-  chk('E1', '真页面逐首开一遍：该标的都标了、v2 一首都不标', pageOut.bad.length === 0 && hasN === wantN && noN === pageOut.cnt.v2,
-    '共 ' + pageOut.total + ' 首 · 应标 ' + wantN + ' 首，屏上有说明行 ' + hasN + ' 首 · v2 ' + pageOut.cnt.v2 + ' 首里无说明行 ' + noN + ' 首 · 文字不符 ' + pageOut.notes.length + ' 首 · 其它异常 ' + pageOut.bad.length + ' 条 · 实测 ' + took + 'ms' +
+  // 第五十五批「丁」（用户原话「跟唱页那行说明，内容就三句话 丁」）：档位那三句话
+  // 从孩子看到的跟唱页撤掉，披露只剩家长中心那一句。E1 从此钉「40 首一首都不许有说明行」，
+  // 而不是原来那把「该标的都标了」的尺子——判据变严不变松：以前只要求 v2 那几首干净。
+  chk('E1', '真页面逐首开一遍：跟唱页一首都不许出现说明行（丁·披露只在家长中心）', pageOut.bad.length === 0 && hasN === 0 && noN === pageOut.total,
+    '共 ' + pageOut.total + ' 首 · 屏上有说明行 ' + hasN + ' 首（应 0）· 干净 ' + noN + ' 首 · 文字不符 ' + pageOut.notes.length + ' 首 · 其它异常 ' + pageOut.bad.length + ' 条 · 实测 ' + took + 'ms' +
     (pageOut.bad.length ? ' · 首处：' + pageOut.bad[0] : '') +
-    (pageOut.notes.length ? ' · 文字首处：' + pageOut.notes[0] : ''));
+    (pageOut.notes.length ? ' · 残留首处：' + pageOut.notes[0] : ''));
   const badN = pageOut.notes.length;
-  chk('E2', '屏上说明文字与该档源码里写的完全一致（不是近似）', badN === 0, '逐首比对 ' + pageOut.total + ' 首 · 不一致 ' + badN + ' 首' + (badN ? ' · ' + pageOut.notes[0] : ''));
+  chk('E2', '屏上残留的说明文字与期望（全空）逐首比对：出现任何一个字就红', badN === 0, '逐首比对 ' + pageOut.total + ' 首 · 不一致 ' + badN + ' 首' + (badN ? ' · ' + pageOut.notes[0] : ''));
   const pn = pageOut.parentNums || [];
   chk('E3', '家长中心那句统计与页面现算的等级计数一致', pageOut.parentHas && pn.length === 4 && pn[0] === pageOut.cnt.v2 && pn[1] === pageOut.cnt.v1 && pn[2] === pageOut.cnt.rhyme && pn[3] === pageOut.cnt.u,
     '屏上 ' + (pn.length ? pn.join('/') : '没抓到') + ' · 真值 ' + [pageOut.cnt.v2, pageOut.cnt.v1, pageOut.cnt.rhyme, pageOut.cnt.u].join('/') + ' · 家长中心出现「儿歌曲谱」：' + (pageOut.parentHas ? '是' : '否'));

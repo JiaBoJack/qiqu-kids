@@ -193,10 +193,9 @@ setTimeout(function(){ try{
   out.coverBad=REC_SONGS.filter(function(r){ return recCover(r)!==(r.art&&r.art[0]); }).map(function(r){return r.id;});
   // 「同模板」不靠口头说：拿一张真跟唱详情页当参照，比顶层元素顺序与按钮动作集合
   // 「同形」比的是场景图 → 曲名 → 歌词 → 按钮排这一串骨架。第五十三批起演唱页按用户要求去掉了
-  // 歌名下面那一行说明（.msv-note），而跟唱页那一行写的是曲谱等级，还在——所以两侧都比之前先
-  // 摘掉这一类，否则「同形」会因为一句说明文字而红，把要钉的东西淹掉；说明行本身另由 S4 钉。
-  function shape(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme>*')).map(function(e){return e.className;})
-    .filter(function(c){ return c!=='msv-note'; }).join('|'); }
+  // 歌名下面那一行说明（.msv-note），第五十五批「丁」又把跟唱页那一行也撤了——两侧现在都不该有
+  // 这一类节点，所以这里不再做任何摘除过滤：谁把说明行加回任何一屏，S4 当场红。
+  function shape(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme>*')).map(function(e){return e.className;}).join('|'); }
   function acts(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme [data-action]')).map(function(e){return e.getAttribute('data-action');}).join(','); }
   renderRhymeList();                       // 先渲染另一种模板：比法必须认得出它不是详情页
   out.shapeTooth=(shape()!==undefined && shape().indexOf('learn-card')>=0);
