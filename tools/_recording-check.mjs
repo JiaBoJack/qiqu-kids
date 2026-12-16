@@ -304,13 +304,21 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   // 第四十八批按 LRC 对出来的判定（那张表是证据，不改），它和屏幕上真正发生的事中间还隔着一层：
   // 高亮只看 rc.sync（js/rhyme.js playRec），错半拍的原因却是手写时间轴没人拿音频验过。
   // 所以改成钉成对关系：标 sync 的必须有覆盖率依据（cover≥0.55），没标 sync 的一行时间都不许留。
-  chk('B6', 'sync 与时间轴成对：sync 行必须有 cover≥0.55，非 sync 行必须一行时间都没有',
+  // 第五十七批补的第二条路：cover 量的是「网上那份带时间轴的歌词能不能套在我们这条录音上」，
+  // 而丢手绢 / 粉刷匠 这两条根本没检索到过 LRC（cover = -1.00 / 0.45），轴只能从**这条录音自己的声音**铺。
+  // 所以新增一列「声谱回查」= 成品轴逐行回听、字能对上真唱音节的行数占比（large-v3 + 模糊音节对齐）。
+  // 两条路任一条 ≥0.55 即认，都不够就不许开亮词——原始 cover 一个数字没改。
+  const litOk = a => parseFloat(a.cover || 'nan') >= 0.55 || parseFloat(a['声谱回查'] || 'nan') >= 0.55;
+  chk('B6', 'sync 与时间轴成对：sync 行必须有 cover≥0.55 或 声谱回查≥0.55，非 sync 行必须一行时间都没有',
     entries.every(r => {
-      const a = aOf(r.id), cov = parseFloat(a.cover || 'nan');
-      return r.sync ? cov >= 0.55 : r.lines.every(l => l[0] === null);
+      const a = aOf(r.id);
+      return r.sync ? litOk(a) : r.lines.every(l => l[0] === null);
     }),
-    entries.filter(r => r.sync ? !(parseFloat(aOf(r.id).cover || '0') >= 0.55) : r.lines.some(l => l[0] !== null)).map(r => r.id).join(',') ||
-    'sync ' + entries.filter(r => r.sync).length + ' 条带轴 / 仅文本 ' + entries.filter(r => !r.sync).length + ' 条');
+    entries.filter(r => r.sync ? !litOk(aOf(r.id)) : r.lines.some(l => l[0] !== null)).map(r => r.id).join(',') ||
+    'sync ' + entries.filter(r => r.sync).length + ' 条带轴（按 LRC ' +
+    entries.filter(r => r.sync && parseFloat(aOf(r.id).cover || 'nan') >= 0.55).length +
+    ' 条 / 只按声音 ' + entries.filter(r => r.sync && !(parseFloat(aOf(r.id).cover || 'nan') >= 0.55)).length +
+    ' 条） / 仅文本 ' + entries.filter(r => !r.sync).length + ' 条');
   chk('B7', '入库响度都归到 -16 LUFS 附近（±1.5 LU，「歌声大小」这件事有人守）',
     entries.every(r => {
       const v = parseFloat(aOf(r.id)['入库I']);
@@ -458,7 +466,7 @@ if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
     got.some(x => String(x.size) !== String(String(+x.a['入库字节'] + 1))), '字节数逐项比，不是比总数');
   const m4 = mutate(c => { c.find(x => x.sync).sync = false; });
   chk('E7', '证伪：只把 sync 翻成 false 却不抹时间轴 → B6 当场红（关亮词必须连轴一起撤）',
-    m4.filter(r => r.sync ? !(parseFloat(aOf(r.id).cover || '0') >= 0.55) : r.lines.some(l => l[0] !== null)).length >= 1,
+    m4.filter(r => r.sync ? !(parseFloat(aOf(r.id).cover || '0') >= 0.55 || parseFloat(aOf(r.id)['声谱回查'] || '0') >= 0.55) : r.lines.some(l => l[0] !== null)).length >= 1,
     '抓到 ' + m4.filter(r => !r.sync && r.lines.some(l => l[0] !== null)).length + ' 条');
   const m5 = mutate(c => { c[0].title = '007.粉刷匠.m4a'; });
   chk('E8', '证伪：曲名退回源文件名 → B4 同一条判据不过',
