@@ -18,6 +18,7 @@ const CHROME_BIN = (process.env.CHROME_BIN || (typeof process.getBuiltinModule =
 // tools/audio-keys.mjs 的 diskKeys()。此前这里只 filter .mp3，
 // 第四十八批那一批真人演唱 .ogg 既不会被算成「在用」也不会被算成孤儿——整批内容对门隐形，
 // 正是这一门当初要抓的那类错（探针和口径各抄一份，一边漂了另一边不知道）。
+// 第六十批那批 .ogg 整批删除，但两种后缀都扫的口径留着：将来任何非 mp3 音频进来都不能再对门隐形。
 const AUDIO_FILE = /\.(mp3|ogg)$/;
 const have = fs.readdirSync(AU).filter(f => AUDIO_FILE.test(f));
 const html = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
@@ -31,7 +32,7 @@ var HAVE = new Set(${JSON.stringify(have)});
 var CALLK = ${JSON.stringify(callKeys)};
 window.__err=[]; window.addEventListener('error',function(e){ __err.push(String(e.message||e.error)); });
 setTimeout(function(){ try{
-  var miss={诗句:[],讲解:[],故事页:[],故事报题:[],演唱:[],演唱实录:[]}, used=new Set();
+  var miss={诗句:[],讲解:[],故事页:[],故事报题:[]}, used=new Set();   // 第六十批撤掉 演唱 / 演唱实录 两格
   POEMS.forEach(function(p){
     // 报题那句（进诗页先念「咏鹅，唐，骆宾王」）走 p_<id>_0，见 js/poem.js:1104
     used.add('p_'+p.id+'_0'); if(!HAVE.has('p_'+p.id+'_0.mp3')) miss['故事报题'].push('p_'+p.id+'_0');
@@ -43,11 +44,13 @@ setTimeout(function(){ try{
     used.add('s_'+st.id+'_0'); if(!HAVE.has('s_'+st.id+'_0.mp3')) miss.故事报题.push('s_'+st.id+'_0');
     st.pages.forEach(function(_,i){ var k='s_'+st.id+'_'+(i+1); used.add(k); if(!HAVE.has(k+'.mp3')) miss.故事页.push(k); });
   });
-  RHYMES.forEach(function(r){ used.add('r_'+r.id); if(!HAVE.has('r_'+r.id+'.mp3')) miss.演唱.push('r_'+r.id); });
-  // 真人演唱那批（第四十八批）：键是 'audio/v_'+id+'.ogg'，由 js/rhyme.js 的 songFile() 现拼。
-  // 这一族是「文件真在包里」的，缺一条就是缺一条，不许像 r_ 那族一样当有意留空放过
-  var RECS = (typeof REC_SONGS!=='undefined' && Array.isArray(REC_SONGS)) ? REC_SONGS : [];
-  RECS.forEach(function(r){ var k='v_'+r.id; used.add(k); if(!HAVE.has(k+'.ogg')) miss['演唱实录'].push(k); });
+  // 第六十批（2026-12-17）：这里原来点名两族儿歌整曲音频——
+  // song（audio/r_<id>.mp3，「有意一条都不放」，所以只数缺几条、不判红）与
+  // song-rec（audio/v_<id>.ogg，第四十八批那批真人演唱，每条都必须真有文件）。
+  // 用户裁决「删除录音，留曲谱，跟弹留着，存档不留」把那 54 个 .ogg 与 js/recordings.js 整批删除，
+  // js/rhyme.js 里唯一的 'audio/r_'+id 拼键点（songFile 的旧口径回退）也一起撤——
+  // 屏上再没有一处去够这两个文件名，于是这两族的点名一起退出，不是拿豁免蒙过门。
+  // 儿歌本身照旧在「规模」段里数：RHYMES 那 40 首曲谱一首都不能少（_selfcheck 的 FLOOR 钉着）。
   // 真动物叫声按 js/sound.js 的 CALL_FILE 点名（node 侧读表注入），不再 /^z_/ 一刀切放行：
   // 一刀切等于「任何 z_ 开头的文件都算在用」，塞一个没人念的 z_dinosaur.mp3 也查不出来
   CALLK.forEach(function(k){ used.add(k); });
@@ -67,14 +70,13 @@ setTimeout(function(){ try{
   var p=document.createElement('pre'); p.id='geo';
   p.textContent=JSON.stringify({
     规模:{诗:POEMS.length, 词:POEMS.filter(function(x){return x.kind==='ci';}).length, 讲解:Object.keys(POEM_TALK).length,
-      故事:STORIES.length, 儿歌:RHYMES.length, 真叫声:CALLK.length, 真人演唱:RECS.length,
+      故事:STORIES.length, 儿歌:RHYMES.length, 真叫声:CALLK.length,
       磁盘mp3:[...HAVE].filter(function(f){return f.slice(-4)==='.mp3'}).length,
       磁盘ogg:[...HAVE].filter(function(f){return f.slice(-4)==='.ogg'}).length},
     缺:{诗句:miss.诗句.length, 讲解:miss.讲解.length, 故事页:miss.故事页.length, 故事报题:miss.故事报题.length,
-      演唱:miss.演唱.length, 演唱实录:miss['演唱实录'].length},
+      },  // 第六十批撤掉「演唱」「演唱实录」两格：这两族键已随产品代码一起退出口径
     缺句例:miss.诗句.slice(0,10), 缺讲解例:miss.讲解.slice(0,10), 缺故事例:miss.故事页.slice(0,10), 缺报题例:miss.故事报题.slice(0,10),
-    缺实录例:miss['演唱实录'].slice(0,10),
-    PD:pd, 浏览器键数:need.length, 需要键:need, 孤儿数:orphan.length, 孤儿例:orphan.slice(0,12), 孤儿键:orphan,
+       PD:pd, 浏览器键数:need.length, 需要键:need, 孤儿数:orphan.length, 孤儿例:orphan.slice(0,12), 孤儿键:orphan,
     报错:window.__err},null,1);
   document.body.appendChild(p);
 }catch(e){ var q=document.createElement('pre'); q.id='geo'; q.textContent='THROW '+String(e&&e.stack||e); document.body.appendChild(q); }

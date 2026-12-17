@@ -67,15 +67,14 @@ try{
   say('R5 故事段落语义  标签=' + tag + ' 是按钮=' + (tag==='BUTTON'));
   Story.seq++; Story.playing=false;
 
-  // R6 跟唱旋律响着点「听演唱」：先把旋律停掉，不能只停不换；没有演唱文件时回到播放态
+  // R6 进详情自动开唱（第六十批改动）：这里原来是「跟唱旋律响着点『听演唱』」——
+  // 切过去要先把旋律停掉、不能只停不换。真人演唱整批下架后那个按钮没了，
+  // 本步退回到它的前半段：开声进详情必须自己在唱，且按钮停在「停止」这一态。
   S.sound = true; renderSoundBtn();   // 进详情会自动唱，这里临时开声走真实路径
   go('rhyme'); openRhyme(r.id);
   const playingText = btn('#wrap-rhyme [data-action="r-play"]').textContent.trim();
-  const mode1 = Rhyme.mode;
-  btn('#wrap-rhyme [data-action="r-song"]').click();
-  say('R6 跟唱中切演唱  按前=' + playingText + '/' + mode1 +
-      ' 按后播放=' + Rhyme.playing + ' 模式=' + JSON.stringify(Rhyme.mode) +
-      ' 按钮=' + btn('#wrap-rhyme [data-action="r-play"]').textContent.trim());
+  say('R6 进详情自动唱  在唱=' + Rhyme.playing + ' 模式=' + JSON.stringify(Rhyme.mode) +
+      ' 按钮=' + playingText);
 
   // R7 旋律响着回列表：歌必须停，按钮不能留在「停止」上
   btn('#wrap-rhyme [data-action="r-play"]').click();

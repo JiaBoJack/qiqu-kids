@@ -17,7 +17,7 @@
 import fs from 'fs';
 import path from 'path';
 import {execFileSync} from 'child_process';
-import {keyUniverse, keySites, reconcile, FAM_CLASS, calls, VOICE_OF, universeFrom, sourceMap, stories, poems, recordings, diskKeys} from './audio-keys.mjs';
+import {keyUniverse, keySites, reconcile, FAM_CLASS, calls, VOICE_OF, universeFrom, sourceMap, stories, poems, diskKeys} from './audio-keys.mjs';
 import {staleReport, lastTouch} from './stale-audio.mjs';
 
 const ROOT = path.join(import.meta.dirname, '..');
@@ -27,9 +27,11 @@ function chk(id, name, pass, detail){ rows.push({id, name, ok: !!pass, detail: S
 // 儿歌首数从 js/rhyme.js 现算。此处曾经把 48 抄死在 A1/A2/E7 三处，
 // 第四十六批删掉 8 首没证据的歌时，门红的是「数字对不上手抄表」而不是产品坏了——
 // 会随内容涨跌的量一律现算，只有和内容无关的固定基线（64 故事 / 117 诗 / 14 叫声）才留在门里。
-const NRHY = (fs.readFileSync(path.join(ROOT, 'js', 'rhyme.js'), 'utf8').match(/^\s*\{id:'/gm) || []).length;
-// 真人演唱条数同样从 js/recordings.js 现算（第四十八批）
-const NREC = recordings().length;
+// 第六十批（2026-12-17）：这里原来有一个模块级的 NRHY（儿歌首数），给键表里的 song 一族用。
+// song 一族整条退出口径后它只剩 B11 那一处在读，就把现算挪到 B11 里就近算了，顶层这个空壳删掉。
+// 第六十批（2026-12-17）：这里原来是「真人演唱条数从 js/recordings.js 现算」（第四十八批）。
+// 那批录音按用户裁决整批删除，js/recordings.js 也不在仓库里了，所以这条读数与下面的 E11 一起撤。
+// NRHY 同样不再进键表：r_ 一族已从口径整条退出（源码里没有 audio/r_ 的拼键点了）。
 const uni = keyUniverse();
 const famCount = {};
 uni.forEach(v => famCount[v.fam] = (famCount[v.fam] || 0) + 1);
@@ -37,15 +39,17 @@ uni.forEach(v => famCount[v.fam] = (famCount[v.fam] || 0) + 1);
 const disk = diskKeys(path.join(ROOT, 'audio'));
 
 // ---------- A 口径规模 ----------
-const WANT = {'story-intro':64, 'story-page':485, 'poem-intro':117, 'poem-line':513, 'talk':117, 'song':NRHY, 'song-rec':NREC, 'call':14};
+// 第六十批（2026-12-17）：这张表原来还写着 'song': NRHY（r_ 一族，有意留空）与 'song-rec': NREC（真人演唱）。
+// 两族键已整条退出口径，这里剩下六族；NRHY 不再进键表，只留给曲谱那 40 首的读数。
+const WANT = {'story-intro':64, 'story-page':485, 'poem-intro':117, 'poem-line':513, 'talk':117, 'call':14};
 const WANT_SUM = Object.values(WANT).reduce((a, b) => a + b, 0);
 chk('A1', `键总数 = 各族条数之和 ${WANT_SUM}`, uni.size === WANT_SUM, uni.size);
-chk('A2', `八个族的条数一字不差（六族固定基线 + song 现算 ${NRHY} 首 + song-rec 现算 ${NREC} 首）`,
+chk('A2', `六个族的条数一字不差（全是固定基线，第六十批撤掉 song / song-rec 两族）`,
   Object.keys(WANT).every(k => famCount[k] === WANT[k]) && Object.keys(famCount).length === Object.keys(WANT).length,
   JSON.stringify(famCount));
 const sum = Object.values(famCount).reduce((a, b) => a + b, 0);
 chk('A3', '族内无重复键（分族相加=总数）', sum === uni.size, sum + ' vs ' + uni.size);
-chk('A4', '磁盘音频（mp3+ogg）= 口径减有意留空的演唱族', disk.size === uni.size - famCount.song, disk.size + ' vs ' + (uni.size - famCount.song));
+chk('A4', '磁盘音频（mp3+ogg）与口径键一字不差（第六十批起没有「有意留空」的族了）', disk.size === uni.size, disk.size + ' vs ' + uni.size);
 // 报题文案必须由 js/*.js 里那两个真函数现算：断言写成「含当前标题/作者、句式没漂」，
 // 不锁死整句 —— 否则家长改个故事标题就得先来改门；但函数一旦不再带标题（漏传字段、
 // 退成写死的一句），这里当场红
@@ -57,8 +61,8 @@ const gp = poems().find(p => p.id === 'goose');
 const pp = universeFrom(sourceMap()).get('p_goose_0').text;
 chk('A6', '诗词报题由 poemIntro 现算（题目+朝代+作者都在）',
   !!gp && pp.includes(gp.title.split(/[（(]/)[0]) && gp.author.split(' · ').every(a => pp.includes(a)) && /。$/.test(pp), pp);
-chk('A7', '该配音色语速的族都配了（song/song-rec/call 三族不是 TTS，不配）',
-  Object.keys(WANT).filter(k => k !== 'song' && k !== 'song-rec' && k !== 'call').every(k => !!VOICE_OF[k]),
+chk('A7', '该配音色语速的族都配了（call 那一族是真录音，不配 TTS 音色）',
+  Object.keys(WANT).filter(k => k !== 'call').every(k => !!VOICE_OF[k]),
   Object.keys(VOICE_OF).join(','));
 
 // ---------- B 三方对账（跑真浏览器探针） ----------
@@ -75,7 +79,7 @@ if(au){
     au.双路差异数 + ' ' + (au.双路差异例 || []).slice(0, 3).join(' '));
   chk('B4', '源码每个拼键点都被口径登记', au.未建模拼键.length === 0, au.未建模拼键.join(',') || '0 项');
   chk('B5', '口径里没有空转族（登记了却没人拼）', au.空转族.length === 0, au.空转族.join(',') || '0 项');
-  const hard = Object.entries(au.缺).filter(([k, v]) => k !== '演唱' && k !== '报题缺文件' && v);
+  const hard = Object.entries(au.缺).filter(([k, v]) => k !== '报题缺文件' && v);   // 第六十批撤掉「演唱」豁免
   const m2 = Object.entries(au.缺).filter(([k, v]) => k === '报题缺文件' && v);
   chk('B6', '该有音频的不缺（含 64 条故事报题）', hard.length === 0 && m2.length === 0,
     JSON.stringify(au.缺) + ' 例 ' + ((au.缺例 || {}).缺文件例 || []).slice(0, 4).join(' '));
@@ -202,7 +206,7 @@ const auOut = (() => { const a = auRaw.indexOf('{'), b = auRaw.lastIndexOf('}');
   try{ return a >= 0 && b > a ? JSON.parse(auRaw.slice(a, b + 1)) : null; }catch(e){ return null; } })();
 chk('F3', '_audio-check 的字段名与 _selfcheck 的 E 判据一一对得上',
   !!auOut && ['缺', '规模', '双路差异数', '未建模拼键', '空转族', '孤儿数', 'PD', '报错'].every(k => k in auOut) &&
-  ['诗句', '讲解', '故事页', '故事报题', '演唱', '演唱实录'].every(k => k in auOut['缺']),
+  ['诗句', '讲解', '故事页', '故事报题'].every(k => k in auOut['缺']),   // 第六十批撤掉 演唱 / 演唱实录 两格
   auOut ? Object.keys(auOut).length + ' 个顶层字段齐' : '解析不出 JSON');
 
 // lastTouch 靠 --diff-filter=AM 认「这条录音哪次动过」。音频文件一旦改名，AM 看不到它，
@@ -239,8 +243,13 @@ chk('E5', '藏掉 s_alibaba_0.mp3 → 判成缺文件（改前 0 缺）',
 const e6 = rec({sites: [...keySites(), {at: 'game:1', cls: 'h/0'}]});
 chk('E6', '新增一族拼键（h/0）而口径没登记 → 判成未建模',
   e6.unmodeled.length === 1 && e6.unmodeled[0] === 'h/0', e6.unmodeled.join(','));
-const e7 = rec({uni: dropFam('song')});
-chk('E7', '口径漏掉 song 一族 → 报「空转族」而不是悄悄变绿', e7.deadFam.includes('r/PLAIN') || e7.browserOnly.length === NRHY,
+// 第六十批：这一刀原来切的是 song 一族（口径还登记着 r_<id>、磁盘上一条都没有 → 只能靠 browserOnly 抓到）。
+// 那一族整条退出口径后这一刀没有对象了。改成切「代码不再拼、口径还登记着」那一侧——
+// 正是本批自己撞上的那个形状：删掉 js/rhyme.js 的 songFile() 后，r_ 一族就成了登记在案却没人拼的空转族，
+// 是 deadFam 把它喊出来的。这里拿 talk 一族（x_<id>，117 条真在包里）模拟同一刀：
+// 只把源码里的拼键点抹掉、口径照旧，门必须报「空转族 x/PLAIN」，不许因为「一切都能对上」而变绿。
+const e7 = rec({sites: keySites().filter(x => x.cls !== 'x/PLAIN')});
+chk('E7', '源码不再拼某一族、口径还登记着 → 报「空转族」而不是悄悄变绿', e7.deadFam.includes('x/PLAIN'),
   'deadFam ' + e7.deadFam.join(',') + ' / 页面独有 ' + e7.browserOnly.length);
 // reconcile 在什么都不缺时必须全 0，证明 E1~E7 是注入造成的
 const e0 = rec({});
@@ -255,18 +264,10 @@ let dup = '';
 try{ universeFrom({...sourceMap(), story: sourceMap().story.replace("{id:'alibaba'", "{id:'antbread'")}); dup = '没抛'; }
 catch(e){ dup = e.message; }
 chk('E9', '两族撞同一个键 → 口径当场抛错', /音频键重复/.test(dup), dup.slice(0, 70));
-// 第四十八批新增的真人演唱一族。它和 song 那族长得像（同一个字母表、都是「唱歌」），
-// 但性质相反：r_ 一族是有意一条都不放，v_ 一族是每条都必须有文件。这两件事都得有牙齿。
-const e10 = rec({uni: dropFam('song-rec')});
-chk('E10', `证伪：口径漏掉 song-rec 一族 → 报 ${NREC} 孤儿 + ${NREC} 页面独有`,
-  e10.orphan.length === NREC && e10.browserOnly.length === NREC, e10.orphan.length + '/' + e10.browserOnly.length);
-// 藏的这条从当前表里现取，不写死 id：第四十八批这里钉的是 `v_stars`，第四十九批《小星星》被
-// 用户裁决下架（曲名挂错那一组），于是这颗注入拿一个盘上根本不存在的键去藏，missing 恒为 0——
-// 牙齿掉了门自己不会说，是跑起来 FAIL 才看得见。取首条即可，内容再怎么增减它都咬得住。
-const recProbe = recordings()[0];
-const e11 = rec({disk: new Set([...disk].filter(k => k !== 'v_' + recProbe))});
-chk('E11', `藏掉一条 v_${recProbe}.ogg → 判成缺文件（这一族不许当「有意留空」放过）`,
-  e11.missing.length === 1 && e11.missing[0] === 'v_' + recProbe, e11.missing.join(','));
+// 第六十批（2026-12-17）：这里原来是 E11——藏掉一条 v_<id>.ogg 必须判成「缺文件」，
+// 钉的是真人演唱那一族「每条都必须有文件」的性质（与 r_ 一族「有意一条都不放」正好相反）。
+// 那批录音整批删除后这一族不存在了；紧跟着这一批又把 r_ 一族从口径里整条撤了（源码里已没有拼键点），
+// 两条注入判据一起退场。留下的同类一刀是 E5（藏掉 s_alibaba_0.mp3 必须判成缺文件）。
 
 // ---------- 汇总 ----------
 const bad = rows.filter(r => !r.ok);

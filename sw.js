@@ -1,10 +1,10 @@
-const CACHE = 'qiqu-v86';
+const CACHE = 'qiqu-v87';
 // 音频单独一个缓存，且不跟版本号走：1296 条旁白 + 14 条动物叫声一共 27MB，
 // 每次发版把 CACHE 顶一号就整批删掉，PWA 用户听过的每一句都要重新下。
 const AUDIO_CACHE = 'qiqu-audio-v1';
 const CORE = ['./', './index.html', './css/app.css',
   './js/core.js', './js/art.js', './js/sound.js', './js/ui.js', './js/home.js', './js/games.js',
-  './js/story.js', './js/poem.js', './js/recordings.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
+  './js/story.js', './js/poem.js', './js/rhyme.js', './js/hanzi.js', './js/meta.js', './js/app.js',
   './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png', './icons/icon-maskable-512.png'];
 
 self.addEventListener('install', e => {

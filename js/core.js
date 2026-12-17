@@ -10,8 +10,8 @@ const INK = '#4A3B32';
 // 装了哪个包一眼要能认出来：家长屏底部显示 APP_VER；改了这里，sw.js 的 CACHE 也要跟着加一号
 // （android 的 gradle 会自动读这里）。APP_BUILD 是安装序号，只增不减，和 APP_VER 解耦：
 // 0.1.42 按老的 major*10000+... 只算出 142，比线上 1.0.41 的 10401 小，安卓会拒绝覆盖安装。
-const APP_VER = '0.1.80';
-const APP_BUILD = 10440;
+const APP_VER = '0.1.81';
+const APP_BUILD = 10441;
 const rnd = (a,b) => a + Math.random()*(b-a);
 const pick = arr => arr[Math.floor(Math.random()*arr.length)];
 const shuffle = arr => { const a = arr.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
@@ -308,6 +308,27 @@ function normalize(){
     if(typeof v!=='number' || !isFinite(v) || v<0 || v>1) delete S.skill[k];
   });
   if(!S.ach || typeof S.ach!=='object' || Array.isArray(S.ach)) S.ach = {};
+  /* 第六十批（2026-12-17）：真人演唱整批下架，用户同一条话里定了「存档不留」——孩子本机攒下的
+     「儿歌」这一路记录整块清掉，只清一次（清完立个旗，下次开屏不再动）。清的是这些：
+       · S.learned.rhyme      已唱过的儿歌 id 列表（列表卡上那颗「已学」角标的来源）
+       · S.skill.rhyme        这一屏的掌握度（回到出厂基准，家长中心那格重新算）
+       · S.today.per.rhyme    今天的秒数/完成次数（键必须留着：GAME_IDS 里还有 rhyme，
+                              缺键会让 todayBox 与 _star-cap-check 那把尺子算出 undefined）
+       · S.today.items        今天那些 `rhyme:<id>` 的一星重复账
+       · S.ach.rhyme / .rhyme10  「小小歌唱家」「儿歌小百灵」两枚——章不删（跟唱仍拿得到），
+                              只把已经点亮的记录清掉，孩子重新唱完还能再点亮
+     刻意不动的两样：S.stars / S.earned 的余额（星星是各屏合并入账的一本账，代码里没有「这一颗
+     来自儿歌」的字段，硬扣就是凭空造一个假账），以及 S.history / S.streak（按天汇总的秒数与
+     打卡，没有分屏维度，清了等于抹掉孩子别的路一起攒的日子）。
+     曲谱跟唱这条路整个还在，所以 rhyme 这一路今后照常产生新记录。 */
+  if(S.rhymeGone !== true){
+    if(Array.isArray(S.learned.rhyme)) S.learned.rhyme = [];
+    delete S.skill.rhyme;
+    if(S.today && S.today.per && S.today.per.rhyme) S.today.per.rhyme = {sec:0, correct:0, done:0};
+    if(S.today && Array.isArray(S.today.items)) S.today.items = S.today.items.filter(k=>!/^rhyme:/.test(String(k)));
+    delete S.ach.rhyme; delete S.ach.rhyme10;
+    S.rhymeGone = true;
+  }
   // 接着听：只存故事/诗词的位置；内容删了或坐标坏了就当没有，首页不显示那颗按钮
   const r = S.resume;
   if(!r || typeof r!=='object' || (r.kind!=='story' && r.kind!=='poem') || typeof r.id!=='string' ||
@@ -354,6 +375,10 @@ try{
   try{ localStorage.setItem('qiqu-v1-broken', rawSave); }catch(x){}
   S = defaults();
 }
+// 盘上根本没档（全新设备、或家长刚清过数据）时也要把旗立上：normalize() 只在「读到了档」
+// 那条路上跑，不补这一句，新档第一次落盘里就没有 rhymeGone，第二次开屏那次一次性清理会回头
+// 抹掉孩子第一天唱出来的「已学」角标与今日那一格。没旧账可清，旗当场立上即可
+if(!rawSave) S.rhymeGone = true;
 /* ============ 两个窗口同时开（审查第九批） ============
    同一浏览器开两个窗口（PWA + 浏览器标签、或旧标签忘了关）时，两边各拿一份内存副本，谁最后写
    谁就把对方整份吞掉。改前实测：A 窗口 10 颗星 / 60 秒，B 窗口接着玩到 40 颗星 / 300 秒 /

@@ -708,34 +708,17 @@ const MELODY_LV = Object.assign(
 const MELODY_COUNT = (()=>{const c={v2:0,v1:0,rhyme:0,u:0};RHYMES.forEach(r=>c[(MELODY_LV[r.id]||'u')]++);return c;})();
 
 const Rhyme = {id:null, playing:false, mode:'', done:false, seq:0};
-/* 真人演唱曲库（第四十八批）：曲目录音来自 js/recordings.js，那份读数由 tools/_recording-check.mjs
-   逐条对着磁盘上的 audio/*.ogg 现量现比。这批歌刻意**不进 RHYMES**：RHYMES 的每条都带着逐句音符
-   （lines[].notes），是第四十四批起逐音对过谱的东西；这批歌我只核了「录音 + 歌词文本」，
-   没有逐音核过谱，塞进 RHYMES 就等于让「播放跟唱」拿我脑子里的调子冒充原曲——正是 R4 刚砍掉的那种事。
-   所以它们走单独一条渲染路（renderRecSong）：只有成品演唱 + 歌词，没有跟唱旋律。 */
-const REC_LIST = (typeof REC_SONGS!=='undefined' && Array.isArray(REC_SONGS)) ? REC_SONGS : [];
-const REC_ONLY = REC_LIST.filter(r=>!RHYMES.some(x=>x.id===r.id));
-function recOf(id){ return REC_ONLY.some(r=>r.id===id) ? REC_BY_ID[id] : null; }
-// 曲谱表里有没有这条的录音（含与 40 首跟唱重名的那些）
-function recAny(id){ return REC_LIST.some(r=>r.id===id) ? REC_BY_ID[id] : null; }
-// 演唱文件名：全站只在这一处拼。真人演唱那批是 audio/v_<id>.ogg（v=vocal），落回旧口径才是 r_<id>.mp3；
-// 前缀写成拼接而不是把整个文件名抄进 js/recordings.js，是为了 tools/audio-keys.mjs 能从源码里扫到
-// 「v_ 这一族」——表里若存整串文件名，扫不到拼键点，这一族对门就是隐形的（当年探针漏登记 s_<id>_0
-// 那一族，64 条在用的报题录音被整批报成孤儿、同时「报题丢了」查不出来，见 tools/audio-keys.mjs 开头）
-function songFile(id){ return recAny(id) ? 'audio/v_'+id+'.ogg' : 'audio/r_'+id+'.mp3'; }
-function rhymePool(){ return ageList(RHYMES,'rhyme').concat(REC_ONLY.map(r=>({id:r.id,title:r.title,rec:true}))); }
-/* 真人演唱的场景图（第五十一批）。底色与图形键存在 js/recordings.js 的 bg/art 里——那是逐条按**歌词里
-   真出现的东西**挑的（拔萝卜=田+萝卜/老奶奶/小花猫，虫儿飞=夜+萤火虫/星星/月亮），因为用户要「歌声的内容
-   也要找出来，显示上」。位置不在表里抄：三格写死在这里，与 js/poem.js、跟唱那 40 首 scene 的摆法同一套，
-   键改了这里跟着走，抄整串 SVG 的话 js/art.js 动一次这批图就烂一次。 */
-const REC_SLOT = [{x:46,y:54,w:84},{x:128,y:16,w:48},{x:180,y:58,w:74}];
-function recScene(r){
-  const slot = r.art.length===2 ? [REC_SLOT[0],REC_SLOT[2]] : REC_SLOT;
-  return sceneSVG(r.bg, r.art.map((k,i)=>({k, x:slot[i].x, y:slot[i].y, w:slot[i].w})));
-}
-// 缩略图这一路容错、详情页那一路（recScene）故意不容错：一枚写错的键不该把整屏 56 张卡一起带走，
-// 而详情页抛错正是 _recording-check 的 E10 那颗牙要抓的——键名对不对由 S1 在门里逐条现算，不靠这里兜。
-function recCover(r){ return (r.art && r.art[0] && typeof ART[r.art[0]]==='function') ? r.art[0] : 'note'; }
+/* 第六十批（2026-12-17）·真人演唱整批下架：js/recordings.js 与 audio/v_*.ogg 按用户裁决删除
+   （「删除录音，留曲谱，跟弹留着，存档不留」）。这一带原有 REC_LIST / REC_ONLY / recOf / recAny /
+   recAny 用的 REC_BY_ID、REC_SLOT / recScene / recCover / songFile 八个定义，和 renderRecSong /
+   paintRecBtns / playRec 三条渲染播放路——它们是第四十八批为「网上下回来的成品演唱」单独开的一条
+   分支，与曲谱跟唱那条（startRhymePlay 依赖 lines[].notes）互不相通。删掉的逐条账见
+   docs/当前状态.md §3.68 与 docs/儿歌录音来源.tsv（那份表一个数字没改，留作出处底账）。
+   rhymePool() 留着：它以前把「只有录音、没有曲谱」那 39 首也接进「下一首」，现在只剩曲谱表 40 首。 */
+function rhymePool(){ return ageList(RHYMES,'rhyme'); }
+/* 第六十批：这里原来是真人演唱那批的场景图三格 REC_SLOT、recScene()、缩略图键 recCover()，
+   底色与图形键抄自 js/recordings.js 的 bg/art 两列（那张表已删）。曲谱那 40 首的 scene 每首自己
+   写在 RHYMES 里，与这里无关。 */
 function renderRhymeList(){
   go('rhyme');
   stopRhyme();   // 同屏换列表时 go() 不会停声，这里自己兜住：歌不能跟着孩子回列表
@@ -743,17 +726,13 @@ function renderRhymeList(){
   $('#wrap-rhyme').classList.add('is-list');
   paintBackBtn();
   const list = ageList(RHYMES,'rhyme');
-  /* 第五十一批之前这里是两组：跟唱的涂粉红、真人演唱的涂紫，中间还插一句「下面 N 首是真人演唱」。
-     用户看了说的是「从网上下载的歌跟其他的怎么还区分出来了……除了唱出声音的方式不一样，其他的完全一样」。
-     所以列表只剩一种卡：同色、同一个 ART 现画的缩略图、同一句「N 句 · …」的说法，只留「真人演唱」这四个字
-     说明唱出来的声音不同（这一句不能抹——那 27 首确实没有跟唱旋律，抹了孩子点进去会发现少了按钮）。
-     「已学」角标仍旧只可能出现在跟唱那批上：markLearned('rhyme',…) 只在跟唱/重名那条路结算，
-     js/meta.js 的 reconcileLearned() 还会按 pools.rhyme=RHYMES 把不在曲谱表里的 id 剪掉——
-     给真人演唱画角标就是画一颗永远点不亮的星，那是假 UI。 */
+  /* 第六十批下架真人演唱后，这里只剩一种卡：带曲谱的卡拉OK跟唱。第五十一批那次「两组并一组」
+     留下的 .concat(REC_ONLY…) 分支（副标题写「N 句 · 真人演唱 · 演唱者」）整块撤掉——那 39 首
+     「只有录音、没有曲谱」的歌从此没有任何可播的声音，卡留着就是画一颗点不亮的星。
+     「已学」角标仍由 markLearned('rhyme',…) 写、js/meta.js 的 reconcileLearned() 按
+     pools.rhyme=RHYMES 收敛，口径没变。 */
   const cards = list.map(r=>({id:r.id, title:r.title, cover:r.cover,
-      sub:r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':''), learned:true}))
-    .concat(REC_ONLY.map(r=>({id:r.id, title:r.title, cover:recCover(r),
-      sub:r.lines.length+' 句 · 真人演唱'+(r.artist?' · '+esc(r.artist):''), learned:false})));
+      sub:r.lines.length+' 句 · 卡拉OK跟唱'+(isHard('rhyme',r.id)?' · 进阶':''), learned:true}));
   $('#wrap-rhyme').innerHTML = '<div class="sticker-head">'+icon('music',22)+'选一首儿歌，跟着亮词唱'+randBtn('rhyme')+'</div>'+
     '<div class="chart-empty">'+ageNote(list.length)+'</div>'+
     todayBox('rhyme', list, '--pink', '唱')+
@@ -773,8 +752,8 @@ function renderRhymeList(){
 function openRhyme(id){
   Rhyme.id=id; Rhyme.playing=false; Rhyme.mode=''; Rhyme.done=false; Rhyme.seq++;
   $('#wrap-rhyme').classList.remove('is-list','is-quiz');
-  const rc = recOf(id);
-  if(rc){ renderRecSong(rc); if(S.sound) playRec(rc); return; }   // 和跟唱一致：进去就响，不等孩子找按钮
+  // 第六十批：这里原来先问一次 recOf(id)，命中就走真人演唱那一屏（renderRecSong + 进去就放 .ogg），
+  // 那批录音整批删了，这条分支一起撤——现在所有儿歌 id 都只有一条路：曲谱 + 卡拉OK跟唱。
   renderRhyme();
   // 诗词、故事进去就自己念，「儿歌」却要孩子先找到「播放跟唱」再按一下——
   // 两岁多的孩子站在屏幕前等，家长以为坏了。打开就唱，和另外两个听读模块一致
@@ -832,7 +811,7 @@ function clearLit(){
   document.querySelectorAll('#wrap-rhyme .rc.lit').forEach(el=>el.classList.remove('lit'));
 }
 function nextRhymeId(){
-  const ids = rhymePool().map(x=>x.id);          // 真人演唱那批也算进「下一首」，不然孩子在这类里点下一首会跳回第一首跟唱
+  const ids = rhymePool().map(x=>x.id);          // 第六十批起池子里只剩曲谱那 40 首（真人演唱那批已整批删除）第一首跟唱
   const i = ids.indexOf(Rhyme.id);
   return ids[(i+1)%ids.length];
 }
@@ -879,26 +858,13 @@ function startRhymePlay(auto, from){
     completeGame('rhyme', Rhyme.id);
   }, Math.round(plan.total*1000)+440);
 }
-function probeSong(id){
-  const btn = ()=>document.querySelector('#wrap-rhyme [data-action="r-song"]');
-  if(SONG_HAS[id]===true){ const el=btn(); if(el) el.hidden=false; return; }
-  // 真人演唱曲谱表里有的这一首，文件名是现量出来的，不用再去试探一次 404
-  if(recAny(id)){ SONG_HAS[id]=true; const el=btn(); if(el) el.hidden=false; return; }
-  if(SONG_HAS[id]===false) return;   // 这一版没有这条演唱：别再每次进详情都去加载一遍不存在的文件
-  const a = new Audio(songFile(id));
-  a.preload = 'metadata';
-  a.onloadedmetadata = ()=>{ SONG_HAS[id]=true; const el=btn(); if(el && Rhyme.id===id) el.hidden=false; };
-  a.onerror = ()=>{ SONG_HAS[id]=false; };
-  a.load();
-}
-// 两个按钮各管一种声音：跟唱旋律和成品演唱。按哪个就把另一个停掉，
-// 不能像原来那样看到 playing 就一律当「停止」，否则旋律响着点「听演唱」只是停掉旋律
+// 第六十批起这一屏只剩一种声音：曲谱跟唱的旋律。原来这里是两个按钮各管一种（旋律 / 成品演唱），
+// 按哪个就把另一个停掉；成品演唱那批录音整批删了，「听演唱」那颗按钮撤掉——audio/ 里没有任何
+// r_*.mp3，留着它就是一颗永远点不亮的星。
 function paintRhymeBtns(){
   const p = $('#wrap-rhyme [data-action="r-play"]');
   if(p) p.innerHTML = (Rhyme.playing && Rhyme.mode==='play') ? icon('soundOff',20)+'停止'
     : icon(Rhyme.done?'replay':'soundOn',20)+(Rhyme.done?'再唱一遍':'播放跟唱');
-  const s = $('#wrap-rhyme [data-action="r-song"]');
-  if(s) s.innerHTML = (Rhyme.playing && Rhyme.mode==='song') ? icon('soundOff',20)+'停止' : icon('music',20)+'听演唱';
 }
 // 唱起来的时候场景要有反应：画面轻轻起伏、音符往上飘，孩子才知道「这是活的」，
 // 不然就是一屏静止的图配声音
@@ -909,7 +875,6 @@ function paintSinging(){
 function stopRhyme(){
   clearTimers(); Rhyme.seq++; Rhyme.playing=false; Rhyme.mode='';
   AudioFX.endSong();
-  if(songEl){ try{ songEl.pause(); }catch(e){} }
   clearLit();
   document.querySelectorAll('#wrap-rhyme .rhyme-line').forEach(el=>el.classList.remove('on','done'));
   paintSinging();
@@ -938,13 +903,11 @@ function renderRhyme(){
     '<div class="read-btns pri-btns">'+
       '<button class="m-btn pri-btn deep" type="button" data-action="r-play" style="--cta:var(--pink-cta)">'+icon('soundOn',20)+'播放跟唱</button>'+
       '<div class="pri-sub">'+
-      '<button class="m-btn deep" type="button" data-action="r-song" hidden style="--cta:var(--grape-d)">'+icon('music',20)+'听演唱</button>'+
       '<button class="m-btn" type="button" data-action="r-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('next',20)+'下一首</button>'+
       '<button class="m-btn" type="button" data-action="r-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
       '</div>'+
     '</div>';
   paintRhymeBtns();
-  probeSong(r.id);
   wrap.onclick = e=>{
     // 孩子最先戳的总是那张画。以前戳了毫无反应，看着就像「坏了」；
     // 给个当场回弹 + 一点火花，画面是活的
@@ -965,140 +928,18 @@ function renderRhyme(){
     AudioFX.click();
     if(a.dataset.action==='r-list'){ stopRhyme(); renderRhymeList(); return; }
     if(a.dataset.action==='r-next'){ stopRhyme(); openRhyme(nextRhymeId()); return; }
-    if(a.dataset.action==='r-song'){
-      if(Rhyme.playing && Rhyme.mode==='song'){ stopRhyme(); return; }
-      if(Rhyme.playing) stopRhyme();   // 旋律在响：先停下，再换成成品演唱，不能只停不换
-      // 全局静音时不能再从这条路把 <audio> 放出来：成品演唱不走 AudioFX/speak，
-      // S.sound 管不到它，孩子刚点静音又听见歌声会以为开关坏了
-      if(!S.sound){ toast('已静音，先点右上角打开声音'); return; }
-      if(!SONG_HAS[r.id]){ probeSong(r.id); return; }
-      Rhyme.playing=true; Rhyme.mode='song';
-      hush();   // 进来时那句「点播放」还没念完时按下去，不能让它压在歌上
-      paintRhymeBtns();
-      if(!songEl) songEl = new Audio();
-      // 结算原来只挂在 ended 事件上：某些 WebView 不派 ended，唱完就永远不记「已学」、
-      // 不结星星。跟唱那条走的是定时器，这条也补一根保险丝（离开这一屏时定时器会被掐掉，
-      // 没听完不该结算，正好）
-      const settle = ()=>{ if(!Rhyme.playing || Rhyme.mode!=='song') return; stopRhyme(); Rhyme.done=true; paintRhymeBtns(); markLearned('rhyme',Rhyme.id); completeGame('rhyme', Rhyme.id); };
-      songEl.onended = settle;
-      // 已经切到「跟唱」时，上一首演唱的加载/解码错误不该再把新的旋律停掉
-      songEl.onerror = ()=>{ if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); };
-      songEl.src = songFile(r.id);   // 文件名不再手抄后缀：曲谱表里是 .ogg，旧的那批还是 .mp3
-      const startSong = ()=>{
-        const total = isFinite(songEl.duration) && songEl.duration>0 ? songEl.duration*1000 : r.lines.length*2600;
-        const per = total/r.lines.length;
-        later(settle, 150 + total + 2500);
-        r.lines.forEach((ln,li)=>later(()=>{ if(Rhyme.playing && Rhyme.mode==='song') highlightRhyme(li); }, 150+li*per));
-      };
-      if(isFinite(songEl.duration) && songEl.duration>0) startSong();
-      else songEl.onloadedmetadata = ()=>{ if(Rhyme.playing && Rhyme.mode==='song') startSong(); };
-      // 切歌/切到跟唱时 pause 会让这次 play() 以 AbortError 收场：那一单已经作废，
-      // 不能再拿它去 stopRhyme，否则孩子刚按下的跟唱会被上一首的尾部当场停掉
-      songEl.play().catch(e=>{ if(isAbort(e)) return; if(Rhyme.playing && Rhyme.mode==='song') stopRhyme(); });
-      return;
-    }
     if(a.dataset.action==='r-play'){
+      // 第六十批：原来这里还有一行「成品演唱在响就先停、再换成跟唱旋律」——那种声音整批删了，
+      // Rhyme.mode 如今只有 '' 与 'play' 两个取值（全文件只有 startRhymePlay 一处置 playing=true），
+      // 上面那行 toggle 已经盖住全部情况，这一行是死支，连它那句假注释一起撤
       if(Rhyme.playing && Rhyme.mode==='play'){ stopRhyme(); return; }
-      if(Rhyme.playing) stopRhyme();   // 成品演唱在响：先停，再换成跟唱旋律
       startRhymePlay(false);
       return;
     }
   };
 }
 
-/* ===== 真人演唱那一组的详情页（第四十八批）=====
-   和 renderRhyme 分开写，是因为这一类没有逐句音符：跟唱那条路（startRhymePlay）依赖
-   lines[].notes，而这批歌的谱我没逐音核过，宁可只给「听 + 看词」，也不拿记忆里调子配亮词。
-   亮词只在拿到同一份录音的时间轴时才做（sync=true，判据见 js/recordings.js 头注与
-   tools/_recording-check.mjs 的 R3）；拿不到就整首不做高亮——错半拍的卡拉OK比不做更坏。 */
-function renderRecSong(rc){
-  const wrap = $('#wrap-rhyme');
-  paintBackBtn();
-  // 第五十一批：这一屏与 renderRhyme() 同一副模板、同样的元素顺序（场景图 → 曲名 → 说明行 → 歌词 → 按钮排），
-  // 因为用户的话是「显示的时候跟原来的是一样的，带生成的图片，歌词显示在右边……除了唱出声音的方式不一样，
-  // 其他的完全一样」。以前场景图固定是 ART.note()（一枚音符），列表里还单独涂紫、写一句分组说明，
-  // 一眼就分得出「这是网上下载的那批」——现在只有唱出来的声音不同：这条放的是真人演唱的 .ogg。
-  // 不并进 renderRhyme 是那条依赖 RHYMES 的 lines[].notes（逐句音符）与 MELODY_LV 曲谱等级，
-  // 这批歌没逐音核过谱，硬套会让「播放跟唱」拿记忆里的调子冒充原曲，那正是 R4 砍掉的事。
-  wrap.innerHTML =
-    '<div class="read-scene rhyme-scene">'+recScene(rc)+
-      '<span class="rn n1">♪</span><span class="rn n2">♫</span><span class="rn n3">♪</span><span class="rn n4">♫</span></div>'+
-    '<div class="read-title">'+esc(rc.title)+'</div>'+
-    // 第五十三批按用户要求去掉歌名下面那一行说明（「歌名下面一行内容，去掉，只保留歌名跟歌词」）：
-    // 那句写的是「时间轴没核到同一份录音」这类给大人看的技术口径，孩子和家长都读不懂，
-    // 演唱者也已经在列表卡的副标题里。两屏「同形」由 _recording-check 的 S4 现比，
-    // 比的时候两侧都不该再有 .msv-note（跟唱页那一行也在第五十五批撤了），另用 noteOk==0 钉住这一屏不许再有说明行。
-    '<div class="rhyme-lines">'+rc.lines.map(ln=>'<div class="rhyme-line">'+
-      [...(ln[1]||'')].map(ch=>'<span class="rc">'+esc(ch)+'</span>').join('')+'</div>').join('')+'</div>'+
-    '<div class="read-btns pri-btns">'+
-      '<button class="m-btn pri-btn deep" type="button" data-action="r-song" style="--cta:var(--pink-cta)">'+icon('soundOn',20)+'听演唱</button>'+
-      '<div class="pri-sub">'+
-      '<button class="m-btn" type="button" data-action="r-next" style="--c:var(--sunny);--cd:var(--sunny-d)">'+icon('next',20)+'下一首</button>'+
-      '<button class="m-btn" type="button" data-action="r-list" style="--c:var(--sand);--cd:#D9C9AE">'+icon('book',20)+'换一首</button>'+
-      '</div>'+
-    '</div>';
-  paintRecBtns();
-  wrap.onclick = e=>{
-    // 场景图与跟唱那页一样：点它有当场回弹，不是「点了没反应」，也不再兼职播放/停止
-    const sc = e.target.closest('.rhyme-scene');
-    if(sc){ scenePop(sc); return; }
-    const a = e.target.closest('[data-action]');
-    if(!a){
-      // 点某一句：有同一份录音的时间轴才跳得准，没有就干脆不动，别跳到一个错的位置
-      const li = e.target.closest('.rhyme-line');
-      if(li && rc.sync){
-        const idx=[...wrap.querySelectorAll('.rhyme-line')].indexOf(li);
-        if(!Rhyme.playing || Rhyme.mode!=='song') playRec(rc);
-        if(songEl && idx>=0) songEl.currentTime = rc.lines[idx][0]||0;
-      }
-      return;
-    }
-    AudioFX.click();
-    if(a.dataset.action==='r-list'){ stopRhyme(); renderRhymeList(); return; }
-    if(a.dataset.action==='r-next'){ stopRhyme(); openRhyme(nextRhymeId()); return; }
-    if(a.dataset.action==='r-song'){
-      if(Rhyme.playing && Rhyme.mode==='song'){ stopRhyme(); return; }
-      if(!S.sound){ toast('已静音，先点右上角打开声音'); return; }
-      playRec(rc); return;
-    }
-  };
-}
-function paintRecBtns(){
-  const s = $('#wrap-rhyme [data-action="r-song"]');
-  if(s) s.innerHTML = (Rhyme.playing && Rhyme.mode==='song') ? icon('soundOff',20)+'停止'
-    : icon(Rhyme.done?'replay':'soundOn',20)+(Rhyme.done?'再唱一遍':'听演唱');
-  const sc = $('#wrap-rhyme .read-scene');
-  if(sc) sc.classList.toggle('is-singing', Rhyme.playing && Rhyme.mode==='song');
-}
-function playRec(rc){
-  Rhyme.seq++; const seq=Rhyme.seq;
-  Rhyme.playing=true; Rhyme.mode='song'; Rhyme.done=false;
-  hush();
-  paintRecBtns();
-  if(!songEl) songEl = new Audio();
-  // 唱完要给奖励。第五十二批以前这条只停声、把按钮换成「再唱一遍」，星星、贴纸、今日「唱了几首」
-  // 一样都不结——而上面跟唱/重名那条 r-song 是结算的，同一件事两条路不同标（用户报的「真人唱的歌
-  // 唱完后没有奖励」就是这个）。settle 用 seq+playing 双重把门：中途切歌、离开这一屏都不算唱完。
-  // 不走 markLearned：这批 id 不在曲谱表 RHYMES 里，js/meta.js 的 reconcileLearned() 会把它剪掉，
-  // 记了也留不住，列表卡上不画「已学」角标是同一件事（见 renderRhymeList 上方那段注释）。
-  let settled=false;
-  const settle=()=>{ if(settled || !Rhyme.playing || Rhyme.seq!==seq) return; settled=true;
-    stopRhyme(); Rhyme.done=true; paintRecBtns(); completeGame('rhyme',rc.id); };
-  songEl.onended = settle;
-  songEl.onerror = ()=>{ if(Rhyme.playing && Rhyme.seq===seq) stopRhyme(); };
-  songEl.ontimeupdate = ()=>{
-    if(!rc.sync || !Rhyme.playing || Rhyme.seq!==seq) return;
-    const t = songEl.currentTime; let k=-1;
-    for(let i=0;i<rc.lines.length;i++){ if(rc.lines[i][0]!=null && rc.lines[i][0]<=t+0.25) k=i; }
-    const els = document.querySelectorAll('#wrap-rhyme .rhyme-line');
-    els.forEach((el,j)=>{ el.classList.toggle('on',j===k); el.classList.toggle('done',j<k); });
-    if(k>=0 && els[k] && els[k].classList.contains('on')) revealNextLine(els[k], $('#wrap-rhyme .rhyme-lines'));
-  };
-  songEl.src = songFile(rc.id);
-  // 有些 WebView 压根不派 ended（跟唱那条同样留了这根保险丝）：按音频实长再兜一次结算。
-  // 没听完就离开这一屏时 stopRhyme() 里的 clearTimers() 会把它掐掉，不会误发奖励。
-  const armFuse=()=>{ const d=songEl.duration; if(isFinite(d) && d>0) later(settle, d*1000+2500); };
-  if(isFinite(songEl.duration) && songEl.duration>0) armFuse();
-  else songEl.onloadedmetadata = armFuse;
-  songEl.play().catch(e=>{ if(isAbort(e)) return; if(Rhyme.playing && Rhyme.seq===seq) stopRhyme(); });
-}
+/* 第六十批（2026-12-17）：这里原来是真人演唱那一组的详情页与播放器（renderRecSong /
+   paintRecBtns / playRec 三个函数，共 96 行）。它们读的是 js/recordings.js 那张表与
+   audio/v_<id>.ogg 那 54 条录音，两样都按用户裁决删了。逐句亮词从此只有曲谱那一条路
+   （startRhymePlay → alignLine 的谱面字音对照），也就是「删除录音，留曲谱」里留下的那一半。 */

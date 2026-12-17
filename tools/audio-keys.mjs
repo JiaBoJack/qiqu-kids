@@ -17,7 +17,7 @@ import path from 'path';
 import {readJs, JS_ORDER} from './src.mjs';
 
 const SELF = path.join(import.meta.dirname, 'audio-keys.mjs');
-const DATA = ['story', 'poem', 'rhyme', 'sound', 'recordings'];
+const DATA = ['story', 'poem', 'rhyme', 'sound'];   // 第六十批：'recordings' 那一份随 js/recordings.js 一起删
 export function sourceMap(){
   const m = {};
   DATA.forEach(f => m[f] = readJs(f));
@@ -67,9 +67,8 @@ export function talks(S = sourceMap()){
   for(const m of segOf('POEM_TALK', S.poem).matchAll(/([a-zA-Z0-9_]+):\['([^']*)','([^']*)'\]/g)) out[m[1]] = [m[2], m[3]];
   return out;
 }
-export function rhymes(S = sourceMap()){
-  return [...segOf('RHYMES', S.rhyme).matchAll(/\{id:'([a-zA-Z0-9_]+)'/g)].map(m => m[1]);
-}
+// 第六十批（2026-12-17）：这里原来是 rhymes()——从 js/rhyme.js 现算那批儿歌 id 给 song 一族登记键。
+// 那一族整条退出音频口径后这个函数没有调用点了，连它一起撤（要儿歌首数就去 _audio-check 的「规模」段看）。
 // 真动物叫声：js/sound.js 的 CALL_FILE 按名字去 audio/z_<name>.mp3 取文件。
 // 探针原先是用 /^z_/ 一刀切把这类文件全当成「在用」，所以随便丢一个 z_dinosaur.mp3 进来
 // 都不会被报成孤儿，一路跟进 APK。这里改成照 CALL_FILE 点名，才算真的对得上。
@@ -105,18 +104,29 @@ export function keySites(S = sourceMap()){
 }
 
 // 每个族对应源码里哪一种拼键写法。两边只要有一边漏了一族，门就会红。
+// 第六十批（2026-12-17）：这里原来还登记着两族儿歌整曲音频的键——
+// 「song」（audio/r_<id>.mp3，README 写的「有意一条都不放」）与
+// 「song-rec」（audio/v_<id>.ogg，第四十八批那批真人演唱）。
+// 用户裁决「删除录音，留曲谱，跟弹留着，存档不留」把 54 个 .ogg 与 js/recordings.js 整批删除，
+// js/rhyme.js 里那处唯一的 audio/r_ 拼键点（songFile() 的旧口径回退）也一起撤了——
+// 屏上再没有任何一处会去够 r_ 或 v_ 这两个文件名。留着登记就是留一族已经死掉的键：
+// 「空转族」那条护栏本来就是抓这个的，所以这一族从口径里整条退出，而不是给它开个豁免。
+// 以后真要往儿歌放音频，按 README 的规矩同时登记「拼键点 + 磁盘口径」。
 export const FAM_CLASS = {
   'story-intro': 's/0', 'story-page': 's/IDX',
   'poem-intro': 'p/0', 'poem-line': 'p/IDX',
-  'talk': 'x/PLAIN', 'song': 'r/PLAIN', 'call': 'z/PLAIN', 'song-rec': 'v/PLAIN',
+  'talk': 'x/PLAIN', 'call': 'z/PLAIN',   // 第六十批撤掉 'song'（r/PLAIN）与 'song-rec'（v/PLAIN）两族
 };
 
 // 键 → {text, fam}。
-// song（跟唱儿歌的 r_<id>.mp3）是有意留空的：README「声音来源」写明 TTS 只会念歌词、会把调子念歪，
-// 所以 audio/r_*.mp3 一个都不放，缺文件时「听演唱」按钮自己不出（js/rhyme.js:764）——
-// 它算「已知留空」，既不算缺、也不算孤儿。
-// song-rec（第四十八批真人演唱 v_<id>.ogg）是另一种情况：文件是真的在包里，所以它不进 skipFam，
-// 少一条就该报缺；当年 r_ 一族整个漏登记时门是静默的，这一族必须响。
+// 第六十批（2026-12-17）：这里原来还登记着两族儿歌整曲音频的键——
+// 「song」（audio/r_<id>.mp3，README 写的「有意一条都不放」）与
+// 「song-rec」（audio/v_<id>.ogg，第四十八批那批真人演唱）。
+// 用户裁决「删除录音，留曲谱，跟弹留着，存档不留」把 54 个 .ogg 与 js/recordings.js 整批删除，
+// js/rhyme.js 里那处唯一的 audio/r_ 拼键点（songFile() 的旧口径回退）也一起撤了——
+// 屏上再没有任何一处会去够 r_ 或 v_ 这两个文件名。留着登记就是留一族已经死掉的键：
+// 「空转族」那条护栏本来就是抓这个的，所以这一族从口径里整条退出，而不是给它开个豁免。
+// 以后真要往儿歌放音频，按 README 的规矩同时登记「拼键点 + 磁盘口径」。
 export function universeFrom(S, opt = {}){
   const map = new Map();
   const miss = [];
@@ -146,10 +156,9 @@ export function universeFrom(S, opt = {}){
     p.lines.forEach((t, i) => add('p_' + p.id + '_' + (i + 1), pSay ? pSay(p, i + 1) : t, 'poem-line'));
   });
   Object.entries(talks(S)).forEach(([id, tk]) => add('x_' + id, tk[0] + tk[1], 'talk'));
-  rhymes(S).forEach(id => add('r_' + id, '', 'song'));
-  // 真人演唱：文件名 audio/v_<id>.ogg 在磁盘上是真的，text 必须留空——它是「放歌」不是「念这句话」，
-  // 填了文案 stale-audio 就会拿歌词去比音频，比出来的漂移没有意义
-  recordings(S).forEach(id => add('v_' + id, '', 'song-rec'));
+  // 第六十批：这里原来是 song 一族（r_<id>.mp3）的登记点，那族键与产品里的拼键点一起撤了
+  // 第六十批（2026-12-17）：这里原来是真人演唱那一族 v_<id>.ogg 的登记点（text 刻意留空：
+  // 它是「放歌」不是「念这句话」）。那批文件与 js/recordings.js 已整批删除。
   (call || []).forEach(n => add('z_' + n, '', 'call'));
   if(opt.reportMiss) opt.reportMiss(miss);
   return map;
@@ -169,7 +178,7 @@ export function keyUniverse(){ return universeFrom(sourceMap()); }
 // 三方对账：① 页面运行时真推出的键（浏览器探针）② 磁盘上的 mp3 ③ 这份口径。
 // 三样必须咬合：口径漏一族 → 页面独有/孤儿；内容改了名 → 两边差异；塞进没人念的文件 → 孤儿。
 // 单独抽出来是为了让体检门能拿一份「故意残缺的口径」进来验自己判得出来（自我证伪）。
-export function reconcile({browser, disk, uni, sites = keySites(), skipFam = ['song']}){
+export function reconcile({browser, disk, uni, sites = keySites(), skipFam = []}){   // 第六十批起没有「有意留空」的族
   const bset = browser instanceof Set ? browser : new Set(browser);
   const dset = disk instanceof Set ? disk : new Set(disk);
   const nodeOnly = [...uni.keys()].filter(k => !bset.has(k)).sort();
@@ -188,15 +197,8 @@ export function reconcile({browser, disk, uni, sites = keySites(), skipFam = ['s
 export function diskKeys(dir = path.join(import.meta.dirname, '..', 'audio')){
   return new Set(fs.readdirSync(dir).filter(f => /\.(mp3|ogg)$/.test(f)).map(f => f.replace(/\.(mp3|ogg)$/, '')));
 }
-// 真人演唱曲库（第四十八批）：js/recordings.js 里那批是 .ogg，走 'audio/v_'+id 这条拼键，
-// 和上面 song 一族（r_<id>.mp3，有意一条都不放）是两个族、两套文件名，不会撞键。
-// 条数一律从 js/recordings.js 现算，门里不许手抄任何批次的条数。
-export function recordings(S = sourceMap()){
-  if(!S.recordings) return [];
-  const seg = S.recordings.match(/const REC_SONGS = (\[[\s\S]*?\n\]);/);
-  if(!seg) throw new Error('js/recordings.js 里找不到 REC_SONGS 数组');
-  return JSON.parse(seg[1]).map(r => r.id);
-}
+// 第六十批（2026-12-17）：这里原来是 recordings()——从 js/recordings.js 现算那批真人演唱的 id，
+// 门里不许手抄条数。那张表已随用户裁决删除，函数与调用点一起撤；磁盘口径仍认 .mp3 与 .ogg 两种后缀。
 
 if(process.argv[1] && path.resolve(process.argv[1]) === SELF){
   const u = keyUniverse();

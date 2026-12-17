@@ -76,10 +76,17 @@ console.log('诗词首数:', poH.length);
 if (poBad.length) console.log('  !! 句数异常: ' + poBad.join(', '));
 report('诗词 p_*/x_*', poKeys, { ids: poH });
 
-// ---- 儿歌园：r_<id>（rhyme.js:343/387）----
+// ---- 儿歌园：第六十批（2026-12-17）起不再推 r_<id> 这一族键 ----
+// 这里原来是把 RHYMES 每一首推成一个 audio/r_<id>.mp3，然后固定报「40 条缺文件」，
+// 基线里那条 shell-keys=1 就是给它开的豁免（写的原话是「不是 bug，是设计」）。
+// 用户裁决「删除录音，留曲谱，跟弹留着，存档不留」之后，js/rhyme.js 里那处唯一的 audio/r_ 拼键点
+// （songFile() 的旧口径回退）连「听演唱」按钮一起撤了——产品根本不再够这两个文件名，
+// 继续推这一族就是拿一条没人读的缺表给豁免背书。曲谱那 40 首本身仍在这里数（下面那行只报条数不推键）。
 const rh = block('js/rhyme.js', 'RHYMES');
 const rhH = heads(rh.text);
-report('儿歌 r_*（README 声明默认留空）', rhH.map(x => 'r_' + x.id), { ids: rhH });
+console.log('\n[儿歌] RHYMES ' + rhH.length + ' 首，全部只有曲谱，不推任何整曲音频键' +
+  '（第六十批撤掉 r_* 一族；dup id ' + (dupes(rhH).length || 0) + '）');
+if (dupes(rhH).length) fail++;
 
 // ---- 汉字 ----
 const hz = block('js/hanzi.js', 'HANZI');
@@ -121,12 +128,15 @@ const stCounts = stH.map(({ id, seg }) => ({ id, n: pageCount(seg), files: [...A
 const stMismatch = stCounts.filter(x => x.files !== x.n + 1);
 console.log('\n[故事页数 vs 音频数] 不匹配 ' + stMismatch.length + ' 篇: ' + (stMismatch.length ? stMismatch.map(x => x.id + ' 页' + x.n + '/文件' + x.files).join(', ') : '无'));
 
-// ---- 儿歌：r_ 文件全缺，检查页面是否已按「有才显示演唱按钮」处理 ----
-console.log('\n[儿歌] r_ 前缀磁盘文件数 = ' + [...AUD].filter(k => /^r_/.test(k)).length + '（rhyme.js:343/387 仍会发 ' + rhH.length + ' 次请求）');
+// ---- 儿歌：第六十批（2026-12-17）起 r_ 一族整条退出——js/ 里已无 audio/r_ 拼键点，磁盘也不该再有这一族 ----
+console.log('\n[儿歌] r_ 前缀磁盘文件数 = ' + [...AUD].filter(k => /^r_/.test(k)).length + '（源码已不再拼 r_ 键，此处应为 0）');
 
 const ref = new Set([...stKeys, ...poKeys]);
 const orphans = [...AUD].filter(k => !ref.has(k) && !/^r_/.test(k));
 console.log('\n[孤儿文件] 磁盘有 ' + AUD.size + ' 个 mp3，代码引用不到 ' + orphans.length + ' 个：');
 console.log('  ' + orphans.slice(0, 40).join(', ') + (orphans.length > 40 ? ' …' : ''));
 
-console.log('\n结论: ' + (fail ? '有问题项 ' + fail + ' 组' : '缺失/重复均为 0'));
+// 第六十批（2026-12-17）：这行原先是两副面孔——有问题时报「有问题项 N 组」、干净时报「缺失/重复均为 0」。
+// 后者 _selfcheck 的 A 项判据认不出来（它只认第一种写法），而过去这里永远至少挂着 r_ 那一组，
+// 干净那条分支从没走到过，所以这个坑一直没露。r_ 一族退出后 fail 会真的归 0，措辞就此统一成一行
+console.log('\n结论: 有问题项 ' + fail + ' 组' + (fail ? '' : '（缺失/重复均为 0）'));

@@ -156,29 +156,10 @@ const scen = {
   },300);
   </script>`,
 
-  // 演唱还没起来就切「跟唱」：被 pause 掉的 play() 会拿 AbortError 回来，
-  // 不能把刚按下的跟唱旋律一起停掉
-  'rhyme-abort': () => `<script>
-  setTimeout(function(){
-    var out=[];
-    var r=RHYMES[0]; SONG_HAS[r.id]=true;
-    go('rhyme'); openRhyme(r.id);
-    var origPlay=HTMLMediaElement.prototype.play;
-    HTMLMediaElement.prototype.play=function(){
-      var e=new Error('interrupted by pause'); e.name='AbortError';
-      return Promise.reject(e);
-    };
-    document.querySelector('#wrap-rhyme [data-action="r-song"]').click();
-    document.querySelector('#wrap-rhyme [data-action="r-play"]').click();
-    Promise.resolve().then(function(){ Promise.resolve().then(function(){
-      out.push('切跟唱后 模式='+Rhyme.mode+' 在响='+Rhyme.playing+
-        ' 按钮='+document.querySelector('#wrap-rhyme [data-action="r-play"]').textContent.trim());
-      HTMLMediaElement.prototype.play=origPlay;
-      stopRhyme();
-      done(out);
-    });});
-  },300);
-  </script>`,
+  // 第六十批（2026-12-17）：这里原来是 rhyme-abort——演唱的 play() 还没起来就被「跟唱」掐掉，
+  // 被 pause 的那一路返回 AbortError，不能把刚按下的跟唱旋律一起停掉。用户裁决「删除录音，留曲谱，
+  // 跟弹留着，存档不留」之后，「听演唱」这个按钮和它那条 <audio> 整批下架，这个竞态在屏幕上再也发生不了，
+  // 探针跟着撤；跟唱自己那一摊（进详情自动唱、切句、下一首）由 rhyme-auto 继续演。
 
   // 句间到底空多久：拿实测的音频时长桩掉 voiceEl，量相邻两句真正开播的时刻差
   'poem-gap': () => `<script>
@@ -1189,50 +1170,10 @@ const scen = {
   },300);
   </script>`,
 
-  // 静音这把闸必须管住最后一条漏网的 <audio>：静音时点「听演唱」不能出声，
-  // 演唱中途按静音要立刻把这一屏的歌停干净，结算定时器到点也不能再发星星
-  'rhyme-mute': () => `<script>
-  setTimeout(function(){
-    var out=[];
-    var r=RHYMES[0]; SONG_HAS[r.id]=true;
-    var played=0;
-    Object.defineProperty(HTMLMediaElement.prototype,'duration',{configurable:true,get:function(){return 2;}});
-    Object.defineProperty(HTMLMediaElement.prototype,'src',{configurable:true,get:function(){return '';},set:function(){}});
-    HTMLMediaElement.prototype.play=function(){ played++; return Promise.resolve(); };
-    HTMLMediaElement.prototype.pause=function(){};
-    function btn(t){ return document.querySelector('#wrap-rhyme [data-action="'+t+'"]'); }
-    function lit(){ return [].slice.call(document.querySelectorAll('#wrap-rhyme .rhyme-line')).filter(function(e){return e.classList.contains('on')||e.classList.contains('done');}).length; }
-    go('rhyme'); openRhyme(r.id);
-    S.sound=false; renderSoundBtn();
-    btn('r-song').click();
-    out.push('静音起点 出声='+(played>0)+' playing='+Rhyme.playing+' 模式='+JSON.stringify(Rhyme.mode)+' 提示='+/已静音/.test($('#toast').textContent));
-    var stars0=S.stars, had0=(S.learned.rhyme||[]).indexOf(r.id)>=0;
-    S.sound=true; renderSoundBtn();
-    btn('r-song').click();
-    out.push('开声后 出声='+(played>0)+' playing='+Rhyme.playing+' 模式='+Rhyme.mode+' 按钮='+btn('r-song').textContent.trim());
-    setTimeout(function(){
-      out.push('唱到一半 高亮行='+lit()+' 按钮='+btn('r-song').textContent.trim());
-      $('#soundBtn').click();
-      out.push('按静音后 playing='+Rhyme.playing+' 模式='+JSON.stringify(Rhyme.mode)+' 高亮行='+lit()+' 按钮='+btn('r-song').textContent.trim()+' sound='+S.sound);
-      var played1=played;
-      btn('r-song').click();
-      out.push('静音时再点听演唱 出声='+(played>played1)+' playing='+Rhyme.playing+' 提示='+/已静音/.test($('#toast').textContent));
-      setTimeout(function(){
-        var had1=(S.learned.rhyme||[]).indexOf(r.id)>=0;
-        out.push('结算时点过后 星星加='+(S.stars-stars0)+' 记为已学='+(had1&&!had0));
-        out.push('静音中途停 不结星='+(S.stars===stars0 && had1===had0));
-        $('#soundBtn').click();
-        btn('r-song').click();
-        setTimeout(function(){
-          var had2=(S.learned.rhyme||[]).indexOf(r.id)>=0;
-          out.push('重新完整听完 星星加='+(S.stars-stars0)+' 记为已学='+had2+' playing='+Rhyme.playing+' 按钮='+btn('r-song').textContent.trim());
-          out.push('正常结算='+(S.stars>stars0 && had2 && !Rhyme.playing));
-          done(out);
-        }, 5000);
-      }, 5000);
-    }, 600);
-  },300);
-  </script>`,
+  // 第六十批（2026-12-17）：这里原来是 rhyme-mute——静音这把闸要管住当时最后一条漏网的 <audio>（演唱），
+  // 演唱中途按静音要立刻停干净、结算定时器到点也不能再发星星。那条 <audio>（js/sound.js 的 songEl）
+  // 已随真人演唱整批删除，这一屏再没有第二个发声源，判据撤掉；跟唱（WebAudio 排的曲谱）的静音与
+  // 结算仍由 _sound-credit-check、_melody-check 两道硬门盯着。
 
   // 自动弹中途被孩子按琴键接管/自己关掉：这一遍没听完，半截进度条要收起，
   // 不能留在屏幕上不动，看着像卡住了

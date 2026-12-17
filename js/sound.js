@@ -344,8 +344,7 @@ const AudioFX = (() => {
 
 /* ================= 语音 ================= */
 let zhVoice = null;
-let voiceEl = null, songEl = null;
-const SONG_HAS = {};
+let voiceEl = null;   // 第六十批：儿歌真人演唱下架，原来这里还挂着一个 songEl 与一张 SONG_HAS 探测表
 // 一句话只留一个声音：新句子进来先把上一句掐掉（朗读 mp3、系统语音、儿歌伴奏都算），
 // 同一句 0.9 秒内不重念——夸的话、气泡、结算面板会各说一遍，叠在一起孩子就听成一片
 let lastSay = '', lastSayAt = 0;
@@ -610,7 +609,6 @@ function ttsPoly(t){
 }
 function stopVoice(){
   if(voiceEl){ try{ voiceEl.pause(); }catch(e){} }
-  if(songEl){ try{ songEl.pause(); }catch(e){} }
 }
 // 暂停要把系统语音也掐掉：只 pause 掉 mp3，合成引擎还会把这一句念完
 function hush(){

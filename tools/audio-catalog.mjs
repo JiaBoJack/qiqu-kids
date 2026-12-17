@@ -57,12 +57,12 @@ const h = head
   .replace(/^### 故事屋（.*$/m, `### 故事屋（${stories.length} 篇，${nS} 句）`)
   .replace(/^### 诗词堂（.*$/m, `### 诗词堂（${poems.length} 首，${nP} 句）`)
   .replace(/^### 诗词讲解（.*$/m, `### 诗词讲解（${nX} 条）`)
-  .replace(/^### 儿歌园（.*$/m, `### 儿歌园（${nR} 首，每首一个整曲文件 —— 只放真人演唱，合成音会带偏调子）`);
+  .replace(/^### 儿歌园（.*$/m, `### 儿歌园（${nR} 首跟唱曲谱，一条整曲音频都不放 —— 第六十批起真人演唱整批删除，合成音又会带偏调子）`);
 
 const outTxt = h + '## 清单\n\n' +
   '### 故事屋（' + stories.length + ' 篇，' + nS + ' 句）\n\n' + sb +
   '\n\n### 诗词堂（' + poems.length + ' 首，' + nP + ' 句）\n\n' + pb +
   '\n\n### 诗词讲解（' + nX + ' 条）\n\n' + xb +
-  '\n\n### 儿歌园（' + nR + ' 首，每首一个整曲文件 —— 只放真人演唱，合成音会带偏调子）\n\n' + rb + '\n';
+  '\n\n### 儿歌园（' + nR + ' 首跟唱曲谱，一条整曲音频都不放 —— 第六十批起真人演唱整批删除，合成音又会带偏调子）\n\n' + rb + '\n';
 fs.writeFileSync(path.join(ROOT, 'audio/README.md'), outTxt, 'utf8');
 console.log('stories', stories.length, nS, '| poems', poems.length, nP, '| talks', nX, '| rhymes', nR, '| total clips', total, '| 目录里 mp3', mp3s.length, mb + 'MB');

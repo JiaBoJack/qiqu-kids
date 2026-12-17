@@ -50,6 +50,11 @@ try{
   ACH.forEach(a=>{ try{ a.test(); }catch(e){ errFresh.push(a.id+'('+e.message+')'); } });
   const fill = () => {
     S = defaults();
+    // 第六十批（2026-12-17）：真人演唱下架时 normalize() 里多了一次性清档那段（S.rhymeGone 旗），
+    // 它会把 S.learned.rhyme / S.skill.rhyme / 两枚儿歌章整块清掉。这台手机在真实世界里
+    // 只在升级后第一次开屏清一次，之后孩子照常重新唱——所以「满档」这个桩必须演的是清完之后：
+    // 先把旗立起来，再灌进度。判据一条没松：仍然是「ACH 里每一枚都必须点得亮」。
+    S.rhymeGone = true;
     S.learned = {story:STORIES.map(x=>x.id), poem:POEMS.map(x=>x.id), rhyme:RHYMES.map(x=>x.id), hanzi:HANZI.map(x=>x.id)};
     GAME_IDS.forEach(id=>{ S.skill[id] = 1; });
     S.earned = 99999; S.stars = 99999;
