@@ -55,7 +55,7 @@
 - `manifest.webmanifest`、`sw.js`、`icons/` —— PWA 安装与离线缓存
 - `android/` —— 极薄 WebView 壳（Kotlin，无第三方依赖），构建时自动把 `index.html`/`manifest.webmanifest`/`sw.js`/`css`/`js`/`icons`/`audio` 同步进 assets（这七项就是 `build.gradle.kts` 里 `syncWebApp` 的全部白名单，`data/` 不在其中——`_melody-check` M20 每次现解析 gradle 比这一句，第四十七批 R5 起）
 - `tools/` —— 内容和音频的批处理脚本（见下面两节）
-- `docs/` —— `云端交接.md`（当前状态 + 上云怎么跑）、`自愈体检提示词.md`（把"检查→修→再查"丢给 agent 的通用提示词）
+- `docs/` —— **`交接.md`（给人看的那一份：目的、现在在哪、还欠什么、下一轮怎么开工）**、`当前状态.md`（逐批证据账本，给机器与下一轮的自己看）、`自愈体检提示词.md`（把「检查→修→再查」丢给 agent 的通用提示词）
 - `audio/` —— 1296 条朗读音频（约 27MB）+ 14 条真实动物叫声，命名规则见 `audio/README.md`；缺哪个文件就退回系统语音 / 合成叫声
 
 ## 本地试玩
@@ -121,7 +121,7 @@
 `tools/_*.mjs` 这些老脚本本身只打印文本、不报错退出码，判定统一写在 `_selfcheck.mjs` 的 `CHECKS` 里——
 **判据只这一处**，免得两边说不一致。**改判据（含阈值、白名单、`FLOOR`、`_selfcheck-baseline.json` 的 `n`）等于改考卷，
 要先问过用户**；存量问题走棘轮：基线记着的数量持平不挡章，比基线多一个就红，改好了用 `--bump` 收紧。
-2026-12-07 经用户同意改过一次 `poly-mp3`：从扫 `audio/README.md` 的屏幕原字，改成枚举真实念白键（含故事开场白）、扣掉 `tools/poly-fixed.json` 里已重录的 33 条，只数「还没重录」；基线写 0（证伪见 `docs/云端交接.md` §8）。
+2026-12-07 经用户同意改过一次 `poly-mp3`：从扫 `audio/README.md` 的屏幕原字，改成枚举真实念白键（含故事开场白）、扣掉 `tools/poly-fixed.json` 里已重录的 33 条，只数「还没重录」；基线写 0（这一条随时可复验：`node tools/_poly.mjs mp3` 现读「待重录 0 条」；当年的证伪四条记在已删除的 `docs/云端交接.md` §8，判据本体在 `tools/_poly.mjs` 与 `tools/_selfcheck.mjs` 的 `poly-mp3` 项里）。
 
 ## 加内容
 

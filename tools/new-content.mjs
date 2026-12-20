@@ -7,7 +7,7 @@
 //   → audio-manifest → gen-audio.py → normalize-audio.py → poem-durations → audio-catalog
 //   → 对账(_audio-check / stale-audio / _content-audit / species-check / _scene-check)
 //
-// 约定（和 docs/云端交接.md 第 7、8 节一致）：
+// 约定（和 docs/交接.md §3 的固定协议、§6 的开工命令一致）：
 //   · 默认（--dry）只报不动文件；只有 --write 才真改。能自带 --dry 的脚本用它的 --dry，
 //     天生只会写盘的脚本（manifest / PD / README / 合成）在 --dry 下只打印"将会跑"，不执行。
 //   · 本工具**不新增任何判定标准**：每一步的结论就是那个脚本自己的输出/退出码。
